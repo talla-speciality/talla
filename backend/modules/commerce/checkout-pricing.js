@@ -90,9 +90,15 @@ function isPickupOnly(node) {
     const handles = (node?.product?.collections?.nodes || [])
         .map((collection) => String(collection?.handle || "").trim().toLowerCase());
     const productType = String(node?.product?.productType || "").trim().toLowerCase();
+    const title = String(node?.product?.title || "").trim().toLowerCase();
+    const tags = Array.isArray(node?.product?.tags) ? node.product.tags : [];
+    const source = [title, productType, ...tags]
+        .map((value) => String(value || "").trim().toLowerCase())
+        .join(" ");
     return isEligibleDrink(node)
         || handles.some((handle) => ["desserts", "crmb-tallas-speciality-bakery"].includes(handle))
-        || ["dessert", "desserts", "crmb"].includes(productType);
+        || ["dessert", "desserts", "crmb"].includes(productType)
+        || /(?:crmb|bakery|dessert|pastr(?:y|ies)|croissant|cookies?|cakes?|brownies?|fudge|banana[- ]bread)/.test(source);
 }
 
 function isCoffeeBag(node) {

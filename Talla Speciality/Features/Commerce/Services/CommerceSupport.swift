@@ -1070,6 +1070,17 @@ enum ProductCatalogRules {
         let sourceSlug = slug(from: parts.joined(separator: " "))
         let typeSlug = slug(from: productType)
 
+        // Shopify currently labels CRMB items such as Chocolate Chip Cookies as
+        // Winter. Resolve the product's actual CRMB/bakery signal before the
+        // broad seasonal product type so the CRMB section can display them.
+        if containsAny(sourceSlug, [
+            "crmb", "bakery", "dessert", "desserts", "pastry", "pastries", "croissant",
+            "cookie", "cookies", "cake", "cakes", "brownie", "brownies", "fudge",
+            "creme-caramel", "crème-caramel", "cream-caramel", "caramel", "bread", "breads", "banana-bread"
+        ]) || ["crmb", "desserts", "dessert", "bread", "bakery", "pastries"].contains(typeSlug) {
+            return "desserts"
+        }
+
         if typeSlug == "summer-drinks" {
             return "summer-drinks"
         }
@@ -1088,14 +1099,6 @@ enum ProductCatalogRules {
             "jam", "jams", "spread", "spreads", "butter", "butters", "sauce", "sauces", "honey", "jar", "jars"
         ]) || ["spreads", "spread", "jams", "butters"].contains(typeSlug) {
             return "spreads"
-        }
-
-        if containsAny(sourceSlug, [
-            "crmb", "bakery", "dessert", "desserts", "pastry", "pastries", "croissant",
-            "cookie", "cookies", "cake", "cakes", "brownie", "brownies", "fudge",
-            "creme-caramel", "crème-caramel", "cream-caramel", "caramel", "bread", "breads", "banana-bread"
-        ]) || ["crmb", "desserts", "dessert", "bread", "bakery", "pastries"].contains(typeSlug) {
-            return "desserts"
         }
 
         if containsAny(sourceSlug, [
