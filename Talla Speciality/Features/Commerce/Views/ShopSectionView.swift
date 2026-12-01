@@ -68,6 +68,10 @@ struct ShopSectionView: View {
 
             shopSearchField
 
+            if !isSearchFocused && searchQuery.isEmpty {
+                quickFilterStrip
+            }
+
             if isSearchFocused || !searchQuery.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     shopSearchSuggestions
@@ -355,6 +359,43 @@ struct ShopSectionView: View {
                     items: recentSearches.map { ($0, $0, "all") },
                     showClear: true
                 )
+            }
+        }
+    }
+
+    private var quickFilterStrip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(AppLocalization.text("shop_filters", fallback: "Shop by need"))
+                .font(categoryLabelFont)
+                .tracking(localizedTracking(1.6))
+                .textCase(.uppercase)
+                .foregroundColor(TallaTheme.Colors.ink)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 9) {
+                    let filters = quickSearches.filter { ["winter", "available", "budget", "decaf"].contains($0.query) }
+                    ForEach(filters.indices, id: \.self) { index in
+                        let filter = filters[index]
+                        Button {
+                            selectQuickSearch(filter.query, filter.categoryKey)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: filter.query == "winter" ? "snowflake" : filter.query == "available" ? "checkmark.circle" : filter.query == "budget" ? "tag" : "leaf")
+                                    .font(.system(size: 11, weight: .semibold))
+                                Text(filter.title)
+                                    .font(categoryLabelFont)
+                                    .tracking(localizedTracking(0.8))
+                                    .textCase(.uppercase)
+                            }
+                            .foregroundColor(primaryTextColor)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .background(cardFillColor, in: Capsule())
+                            .overlay(Capsule().stroke(TallaTheme.Colors.ink.opacity(0.14), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
         }
     }

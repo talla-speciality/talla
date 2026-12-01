@@ -127,7 +127,9 @@ extension ContentView {
     var homeHasBrewHistory: Bool { !brewAgainHistoryItems.isEmpty }
 
     var homeDynamicSectionOrder: [String] {
-        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"]
+        // Keep the first screen focused on the actions customers use most. The
+        // larger discovery shelves remain available under More from Talla.
+        let fallback = ["orderTracking", "brewAgain", "winter", "quickDrinks", "more"]
         let configured = remoteAppSettings?.ui?.homeSectionOrder ?? fallback
         let hidden = Set(remoteAppSettings?.ui?.hiddenHomeSections ?? [])
         let known = Set(fallback)
@@ -135,9 +137,6 @@ extension ContentView {
         var prioritized: [String] = []
         if homeAnnouncementIsVisible && !hidden.contains("announcement") {
             prioritized.append("announcement")
-        }
-        if !hidden.contains("coffeeShelf") {
-            prioritized.append("coffeeShelf")
         }
         if homeHasActiveOrder && !hidden.contains("orderTracking") { prioritized.append("orderTracking") }
         if homeHasBrewHistory && !hidden.contains("brewAgain") { prioritized.append("brewAgain") }
@@ -281,6 +280,46 @@ extension ContentView {
         }
     }
 
+    @ViewBuilder
+    var homeReorderShelf: some View {
+        let prompts = Array(reorderPrompts.prefix(4))
+        if prompts.count > 1 {
+            VStack(alignment: .leading, spacing: 9) {
+                Text(AppLocalization.text("recent_orders", fallback: "Recent orders"))
+                    .font(labelFont(size: 10, weight: .bold))
+                    .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.5)
+                    .textCase(.uppercase)
+                    .foregroundColor(readableBrandGoldColor)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 9) {
+                        ForEach(prompts) { prompt in
+                            Button {
+                                quickBuyDrink(prompt.product)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "arrow.clockwise")
+                                        .font(.system(size: 10, weight: .bold))
+                                    Text(customerFacingProductName(for: prompt.product))
+                                        .font(labelFont(size: 10, weight: .bold))
+                                        .lineLimit(1)
+                                }
+                                .foregroundColor(primaryTextColor)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(cardFillColor, in: Capsule())
+                                .overlay(Capsule().stroke(TallaTheme.Colors.ink.opacity(0.14), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+        }
+    }
+
     var homeCoffeeAICard: some View {
         Button {
             openCoffeeConcierge()
@@ -384,6 +423,8 @@ extension ContentView {
     var legacyHomeView: some View {
         VStack(spacing: 0) {
             homeUsualRow
+            homeReorderShelf
+            if loyaltyAccount != nil && !savedLoyaltyEmail.isEmpty { homeLoyaltyTeaser }
             ForEach(homeDynamicSectionOrder, id: \.self) { section in
                 homeSectionView(section)
             }
@@ -489,6 +530,9 @@ extension ContentView {
         homeMoreSectionsToggle
         if isHomeMoreExpanded {
             Group {
+                homePurchasedCoffeeShelf
+                if remoteAppSettings?.homeSections.showSignatureRoasts != false { featuredProducts }
+                seasonalEventsSection
                 if remoteAppSettings?.homeSections.showFunPick != false { homeSurprisePick }
                 if remoteAppSettings?.homeSections.showPassport != false { tallaPassportSection }
                 homeRecentlyViewedShelf
