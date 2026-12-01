@@ -127,7 +127,7 @@ extension ContentView {
     var homeHasBrewHistory: Bool { !brewAgainHistoryItems.isEmpty }
 
     var homeDynamicSectionOrder: [String] {
-        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "crmb", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"]
+        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"]
         let configured = remoteAppSettings?.ui?.homeSectionOrder ?? fallback
         let hidden = Set(remoteAppSettings?.ui?.hiddenHomeSections ?? [])
         let known = Set(fallback)
@@ -142,7 +142,6 @@ extension ContentView {
         if homeHasActiveOrder && !hidden.contains("orderTracking") { prioritized.append("orderTracking") }
         if homeHasBrewHistory && !hidden.contains("brewAgain") { prioritized.append("brewAgain") }
         if !hidden.contains("winter") && !homeWinterProducts.isEmpty { prioritized.append("winter") }
-        if !hidden.contains("crmb"), remoteAppSettings?.homeSections.showCRMB != false, !homeCRMBProducts.isEmpty { prioritized.append("crmb") }
         if !hidden.contains("quickDrinks"), remoteAppSettings?.homeSections.showQuickDrinks != false, !homeNearYouProducts.isEmpty {
             prioritized.append("quickDrinks")
         }
@@ -393,8 +392,6 @@ extension ContentView {
         case "orderTracking": homeActiveOrderCard
         case "brewAgain": homeBrewAgainCard
         case "winter": winterCollection
-        case "crmb":
-            if remoteAppSettings?.homeSections.showCRMB != false { homeCRMBSection }
         case "quickDrinks":
             if remoteAppSettings?.homeSections.showQuickDrinks != false { homeQuickDrinks }
         case "signatureRoasts":
@@ -404,66 +401,6 @@ extension ContentView {
         case "more":
             appMoreHomeSections
         default: EmptyView()
-        }
-    }
-
-    var homeCRMBProducts: [Product] {
-        products.filter { product in
-            product.isPurchasable && ProductCatalogRules.matchesShopCategory("desserts", productCategory: product.categoryKey, name: product.name, handle: product.handle)
-        }
-        .sorted { left, right in
-            if left.isAvailableForSale != right.isAvailableForSale { return left.isAvailableForSale }
-            return left.name.localizedCaseInsensitiveCompare(right.name) == .orderedAscending
-        }
-    }
-
-    @ViewBuilder
-    var homeCRMBSection: some View {
-        if !homeCRMBProducts.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("CRMB by Talla", systemImage: "birthday.cake.fill")
-                            .font(labelFont(size: 9, weight: .bold))
-                            .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.8)
-                            .textCase(.uppercase)
-                            .foregroundColor(readableBrandGoldColor)
-                        Text(AppLocalization.text("crmb_home_title", fallback: "Sweet pairings for your coffee"))
-                            .font(titleFont(size: isCompact ? 21 : 23))
-                            .foregroundColor(primaryTextColor)
-                    }
-                    Spacer(minLength: 8)
-                    Button { openShop(category: "desserts") } label: {
-                        Text(AppLocalization.text("see_all", fallback: "See All"))
-                            .font(labelFont(size: 9, weight: .bold))
-                            .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.2)
-                            .textCase(.uppercase)
-                            .foregroundColor(readableBrandGoldColor)
-                    }
-                    .buttonStyle(.plain)
-                }
-                Text(AppLocalization.text("crmb_home_detail", fallback: "Fresh bakery picks, desserts, and treats made to share with a Talla cup."))
-                    .font(bodyFont(size: 13))
-                    .foregroundColor(secondaryTextColor)
-                    .fixedSize(horizontal: false, vertical: true)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(Array(homeCRMBProducts.prefix(6))) { product in
-                            quickDrinkCard(product)
-                        }
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 2)
-                }
-                .padding(.horizontal, -18)
-            }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 14)
-            .onAppear {
-                TallaTelemetry.shared.track("crmb_home_section_viewed", properties: [
-                    "product_count": String(homeCRMBProducts.count)
-                ])
-            }
         }
     }
 

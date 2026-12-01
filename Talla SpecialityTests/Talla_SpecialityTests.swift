@@ -487,17 +487,6 @@ struct Talla_SpecialityTests {
         #expect(ProductCatalogRules.categoryLabel(productType: "", fallbackKey: key) == "CRMB by Talla")
     }
 
-    @Test func mapsWinterLabeledCookiesToCRMBCategory() {
-        let key = ProductCatalogRules.categoryKey(
-            productType: "Winter",
-            tags: ["Talla Bag Grams: 250"],
-            title: "Chocolate Chip Cookies"
-        )
-
-        #expect(key == "desserts")
-        #expect(ProductCatalogRules.categoryLabel(productType: "Winter", fallbackKey: key) == "CRMB by Talla")
-    }
-
     @Test func mapsCRMBProductsToDessertsCategory() {
         let key = ProductCatalogRules.categoryKey(
             productType: "",

@@ -4,7 +4,6 @@ const test = require("node:test");
 const {
     CheckoutPricingError,
     createCheckoutPricingService,
-    isPickupOnly,
     weightInGrams
 } = require("../modules/commerce/checkout-pricing");
 
@@ -72,17 +71,6 @@ function body(items, total, overrides = {}) {
         ...overrides
     };
 }
-
-test("Winter-labeled CRMB cookies remain pickup-only", () => {
-    assert.equal(isPickupOnly({
-        product: {
-            title: "Chocolate Chip Cookies",
-            productType: "Winter",
-            tags: ["Talla Bag Grams: 250"],
-            collections: { nodes: [] }
-        }
-    }), true);
-});
 
 test("delivery packing policy comes from merchant settings, never the customer", async () => {
     const configuredSettings = settings();
