@@ -127,7 +127,7 @@ extension ContentView {
     var homeHasBrewHistory: Bool { !brewAgainHistoryItems.isEmpty }
 
     var homeDynamicSectionOrder: [String] {
-        let fallback = ["orderTracking", "brewAgain", "winter", "quickDrinks", "coffeeShelf", "signatureRoasts", "seasonalEvents", "announcement", "more"]
+        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"]
         let configured = remoteAppSettings?.ui?.homeSectionOrder ?? fallback
         let hidden = Set(remoteAppSettings?.ui?.hiddenHomeSections ?? [])
         let known = Set(fallback)
@@ -136,14 +136,14 @@ extension ContentView {
         if homeAnnouncementIsVisible && !hidden.contains("announcement") {
             prioritized.append("announcement")
         }
+        if !hidden.contains("coffeeShelf") {
+            prioritized.append("coffeeShelf")
+        }
         if homeHasActiveOrder && !hidden.contains("orderTracking") { prioritized.append("orderTracking") }
         if homeHasBrewHistory && !hidden.contains("brewAgain") { prioritized.append("brewAgain") }
         if !hidden.contains("winter") && !homeWinterProducts.isEmpty { prioritized.append("winter") }
         if !hidden.contains("quickDrinks"), remoteAppSettings?.homeSections.showQuickDrinks != false, !homeNearYouProducts.isEmpty {
             prioritized.append("quickDrinks")
-        }
-        if !hidden.contains("coffeeShelf") {
-            prioritized.append("coffeeShelf")
         }
         let remaining = configuredOrder + fallback.filter { !configuredOrder.contains($0) }
         return prioritized + remaining.filter { !prioritized.contains($0) && !hidden.contains($0) }
@@ -374,7 +374,6 @@ extension ContentView {
 
     var legacyHomeView: some View {
         VStack(spacing: 0) {
-            homeUsualRow
             ForEach(homeDynamicSectionOrder, id: \.self) { section in
                 homeSectionView(section)
             }
@@ -1307,7 +1306,7 @@ extension ContentView {
                 .foregroundColor(readableBrandGoldColor)
 
                 Text((preferredAddress?.city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-                    ? AppLocalization.text("quick_drinks_title", fallback: "Popular drinks")
+                    ? AppLocalization.text("quick_drinks_title", fallback: "Drinks, one tap away")
                     : homeNearYouDetail)
                     .font(titleFont(size: isCompact ? 21 : 23))
                     .foregroundColor(primaryTextColor)
