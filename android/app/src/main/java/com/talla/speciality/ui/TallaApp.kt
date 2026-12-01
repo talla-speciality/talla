@@ -116,6 +116,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.talla.speciality.telemetry.TallaTelemetry
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
@@ -543,6 +544,32 @@ private fun HomeScreen(
                             QuickDrinkCard(product, add, open)
                         }
                     }
+                }
+                Spacer(Modifier.height(18.dp))
+            }
+        }
+        val crmbProducts = state.products.filter { it.category.equals("CRMB by Talla", ignoreCase = true) && it.defaultVariant?.available == true }
+        LaunchedEffect(crmbProducts.map { it.id }) {
+            if (crmbProducts.isNotEmpty()) {
+                TallaTelemetry.track("crmb_home_section_viewed", properties = mapOf("product_count" to crmbProducts.size))
+            }
+        }
+        if (app.homeSections.showCRMB && crmbProducts.isNotEmpty()) {
+            item {
+                HomeSectionHeader(
+                    homeCopy("CRMB BY TALLA", "CRMB من Talla"),
+                    homeCopy("Sweet pairings for your coffee", "توليفات حلوة مع قهوتك"),
+                    stringResource(R.string.browse_shop),
+                    openShop,
+                )
+                Text(
+                    homeCopy("Fresh bakery picks and treats made to share with a Talla cup.", "مخبوزات وحلويات طازجة للمشاركة مع كوب من Talla."),
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Ink.copy(alpha = .72f),
+                )
+                LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(crmbProducts.take(6), key = { it.id }) { product -> QuickDrinkCard(product, add, open) }
                 }
                 Spacer(Modifier.height(18.dp))
             }
@@ -2300,6 +2327,7 @@ internal fun AccountScreen(
                     Text(stringResource(R.string.member_id, loyalty.memberId), style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = .62f))
                 }
             }
+            item { LoyaltyTierGuide() }
         }
         if (state.orders.isNotEmpty()) {
             item { Text(stringResource(R.string.recent_orders), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
@@ -2426,6 +2454,32 @@ private fun AccountQuickChip(title: String, detail: String, modifier: Modifier =
         Box(Modifier.size(28.dp).clip(CircleShape).background(Sand.copy(alpha = .12f)), contentAlignment = Alignment.Center) { Text("✦", color = TallaGoldText) }
         Spacer(Modifier.width(10.dp))
         Column { Text(title, style = MaterialTheme.typography.labelLarge, color = Ink); Text(detail, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = .72f), maxLines = 1) }
+    }
+}
+
+@Composable
+private fun LoyaltyTierGuide() {
+    val tiers = listOf(
+        Triple("Bronze", "0 Beans", listOf("Earn Beans on every purchase", "Redeem Beans for drinks and other rewards", "Birthday reward during your birthday month")),
+        Triple("Silver", "150 Beans", listOf("Everything in Bronze", "Early access to seasonal offers and member-only extras", "Member-only extras throughout the year")),
+        Triple("Gold", "300 Beans", listOf("Everything in Silver", "Priority access to limited roast drops", "Priority access to seasonal coffee releases")),
+        Triple("Reserve", "600 Beans", listOf("Everything in Gold", "First access to limited lots and Reserve tastings", "Free delivery on every order"))
+    )
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(TallaCard)
+            .border(1.dp, Sand.copy(alpha = .14f), RoundedCornerShape(18.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("MEMBERSHIP TIERS", style = MaterialTheme.typography.labelMedium, color = TallaGoldText)
+        tiers.forEach { (name, threshold, benefits) ->
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(name, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+                    Text(threshold, style = MaterialTheme.typography.labelMedium, color = Coffee)
+                }
+                benefits.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = .72f)) }
+            }
+        }
     }
 }
 

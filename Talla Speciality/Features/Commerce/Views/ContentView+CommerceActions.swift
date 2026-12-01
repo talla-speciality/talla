@@ -1305,7 +1305,7 @@ extension ContentView {
             return AppLocalization.text("category_cups", fallback: "Cups")
         }
         if key == "crmb-tallas-speciality-bakery" || key == "desserts" || key == "bread" {
-            return AppLocalization.text("category_desserts", fallback: "CRMB")
+            return AppLocalization.text("category_crmb", fallback: "CRMB by Talla")
         }
         if key == "spreads" {
             return AppLocalization.text("category_spreads", fallback: "Spreads")

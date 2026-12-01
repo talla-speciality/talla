@@ -17,7 +17,7 @@ struct AdminPromoCodesView: View {
                     metric("Active", activeCodes.count, "ticket.fill")
                     metric("Total", promoCodes.count, "clock.arrow.circlepath")
                 }
-                Text("Create public discounts customers can enter in the cart. Codes are validated again at checkout.")
+                Text("Create public discounts customers can enter in the cart. Each customer can use a code once; codes are validated again at checkout.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Promo codes") {
@@ -43,7 +43,7 @@ struct AdminPromoCodesView: View {
                         .init("detail", "Customer-facing detail", .multiline),
                         .init("expiresInDays", "Expires in days", .integer, required: true)
                     ])
-                ], confirmation: "Create this public promo code. Percentage values must be 100 or less; fixed values are in BHD.", onSaved: { _ in Task { await load() } }, document: .object(["discountType": .string("percentage"), "discountValue": .number(10), "expiresInDays": .number(30)]))
+                ], confirmation: "Create this public promo code. Each customer can use it once. Percentage values must be 100 or less; fixed values are in BHD.", onSaved: { _ in Task { await load() } }, document: .object(["discountType": .string("percentage"), "discountValue": .number(10), "expiresInDays": .number(30)]))
             }
         }
         .confirmationDialog("Revoke promo code?", isPresented: Binding(get: { revokeCode != nil }, set: { if !$0 { revokeCode = nil } }), titleVisibility: .visible) {

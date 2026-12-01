@@ -484,7 +484,18 @@ struct Talla_SpecialityTests {
         )
 
         #expect(key == "desserts")
-        #expect(ProductCatalogRules.categoryLabel(productType: "", fallbackKey: key) == "CRMB")
+        #expect(ProductCatalogRules.categoryLabel(productType: "", fallbackKey: key) == "CRMB by Talla")
+    }
+
+    @Test func mapsCRMBProductsToDessertsCategory() {
+        let key = ProductCatalogRules.categoryKey(
+            productType: "",
+            tags: ["CRMB", "app_category=CRMB"],
+            title: "CRMB Chocolate Cake"
+        )
+
+        #expect(key == "desserts")
+        #expect(ProductCatalogRules.categoryLabel(productType: "", fallbackKey: key) == "CRMB by Talla")
     }
 
     @Test func mapsFudgeAndCremeCaramelToDessertsBeforeBoxes() {
@@ -501,7 +512,7 @@ struct Talla_SpecialityTests {
 
         #expect(fudgeKey == "desserts")
         #expect(caramelKey == "desserts")
-        #expect(ProductCatalogRules.categoryLabel(productType: "", fallbackKey: fudgeKey) == "CRMB")
+        #expect(ProductCatalogRules.categoryLabel(productType: "", fallbackKey: fudgeKey) == "CRMB by Talla")
     }
 
     @Test func mapsSpreadsSeparatelyFromDesserts() {

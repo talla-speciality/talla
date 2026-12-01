@@ -127,20 +127,34 @@ extension ContentView {
     var homeHasBrewHistory: Bool { !brewAgainHistoryItems.isEmpty }
 
     var homeDynamicSectionOrder: [String] {
-        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"]
+        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "crmb", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"]
         let configured = remoteAppSettings?.ui?.homeSectionOrder ?? fallback
         let hidden = Set(remoteAppSettings?.ui?.hiddenHomeSections ?? [])
         let known = Set(fallback)
         let configuredOrder = configured.filter { known.contains($0) && !hidden.contains($0) }
-        var prioritized: [String] = hidden.contains("coffeeShelf") ? [] : ["coffeeShelf"]
+        var prioritized: [String] = []
+        if homeAnnouncementIsVisible && !hidden.contains("announcement") {
+            prioritized.append("announcement")
+        }
+        if !hidden.contains("coffeeShelf") {
+            prioritized.append("coffeeShelf")
+        }
         if homeHasActiveOrder && !hidden.contains("orderTracking") { prioritized.append("orderTracking") }
         if homeHasBrewHistory && !hidden.contains("brewAgain") { prioritized.append("brewAgain") }
         if !hidden.contains("winter") && !homeWinterProducts.isEmpty { prioritized.append("winter") }
+        if !hidden.contains("crmb"), remoteAppSettings?.homeSections.showCRMB != false, !homeCRMBProducts.isEmpty { prioritized.append("crmb") }
         if !hidden.contains("quickDrinks"), remoteAppSettings?.homeSections.showQuickDrinks != false, !homeNearYouProducts.isEmpty {
             prioritized.append("quickDrinks")
         }
         let remaining = configuredOrder + fallback.filter { !configuredOrder.contains($0) }
         return prioritized + remaining.filter { !prioritized.contains($0) && !hidden.contains($0) }
+    }
+
+    var homeAnnouncementIsVisible: Bool {
+        guard let announcement = remoteAppSettings?.announcement else { return false }
+        return announcement.enabled
+            && !announcement.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !announcement.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var homePurchasedCoffeeProducts: [Product] {
@@ -379,6 +393,8 @@ extension ContentView {
         case "orderTracking": homeActiveOrderCard
         case "brewAgain": homeBrewAgainCard
         case "winter": winterCollection
+        case "crmb":
+            if remoteAppSettings?.homeSections.showCRMB != false { homeCRMBSection }
         case "quickDrinks":
             if remoteAppSettings?.homeSections.showQuickDrinks != false { homeQuickDrinks }
         case "signatureRoasts":
@@ -388,6 +404,66 @@ extension ContentView {
         case "more":
             appMoreHomeSections
         default: EmptyView()
+        }
+    }
+
+    var homeCRMBProducts: [Product] {
+        products.filter { product in
+            product.isPurchasable && ProductCatalogRules.matchesShopCategory("desserts", productCategory: product.categoryKey, name: product.name, handle: product.handle)
+        }
+        .sorted { left, right in
+            if left.isAvailableForSale != right.isAvailableForSale { return left.isAvailableForSale }
+            return left.name.localizedCaseInsensitiveCompare(right.name) == .orderedAscending
+        }
+    }
+
+    @ViewBuilder
+    var homeCRMBSection: some View {
+        if !homeCRMBProducts.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .lastTextBaseline, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("CRMB by Talla", systemImage: "birthday.cake.fill")
+                            .font(labelFont(size: 9, weight: .bold))
+                            .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.8)
+                            .textCase(.uppercase)
+                            .foregroundColor(readableBrandGoldColor)
+                        Text(AppLocalization.text("crmb_home_title", fallback: "Sweet pairings for your coffee"))
+                            .font(titleFont(size: isCompact ? 21 : 23))
+                            .foregroundColor(primaryTextColor)
+                    }
+                    Spacer(minLength: 8)
+                    Button { openShop(category: "desserts") } label: {
+                        Text(AppLocalization.text("see_all", fallback: "See All"))
+                            .font(labelFont(size: 9, weight: .bold))
+                            .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.2)
+                            .textCase(.uppercase)
+                            .foregroundColor(readableBrandGoldColor)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Text(AppLocalization.text("crmb_home_detail", fallback: "Fresh bakery picks, desserts, and treats made to share with a Talla cup."))
+                    .font(bodyFont(size: 13))
+                    .foregroundColor(secondaryTextColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(Array(homeCRMBProducts.prefix(6))) { product in
+                            quickDrinkCard(product)
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 2)
+                }
+                .padding(.horizontal, -18)
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 14)
+            .onAppear {
+                TallaTelemetry.shared.track("crmb_home_section_viewed", properties: [
+                    "product_count": String(homeCRMBProducts.count)
+                ])
+            }
         }
     }
 
@@ -1021,6 +1097,80 @@ extension ContentView {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .padding(.horizontal, 18)
             .padding(.bottom, 14)
+        }
+    }
+
+    @ViewBuilder
+    var announcementPopupView: some View {
+        if let announcement = remoteAppSettings?.announcement {
+            ZStack {
+                scrimColor
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            isAnnouncementPopupPresented = false
+                        }
+                    }
+
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "megaphone.fill")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(readableBrandGoldColor)
+                            .frame(width: 42, height: 42)
+                            .background(TallaTheme.Colors.accent.opacity(0.14), in: Circle())
+
+                        Text(announcement.title)
+                            .font(displayFont(size: isCompact ? 24 : 28))
+                            .foregroundColor(primaryTextColor)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Spacer(minLength: 8)
+
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                isAnnouncementPopupPresented = false
+                            }
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundColor(secondaryTextColor)
+                                .frame(width: 30, height: 30)
+                                .background(TallaTheme.Colors.ink.opacity(0.08), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(AppLocalization.text("close", fallback: "Close"))
+                    }
+
+                    Text(announcement.message)
+                        .font(bodyFont(size: 16))
+                        .foregroundColor(secondaryTextColor)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !announcement.actionLabel.isEmpty,
+                       let actionURL = URL(string: announcement.actionURL),
+                       ["https", "talla"].contains(actionURL.scheme?.lowercased()) {
+                        Button(announcement.actionLabel) {
+                            isAnnouncementPopupPresented = false
+                            openURL(actionURL)
+                        }
+                        .font(labelFont(size: 12, weight: .bold))
+                        .buttonStyle(.tallaPrimary)
+                        .tint(TallaTheme.Colors.ink)
+                    }
+                }
+                .padding(22)
+                .frame(maxWidth: isCompact ? 360 : 430)
+                .background(elevatedSurfaceColor, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .stroke(TallaTheme.Colors.ink.opacity(0.14), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.22), radius: 30, y: 14)
+                .padding(24)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("home.announcementPopup")
+            }
         }
     }
 

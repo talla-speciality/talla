@@ -17,6 +17,7 @@ const googleMobileServices = require("./modules/account/google-mobile-services")
 const { writeWalletStampStrips } = require("./modules/loyalty/wallet-pass-artwork");
 const { createLoyaltyMutationService } = require("./modules/loyalty/mutation");
 const { createLoyaltyRedemptionService } = require("./modules/loyalty/redemption");
+const { rewardDetailsFor, tierMeetsMinimum } = require("./modules/loyalty/reward-catalog");
 const { createAdminPromoCodeService, createPromoCodeListService } = require("./modules/loyalty/promo-codes");
 const {
     emptyCustomerLibrary,
@@ -31,6 +32,7 @@ const { adminRatings: adminGulfCoffeeRatings, aggregateRatings: aggregateGulfCof
 const { createAdminOrderDetailService } = require("./modules/commerce/admin-order-detail"); const { createCoffeeClubShipmentService } = require("./modules/commerce/coffee-club-shipments"); const { createCoffeeClubNotificationService } = require("./modules/commerce/coffee-club-notifications");
 const { orderItemOptions } = require("./modules/commerce/order-item-options"); const { createCheckoutPricingService } = require("./modules/commerce/checkout-pricing");
 const { createServerRuntime } = require("./modules/application/server-runtime");
+const { buildCustomerExportCSV, createCustomerDirectoryService } = require("./modules/account/customer-directory");
 const { giftPassFields } = require("./modules/commerce/social-coffee-gifts");
 const {
     defaultCampaignSettings,
@@ -299,7 +301,8 @@ function defaultAppSettings() {
             showQuickDrinks: true,
             showFunPick: true,
             showSignatureRoasts: true,
-            showPassport: true
+            showPassport: true,
+            showCRMB: true
         },
         ui: {
             homeSectionOrder: ["coffeeShelf", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"],
@@ -424,10 +427,32 @@ function defaultAppSettings() {
             freeDeliveryThresholds: { Silver: 20, Gold: 15, Reserve: 0 },
             earlyAccessEnabled: true,
             earlyAccessMinimumTier: "Gold",
+            tierBenefits: {
+                Bronze: [
+                    "Earn 5 Beans for every BHD 1 spent",
+                    "Redeem Beans for drinks and other rewards",
+                    "Birthday reward during your birthday month"
+                ],
+                Silver: [
+                    "Everything in Bronze",
+                    "Silver status • Early access to seasonal offers and member-only extras",
+                    "Member-only extras throughout the year"
+                ],
+                Gold: [
+                    "Everything in Silver",
+                    "Gold-only rewards • Priority access to limited roast drops",
+                    "Priority access to seasonal coffee releases"
+                ],
+                Reserve: [
+                    "Everything in Gold",
+                    "First access to limited lots and Reserve tastings",
+                    "Free delivery on every order"
+                ]
+            },
             rewards: [
-                { id: "espresso-pour", enabled: true, titleEN: "Drink of Your Choice", titleAR: "مشروب من اختيارك", detailEN: "Choose any eligible drink", detailAR: "اختر أي مشروب مؤهل", points: 50, reward: "Free Drink" },
-                { id: "pastry-pairing", enabled: true, titleEN: "Pastry Pairing", titleAR: "حلوى مع القهوة", detailEN: "One pastry on the house", detailAR: "حلوى مجانية", points: 90, reward: "Pastry Pairing" },
-                { id: "coffee-bag-credit", enabled: true, titleEN: "Coffee Bag Credit", titleAR: "رصيد كيس قهوة", detailEN: "BHD 4 off one coffee bag", detailAR: "خصم ٤ د.ب على كيس قهوة", points: 180, reward: "Coffee Bag Credit" }
+                { id: "espresso-pour", enabled: true, titleEN: "Drink of Your Choice", titleAR: "مشروب من اختيارك", detailEN: "Choose any eligible drink", detailAR: "اختر أي مشروب مؤهل", points: 50, reward: "Free Drink", minimumTier: "Bronze" },
+                { id: "pastry-pairing", enabled: true, titleEN: "Pastry Pairing", titleAR: "حلوى مع القهوة", detailEN: "One pastry on the house", detailAR: "حلوى مجانية", points: 90, reward: "Pastry Pairing", minimumTier: "Silver" },
+                { id: "coffee-bag-credit", enabled: true, titleEN: "Coffee Bag Credit", titleAR: "رصيد كيس قهوة", detailEN: "BHD 4 off one coffee bag", detailAR: "خصم ٤ د.ب على كيس قهوة", points: 180, reward: "Coffee Bag Credit", minimumTier: "Gold" }
             ]
         },
         updatedAt: null
@@ -505,7 +530,7 @@ function normalizeAppSettings(value = {}) {
             .sort((a, b) => a.maximumWeightGrams - b.maximumWeightGrams)
             .slice(0, 20)
         : fallback.fulfillment.khaleejiTiers;
-    const supportedRewards = new Set(["free drink", "pastry pairing", "coffee bag credit"]);
+    const supportedRewards = new Set(["free drink", "pastry pairing", "crmb pairing", "coffee bag credit"]);
     const normalizedRewards = Array.isArray(loyalty.rewards)
         ? loyalty.rewards.map((reward, index) => ({
             id: trimText(reward?.id || `reward-${index + 1}`, 60).toLowerCase().replace(/[^a-z0-9-]/g, "-") || `reward-${index + 1}`,
@@ -515,7 +540,10 @@ function normalizeAppSettings(value = {}) {
             detailEN: trimText(reward?.detailEN, 160),
             detailAR: trimText(reward?.detailAR, 160),
             points: Math.round(boundedNumber(reward?.points, 50, 1, 1_000_000)),
-            reward: trimText(reward?.reward, 100)
+            reward: trimText(reward?.reward, 100),
+            minimumTier: ["Bronze", "Silver", "Gold", "Reserve"].includes(String(reward?.minimumTier || ""))
+                ? String(reward.minimumTier)
+                : "Bronze"
         })).filter((reward) => reward.titleEN && supportedRewards.has(reward.reward.toLowerCase())).slice(0, 30)
         : fallback.loyalty.rewards;
     const silverThreshold = Math.round(boundedNumber(loyalty.silverThreshold, fallback.loyalty.silverThreshold, 1, 1_000_000));
@@ -540,6 +568,12 @@ function normalizeAppSettings(value = {}) {
     const earlyAccessMinimumTier = ["Gold", "Reserve"].includes(String(loyalty.earlyAccessMinimumTier || ""))
         ? String(loyalty.earlyAccessMinimumTier)
         : fallback.loyalty.earlyAccessMinimumTier;
+    const tierBenefits = Object.fromEntries(["Bronze", "Silver", "Gold", "Reserve"].map((tier) => [
+        tier,
+        Array.isArray(loyalty.tierBenefits?.[tier]) && loyalty.tierBenefits[tier].length
+            ? loyalty.tierBenefits[tier].map((benefit) => trimText(benefit, 180)).filter(Boolean).slice(0, 8)
+            : fallback.loyalty.tierBenefits[tier]
+    ]));
     return {
         announcement: {
             enabled: Boolean(announcement.enabled),
@@ -557,15 +591,16 @@ function normalizeAppSettings(value = {}) {
             showQuickDrinks: homeSections.showQuickDrinks === undefined ? true : Boolean(homeSections.showQuickDrinks),
             showFunPick: homeSections.showFunPick === undefined ? true : Boolean(homeSections.showFunPick),
             showSignatureRoasts: homeSections.showSignatureRoasts === undefined ? true : Boolean(homeSections.showSignatureRoasts),
-            showPassport: homeSections.showPassport === undefined ? true : Boolean(homeSections.showPassport)
+            showPassport: homeSections.showPassport === undefined ? true : Boolean(homeSections.showPassport),
+            showCRMB: homeSections.showCRMB === undefined ? true : Boolean(homeSections.showCRMB)
         },
         ui: {
             homeSectionOrder: [...new Set((Array.isArray(ui.homeSectionOrder) ? ui.homeSectionOrder : fallback.ui.homeSectionOrder)
                 .map((item) => trimText(item, 40))
-                .filter((item) => ["coffeeShelf", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"].includes(item)))],
+                .filter((item) => ["coffeeShelf", "winter", "crmb", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"].includes(item)))],
             hiddenHomeSections: [...new Set((Array.isArray(ui.hiddenHomeSections) ? ui.hiddenHomeSections : fallback.ui.hiddenHomeSections)
                 .map((item) => trimText(item, 40))
-                .filter((item) => ["coffeeShelf", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"].includes(item)))],
+                .filter((item) => ["coffeeShelf", "winter", "crmb", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"].includes(item)))],
             tabLabels: Object.fromEntries(["home", "shop", "brew", "discover", "account"].map((key) => [key, trimText(ui.tabLabels?.[key], 30) || fallback.ui.tabLabels[key]]))
         },
         appFeatures: {
@@ -673,6 +708,7 @@ function normalizeAppSettings(value = {}) {
             freeDeliveryThresholds,
             earlyAccessEnabled: loyalty.earlyAccessEnabled === undefined ? fallback.loyalty.earlyAccessEnabled : Boolean(loyalty.earlyAccessEnabled),
             earlyAccessMinimumTier,
+            tierBenefits,
             rewards: normalizedRewards.length ? normalizedRewards : fallback.loyalty.rewards
         },
         updatedAt: value.updatedAt || fallback.updatedAt
@@ -2834,37 +2870,25 @@ function adminAuditRowToRecord(row) {
 }
 
 function defaultLoyaltyPerks() {
-    return [
-        "Collect Beans across coffees, beans, and accessories",
-        "Birthday reward and free delivery at BHD 20",
-        "Double Beans on selected brew days"
+    return runtimeAppSettings.value.loyalty.tierBenefits?.Bronze || [
+        "Earn 5 Beans for every BHD 1 spent",
+        "Redeem Beans for drinks and other rewards",
+        "Birthday reward during your birthday month"
     ];
 }
 
 function loyaltyPerksFor(pointsBalance) {
     const loyalty = runtimeAppSettings.value.loyalty;
     if (pointsBalance >= loyalty.reserveThreshold) {
-        return [
-            "Everything in Gold",
-            "First access to limited lots and Reserve tastings",
-            "Reserve status • Free delivery on every order"
-        ];
+        return loyalty.tierBenefits?.Reserve || defaultLoyaltyPerks();
     }
 
     if (pointsBalance >= loyalty.goldThreshold) {
-        return [
-            "Everything in Silver",
-            "Priority access to limited roast drops",
-            "Gold-only rewards • Free delivery from BHD 15"
-        ];
+        return loyalty.tierBenefits?.Gold || defaultLoyaltyPerks();
     }
 
     if (pointsBalance >= loyalty.silverThreshold) {
-        return [
-            "Collect Beans across coffees, beans, and accessories",
-            "Silver status • Early access to seasonal offers and member-only extras",
-            "Free delivery from BHD 20"
-        ];
+        return loyalty.tierBenefits?.Silver || defaultLoyaltyPerks();
     }
 
     return defaultLoyaltyPerks();
@@ -6953,22 +6977,6 @@ async function updateOrderStatusAndAward(email, orderID, status) {
     };
 }
 
-function rewardDetailsFor(reward) {
-    const normalized = String(reward || "").trim().toLowerCase();
-    const catalog = {
-        "free drink": { detail: "One eligible drink of your choice", expiresInDays: 30 },
-        "espresso pour": { detail: "Complimentary espresso or batch brew", expiresInDays: 30 },
-        "pastry pairing": { detail: "One pastry on the house", expiresInDays: 21 },
-        "signature sip": { detail: "One signature drink on the house", expiresInDays: 30 },
-        "eid majlis reward": { detail: "Limited Eid reward for coffee, sweets, or gift boxes", expiresInDays: 14 },
-        "coffee bag credit": { detail: "BHD 4.000 off one coffee bag", expiresInDays: 30 },
-        "talla box treat": { detail: "Curated reward on a Talla Box", expiresInDays: 45 },
-        "gold club gift": { detail: "Premium Gold-tier Talla Club gift", expiresInDays: 60 }
-    };
-
-    return catalog[normalized] || { detail: reward || "Reward voucher", expiresInDays: 30 };
-}
-
 function escapeShellArgument(value) {
     return `'${String(value).replace(/'/g, `'\\''`)}'`;
 }
@@ -7237,7 +7245,7 @@ function buildVoucherRecord(email, reward, points) {
 
 const redeemLoyaltyVoucher = createLoyaltyRedemptionService({
     database, normalizeEmail, updateLoyaltyAccount, storeVoucherRecord,
-    tierFor, nextRewardText, loyaltyPerksFor, queueWalletPassUpdate,
+    tierFor, tierMeetsMinimum, nextRewardText, loyaltyPerksFor, queueWalletPassUpdate,
     getLoyaltyAccount, getLoyaltyTransactions
 });
 
@@ -7288,6 +7296,11 @@ function voucherRowToRecord(row) {
 }
 
 async function consumeVoucher(code, email) {
+    const customerEmail = normalizeEmail(email || "");
+    if (!customerEmail) {
+        throw new Error("VOUCHER_EMAIL_REQUIRED");
+    }
+
     if (database.isEnabled()) {
         const result = await database.query(
             `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value
@@ -7301,7 +7314,7 @@ async function consumeVoucher(code, email) {
             throw new Error("VOUCHER_NOT_FOUND");
         }
 
-        if (email && voucher.email && voucher.email !== email) {
+        if (voucher.email && voucher.email !== customerEmail) {
             throw new Error("VOUCHER_EMAIL_MISMATCH");
         }
 
@@ -7314,18 +7327,36 @@ async function consumeVoucher(code, email) {
             throw new Error("VOUCHER_EXPIRED");
         }
 
-        const usedAt = new Date().toISOString();
-        await database.query(
-            `UPDATE vouchers
-             SET status = 'used', used_at = $2
-             WHERE code = $1`,
-            [code, usedAt]
+        const existingRedemption = await database.query(
+            `SELECT 1 FROM voucher_redemptions WHERE code = $1 AND email = $2`,
+            [code, customerEmail]
         );
+        if (existingRedemption.rowCount > 0) {
+            throw new Error("VOUCHER_ALREADY_USED");
+        }
+
+        const usedAt = new Date().toISOString();
+        const redemption = await database.query(
+            `INSERT INTO voucher_redemptions (code, email, redeemed_at)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (code, email) DO NOTHING
+             RETURNING code`,
+            [code, customerEmail, usedAt]
+        );
+        if (redemption.rowCount === 0) {
+            throw new Error("VOUCHER_ALREADY_USED");
+        }
+        if (voucher.email) {
+            await database.query(
+                `UPDATE vouchers SET status = 'used', used_at = $2 WHERE code = $1`,
+                [code, usedAt]
+            );
+        }
         return {
             ...voucher,
-            email: voucher.email || email,
-            status: "used",
-            usedAt
+            email: voucher.email || customerEmail,
+            status: voucher.email ? "used" : voucher.status,
+            usedAt: voucher.email ? usedAt : null
         };
     }
 
@@ -7336,7 +7367,7 @@ async function consumeVoucher(code, email) {
         throw new Error("VOUCHER_NOT_FOUND");
     }
 
-    if (email && voucher.email && voucher.email !== email) {
+    if (voucher.email && voucher.email !== customerEmail) {
         throw new Error("VOUCHER_EMAIL_MISMATCH");
     }
     if (voucher.status === "used") {
@@ -7349,13 +7380,27 @@ async function consumeVoucher(code, email) {
         throw new Error("VOUCHER_EXPIRED");
     }
 
-    voucher.status = "used";
-    voucher.usedAt = new Date().toISOString();
+    voucher.redemptions = voucher.redemptions || {};
+    if (voucher.redemptions[customerEmail]) {
+        throw new Error("VOUCHER_ALREADY_USED");
+    }
+
+    const usedAt = new Date().toISOString();
+    voucher.redemptions[customerEmail] = usedAt;
+    if (voucher.email) {
+        voucher.status = "used";
+        voucher.usedAt = usedAt;
+    }
     writeJSON(vouchersStorePath, store);
-    return { ...voucher, email: voucher.email || email };
+    return { ...voucher, email: voucher.email || customerEmail };
 }
 
 async function previewVoucher(code, email) {
+    const customerEmail = normalizeEmail(email || "");
+    if (!customerEmail) {
+        throw new Error("VOUCHER_EMAIL_REQUIRED");
+    }
+
     if (database.isEnabled()) {
         const result = await database.query(
             `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value
@@ -7369,7 +7414,7 @@ async function previewVoucher(code, email) {
             throw new Error("VOUCHER_NOT_FOUND");
         }
 
-        if (email && voucher.email && voucher.email !== email) {
+        if (voucher.email && voucher.email !== customerEmail) {
             throw new Error("VOUCHER_EMAIL_MISMATCH");
         }
 
@@ -7382,7 +7427,15 @@ async function previewVoucher(code, email) {
             throw new Error("VOUCHER_EXPIRED");
         }
 
-        return { ...voucher, email: voucher.email || email };
+        const redemption = await database.query(
+            `SELECT 1 FROM voucher_redemptions WHERE code = $1 AND email = $2`,
+            [code, customerEmail]
+        );
+        if (redemption.rowCount > 0) {
+            throw new Error("VOUCHER_ALREADY_USED");
+        }
+
+        return { ...voucher, email: voucher.email || customerEmail };
     }
 
     const store = readJSON(vouchersStorePath);
@@ -7392,7 +7445,7 @@ async function previewVoucher(code, email) {
         throw new Error("VOUCHER_NOT_FOUND");
     }
 
-    if (email && voucher.email && voucher.email !== email) {
+    if (voucher.email && voucher.email !== customerEmail) {
         throw new Error("VOUCHER_EMAIL_MISMATCH");
     }
 
@@ -7406,7 +7459,11 @@ async function previewVoucher(code, email) {
         throw new Error("VOUCHER_EXPIRED");
     }
 
-    return { ...voucher, email: voucher.email || email };
+    if (voucher.redemptions?.[customerEmail]) {
+        throw new Error("VOUCHER_ALREADY_USED");
+    }
+
+    return { ...voucher, email: voucher.email || customerEmail };
 }
 
 async function activeVouchersFor(email) {
@@ -9328,72 +9385,6 @@ async function adminCustomerSummary(email) {
     };
 }
 
-async function adminCustomerDirectory() {
-    const accounts = await allAccounts();
-    const customers = await Promise.all(accounts.map(async (account) => {
-        const [loyalty, orders, vouchers, alerts] = await Promise.all([
-            ensureLoyaltyAccount(account.email),
-            ordersPayload(account.email),
-            allVouchersFor(account.email),
-            stockAlertsFor(account.email)
-        ]);
-
-        return {
-            id: account.id,
-            email: account.email,
-            firstName: account.firstName,
-            lastName: account.lastName,
-            createdAt: account.createdAt,
-            isActive: account.isActive !== false,
-            deactivatedAt: account.deactivatedAt || null,
-            loyaltyTier: loyalty.tier,
-            pointsBalance: loyalty.pointsBalance,
-            hasActiveVoucher: vouchers.some((voucher) => voucher.status === "active"),
-            hasOrders: orders.length > 0,
-            hasStockAlerts: alerts.length > 0
-        };
-    }));
-
-    return customers.sort((lhs, rhs) => new Date(rhs.createdAt).getTime() - new Date(lhs.createdAt).getTime());
-}
-
-function csvEscape(value) {
-    const stringValue = String(value ?? "");
-    return `"${stringValue.replace(/"/g, "\"\"")}"`;
-}
-
-function buildCustomerExportCSV(customers) {
-    const headers = [
-        "Email",
-        "First Name",
-        "Last Name",
-        "Status",
-        "Deactivated At",
-        "Tier",
-        "Beans",
-        "Has Active Voucher",
-        "Has Orders",
-        "Has Stock Alerts",
-        "Created At"
-    ];
-
-    const rows = customers.map((customer) => ([
-        customer.email,
-        customer.firstName || "",
-        customer.lastName || "",
-        customer.isActive === false ? "Deactivated" : "Active",
-        customer.deactivatedAt || "",
-        customer.loyaltyTier || "",
-        customer.pointsBalance || 0,
-        customer.hasActiveVoucher ? "Yes" : "No",
-        customer.hasOrders ? "Yes" : "No",
-        customer.hasStockAlerts ? "Yes" : "No",
-        customer.createdAt || ""
-    ].map(csvEscape).join(",")));
-
-    return [headers.map(csvEscape).join(","), ...rows].join("\n");
-}
-
 const synchronizeCoffeeRecords = createCoffeeSyncService(database);
 const {
     summary: adminCoffeeMemorySummary,
@@ -9402,6 +9393,7 @@ const {
 } = createCoffeeAdminService(database, normalizeEmail, customerLibraryPayload);
 const createServer = require("./modules/application/create-server");
 const { applyOrderBeanReversal } = require("./modules/loyalty/order-refund");
+const { adminCustomerDirectory } = createCustomerDirectoryService({ allAccounts, ensureLoyaltyAccount, ordersPayload, allVouchersFor, stockAlertsFor });
 const server = createServer({
     URL,
     accountRecordFromRow,
@@ -9550,7 +9542,6 @@ const server = createServer({
     createShopifyAdminProduct,
     createShopifyAppOrder,
     crypto,
-    csvEscape,
     customerLibraryPayload,
     customerLibraryStorePath,
     communityRecipesStorePath,
@@ -9990,6 +9981,7 @@ module.exports = {
     stockAlertStatusFor,
     startServer,
     tierFor,
+    tierMeetsMinimum,
     updateLoyaltyAccount,
     shopifyOrderCreateInput,
     verifyConfirmedMpgsOrder,

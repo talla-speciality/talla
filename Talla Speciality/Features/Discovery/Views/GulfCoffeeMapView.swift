@@ -1067,42 +1067,47 @@ private struct GulfCoffeeRatingSheet: View {
     @State private var note = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Rate the item")
-                .font(.system(size: 24, weight: .bold, design: .rounded))
-            Text(offering.name)
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
-            Text(offering.detail)
-                .font(.system(size: 14, design: .rounded))
-                .foregroundStyle(.secondary)
-            HStack(spacing: 12) {
-                ForEach(1...5, id: \.self) { value in
-                    Button { rating = value } label: {
-                        Image(systemName: value <= rating ? "star.fill" : "star")
-                            .font(.system(size: 28))
-                            .foregroundStyle(value <= rating ? TallaTheme.Colors.readableAccentLight : .secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Rate the item")
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                Text(offering.name)
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(offering.detail)
+                    .font(.system(size: 14, design: .rounded))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) {
+                    ForEach(1...5, id: \.self) { value in
+                        Button { rating = value } label: {
+                            Image(systemName: value <= rating ? "star.fill" : "star")
+                                .font(.system(size: 28))
+                                .foregroundStyle(value <= rating ? TallaTheme.Colors.readableAccentLight : .secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Rate \(value) out of 5")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Rate \(value) out of 5")
                 }
+                TextEditor(text: $note)
+                    .frame(minHeight: 70, maxHeight: 100)
+                    .padding(8)
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.25)))
+                    .overlay(alignment: .topLeading) {
+                        if note.isEmpty {
+                            Text("Optional tasting note")
+                                .foregroundStyle(.secondary)
+                                .padding(13)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                Button("Save rating") { onSave(rating, note.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                    .buttonStyle(.tallaPrimary)
+                    .disabled(rating == 0)
             }
-            TextEditor(text: $note)
-                .frame(minHeight: 70, maxHeight: 100)
-                .padding(8)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.25)))
-                .overlay(alignment: .topLeading) {
-                    if note.isEmpty {
-                        Text("Optional tasting note")
-                            .foregroundStyle(.secondary)
-                            .padding(13)
-                            .allowsHitTesting(false)
-                    }
-                }
-            Button("Save rating") { onSave(rating, note.trimmingCharacters(in: .whitespacesAndNewlines)) }
-                .buttonStyle(.tallaPrimary)
-                .disabled(rating == 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
         }
-        .padding(24)
         .onAppear { rating = savedRating; note = savedNote }
     }
 }
@@ -1333,32 +1338,37 @@ private struct GulfCoffeeBrewGuideSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label(AppLocalization.text("gulf_brew_guide", fallback: "Brew this coffee at home"), systemImage: "drop.circle.fill")
-                .font(.system(size: 24, weight: .bold, design: .rounded))
-            Text(offering.name)
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-            Text(offering.detail)
-                .font(.system(size: 14, design: .rounded))
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 10) {
-                brewRow("Method", offering.brewMethod)
-                brewRow("Dose / water", offering.brewRatio)
-                brewRow("Temperature", offering.brewTemperature)
-                brewRow("Start here", offering.brewTip)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Label(AppLocalization.text("gulf_brew_guide", fallback: "Brew this coffee at home"), systemImage: "drop.circle.fill")
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                Text(offering.name)
+                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(offering.detail)
+                    .font(.system(size: 14, design: .rounded))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 10) {
+                    brewRow("Method", offering.brewMethod)
+                    brewRow("Dose / water", offering.brewRatio)
+                    brewRow("Temperature", offering.brewTemperature)
+                    brewRow("Start here", offering.brewTip)
+                }
+                .padding(15)
+                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Button {
+                    dismiss()
+                    onStartBrew(offering)
+                } label: {
+                    Label(AppLocalization.text("start_guided_brew", fallback: "Start guided brew"), systemImage: "play.fill")
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                }
+                .buttonStyle(.tallaPrimary)
             }
-            .padding(15)
-            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            Button {
-                dismiss()
-                onStartBrew(offering)
-            } label: {
-                Label(AppLocalization.text("start_guided_brew", fallback: "Start guided brew"), systemImage: "play.fill")
-                    .frame(maxWidth: .infinity, minHeight: 46)
-            }
-            .buttonStyle(.tallaPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
         }
-        .padding(24)
     }
 
     private func brewRow(_ title: String, _ detail: String) -> some View {

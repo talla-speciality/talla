@@ -21,19 +21,21 @@ struct LoyaltyRewardsActionsView: View {
         let detail: String
         let points: Int
         let reward: String
+        let minimumTier: String
     }
 
     private var rewardOptions: [RewardOption] {
         if let configuration {
             return configuration.rewards.filter { reward in
-                reward.enabled && ["free drink", "pastry pairing", "coffee bag credit"].contains(reward.reward.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+                reward.enabled && ["free drink", "pastry pairing", "crmb pairing", "coffee bag credit"].contains(reward.reward.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
             }.map { reward in
                 RewardOption(
                     id: reward.id,
                     title: AppLocalization.currentLanguage.effectiveLanguageCode == "ar" ? reward.titleAR : reward.titleEN,
                     detail: AppLocalization.currentLanguage.effectiveLanguageCode == "ar" ? reward.detailAR : reward.detailEN,
                     points: reward.points,
-                    reward: reward.reward
+                    reward: reward.reward,
+                    minimumTier: reward.minimumTier ?? "Bronze"
                 )
             }
         }
@@ -43,7 +45,8 @@ struct LoyaltyRewardsActionsView: View {
                 title: AppLocalization.text("reward_espresso_pour", fallback: "Drink of Your Choice"),
                 detail: AppLocalization.text("reward_espresso_pour_detail", fallback: "Choose any eligible drink"),
                 points: 50,
-                reward: "Free Drink"
+                reward: "Free Drink",
+                minimumTier: "Bronze"
             )
         ]
     }
@@ -87,15 +90,13 @@ struct LoyaltyRewardsActionsView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("CLUB-ONLY OFFERS")
+                Text("MEMBERSHIP TIERS")
                     .font(Font.custom("AvenirNext-Bold", size: 11))
                     .tracking(AppLocalization.letterSpacing(2))
                     .foregroundColor(TallaTheme.Colors.ink)
-                clubOfferCard(title: "Early access", detail: "Taste seasonal coffees before they reach the wider shop.", icon: "clock.badge.checkmark")
-                clubOfferCard(title: "Birthday reward", detail: "A little something from Talla during your birthday month.", icon: "birthday.cake.fill")
-                clubOfferCard(title: "Free delivery", detail: "Your tier unlocks a lower delivery threshold, up to free delivery at Reserve.", icon: "shippingbox.fill")
-                clubOfferCard(title: "Double-Bean brew days", detail: "Watch the Club for selected days where every brew earns twice.", icon: "2.circle.fill")
-                clubOfferCard(title: "Across the café", detail: "Visits, reviews, and events earn in the same Beans balance.", icon: "arrow.triangle.2.circlepath")
+                ForEach(tierRows, id: \.name) { tier in
+                    tierCard(tier)
+                }
             }
 
             let firstRewardPoints = rewardOptions.map(\.points).min() ?? 50
@@ -108,8 +109,48 @@ struct LoyaltyRewardsActionsView: View {
         }
     }
 
+    private var tierRows: [(name: String, threshold: String, benefits: [String])] {
+        let benefits = configuration?.tierBenefits ?? [
+            "Bronze": ["Earn Beans on every purchase", "Redeem Beans for drinks and other rewards", "Birthday reward during your birthday month"],
+            "Silver": ["Everything in Bronze", "Silver status • Early access to seasonal offers and member-only extras", "Member-only extras throughout the year"],
+            "Gold": ["Everything in Silver", "Gold-only rewards • Priority access to limited roast drops", "Priority access to seasonal coffee releases"],
+            "Reserve": ["Everything in Gold", "First access to limited lots and Reserve tastings", "Free delivery on every order"]
+        ]
+        let rows = [
+            ("Bronze", "0 Beans"),
+            ("Silver", "\(configuration?.silverThreshold ?? 150) Beans"),
+            ("Gold", "\(configuration?.goldThreshold ?? 300) Beans"),
+            ("Reserve", "\(configuration?.reserveThreshold ?? 600) Beans")
+        ]
+        return rows.map { (name: $0.0, threshold: $0.1, benefits: benefits[$0.0] ?? []) }
+    }
+
+    private func tierCard(_ tier: (name: String, threshold: String, benefits: [String])) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(tier.name)
+                    .font(Font.custom("AvenirNext-DemiBold", size: 13))
+                    .foregroundColor(primaryTextColor)
+                Spacer()
+                Text(tier.threshold)
+                    .font(Font.custom("AvenirNext-Bold", size: 11))
+                    .foregroundColor(secondaryTextColor)
+            }
+            ForEach(tier.benefits, id: \.self) { benefit in
+                Label(benefit, systemImage: "checkmark.circle.fill")
+                    .font(Font.custom("AvenirNext-Regular", size: 11))
+                    .foregroundColor(secondaryTextColor)
+            }
+        }
+        .padding(12)
+        .background(cardFillColor)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
     private func redeemButton(_ reward: RewardOption) -> some View {
-        let isUnlocked = account.pointsBalance >= reward.points
+        let tierRank = ["Bronze": 0, "Silver": 1, "Gold": 2, "Reserve": 3]
+        let tierEligible = (tierRank[account.tier] ?? 0) >= (tierRank[reward.minimumTier] ?? 0)
+        let isUnlocked = tierEligible && account.pointsBalance >= reward.points
         let remaining = max(reward.points - account.pointsBalance, 0)
 
         return Button {
@@ -137,7 +178,9 @@ struct LoyaltyRewardsActionsView: View {
 
                 Spacer(minLength: 2)
 
-                Text(isUnlocked
+                Text(!tierEligible
+                    ? "Requires \(reward.minimumTier)"
+                    : isUnlocked
                     ? String(format: AppLocalization.text("beans_count", fallback: "%d Beans"), reward.points)
                     : String(format: AppLocalization.text("beans_remaining_format", fallback: "%d Beans remaining"), remaining))
                     .font(Font.custom("AvenirNext-Bold", size: 11))

@@ -104,14 +104,14 @@ test("verified checkout uses Shopify prices and backend Bahrain delivery", async
     }]);
 });
 
-test("Gold tier receives free delivery at its configured threshold", async () => {
+test("Reserve tier receives free delivery at its configured threshold", async () => {
     const configuredSettings = {
         ...settings(),
         loyalty: { freeDeliveryThresholds: { Silver: 20, Gold: 15, Reserve: 0 } }
     };
     const verify = service({ nodes: [node(coffeeID, "8.000")], configuredSettings });
     const result = await verify(body([{ variantId: coffeeID, quantity: 2 }], 16), "customer@example.com", {
-        tier: "Gold"
+        tier: "Reserve"
     });
 
     assert.equal(result.subtotal, 16);

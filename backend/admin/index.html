@@ -790,9 +790,10 @@
                         <label><input id="app-show-fun-pick" type="checkbox" style="width:auto; margin-right:8px;">Today's fun pick</label>
                         <label><input id="app-show-signature-roasts" type="checkbox" style="width:auto; margin-right:8px;">Signature roasts</label>
                         <label><input id="app-show-passport" type="checkbox" style="width:auto; margin-right:8px;">Talla Passport</label>
+                        <label><input id="app-show-crmb" type="checkbox" style="width:auto; margin-right:8px;">CRMB by Talla</label>
                     </div>
                     <div class="grid" style="margin-top:12px;">
-                        <input id="app-home-section-order" type="text" maxlength="240" placeholder="Home order: coffeeShelf, winter, quickDrinks, signatureRoasts, seasonalEvents, announcement, more">
+                        <input id="app-home-section-order" type="text" maxlength="240" placeholder="Home order: coffeeShelf, winter, crmb, quickDrinks, signatureRoasts, seasonalEvents, announcement, more">
                         <input id="app-hidden-home-sections" type="text" maxlength="180" placeholder="Hidden sections: announcement, more">
                     </div>
                     <div class="muted" style="margin-top:8px;">Use comma-separated IDs to reorder Home or hide a whole section. Unknown IDs are ignored.</div>
@@ -905,14 +906,20 @@
                         <label>Reserve threshold<input id="app-reserve-threshold" type="number" min="1" max="1000000" step="1"></label>
                         <label>Next reward step<input id="app-reward-step" type="number" min="1" max="1000000" step="1"></label>
                         <label>Double-Bean weekdays (0=Sun)<input id="app-double-bean-days" type="text" placeholder="5, 6"></label>
-                        <label>Silver free delivery from BHD<input id="app-silver-free-delivery" type="number" min="0" max="1000000" step="0.001"></label>
-                        <label>Gold free delivery from BHD<input id="app-gold-free-delivery" type="number" min="0" max="1000000" step="0.001"></label>
                         <label>Reserve free delivery from BHD<input id="app-reserve-free-delivery" type="number" min="0" max="1000000" step="0.001"></label>
                         <label><input id="app-early-access-enabled" type="checkbox" style="width:auto; margin-right:8px;">Limited-lot early access</label>
                         <label>Early access minimum tier<select id="app-early-access-tier"><option>Gold</option><option>Reserve</option></select></label>
                     </div>
                     <textarea id="app-loyalty-rewards" style="width:100%; min-height:180px; margin-top:12px; resize:vertical;" placeholder="One reward per line: enabled | id | points | code | English title | Arabic title | English detail | Arabic detail"></textarea>
-                    <div class="subcopy">Keep the pipe-separated format. Disabled rewards start with “no”; enabled rewards start with “yes”.</div>
+                    <div class="subcopy">Keep the pipe-separated format. Disabled rewards start with “no”; enabled rewards start with “yes”. Add minimum tier as the ninth field when needed.</div>
+                    <div class="list-item" style="margin-top:14px;">
+                        <strong>Tier simulator</strong>
+                        <div class="grid" style="margin-top:12px; align-items:end;">
+                            <label>Customer Beans<input id="app-tier-preview-points" type="number" min="0" step="1" value="0"></label>
+                            <button id="app-tier-preview" class="secondary" type="button">Preview customer</button>
+                        </div>
+                        <div id="app-tier-preview-result" class="subcopy" style="margin-top:12px;">Enter a Beans balance to preview tier benefits, delivery eligibility, and rewards.</div>
+                    </div>
                 </div>
                 <div class="toolbar-row" style="padding:14px 0 0;">
                     <button id="save-app-settings">Publish App Changes</button>
@@ -1344,6 +1351,7 @@
         const appShowFunPickInput = document.getElementById("app-show-fun-pick");
         const appShowSignatureRoastsInput = document.getElementById("app-show-signature-roasts");
         const appShowPassportInput = document.getElementById("app-show-passport");
+        const appShowCRMBInput = document.getElementById("app-show-crmb");
         const appHomeSectionOrderInput = document.getElementById("app-home-section-order");
         const appHiddenHomeSectionsInput = document.getElementById("app-hidden-home-sections");
         const appTabLabelInputs = Object.fromEntries(["home", "shop", "brew", "discover", "account"].map((key) => [key, document.getElementById(`app-tab-label-${key}`)]));
@@ -1676,6 +1684,7 @@
             appShowFunPickInput.checked = homeSections.showFunPick !== false;
             appShowSignatureRoastsInput.checked = homeSections.showSignatureRoasts !== false;
             appShowPassportInput.checked = homeSections.showPassport !== false;
+            appShowCRMBInput.checked = homeSections.showCRMB !== false;
             appHomeSectionOrderInput.value = (ui.homeSectionOrder || []).join(", ");
             appHiddenHomeSectionsInput.value = (ui.hiddenHomeSections || []).join(", ");
             Object.entries(appTabLabelInputs).forEach(([key, element]) => {
@@ -1738,18 +1747,37 @@
             input("app-reserve-threshold").value = loyalty.reserveThreshold ?? 600;
             input("app-reward-step").value = loyalty.rewardStep ?? 50;
             input("app-double-bean-days").value = (loyalty.doubleBeanDays || [5, 6]).join(", ");
-            input("app-silver-free-delivery").value = loyalty.freeDeliveryThresholds?.Silver ?? 20;
-            input("app-gold-free-delivery").value = loyalty.freeDeliveryThresholds?.Gold ?? 15;
             input("app-reserve-free-delivery").value = loyalty.freeDeliveryThresholds?.Reserve ?? 0;
             input("app-early-access-enabled").checked = loyalty.earlyAccessEnabled !== false;
             input("app-early-access-tier").value = loyalty.earlyAccessMinimumTier || "Gold";
             input("app-loyalty-rewards").value = (loyalty.rewards || []).map((reward) => [
                 reward.enabled === false ? "no" : "yes", reward.id, reward.points, reward.reward,
-                reward.titleEN, reward.titleAR, reward.detailEN, reward.detailAR
+                reward.titleEN, reward.titleAR, reward.detailEN, reward.detailAR, reward.minimumTier || "Bronze"
             ].join(" | ")).join("\n");
+            renderTierPreview();
             appSettingsStatusEl.textContent = settings.updatedAt
                 ? `Last published ${new Date(settings.updatedAt).toLocaleString()}`
                 : "Using app defaults. Publish when you are ready.";
+        }
+
+        function renderTierPreview() {
+            const result = document.getElementById("app-tier-preview-result");
+            const pointsInput = document.getElementById("app-tier-preview-points");
+            if (!result || !pointsInput) return;
+            const loyalty = state.appSettings?.loyalty || {};
+            const points = Math.max(0, Math.floor(Number(pointsInput.value) || 0));
+            const silver = Number(loyalty.silverThreshold ?? 150);
+            const gold = Number(loyalty.goldThreshold ?? 300);
+            const reserve = Number(loyalty.reserveThreshold ?? 600);
+            const tier = points >= reserve ? "Reserve" : points >= gold ? "Gold" : points >= silver ? "Silver" : "Bronze";
+            const rank = { Bronze: 0, Silver: 1, Gold: 2, Reserve: 3 };
+            const perks = loyalty.tierBenefits?.[tier] || [];
+            const delivery = tier === "Reserve" ? "Free delivery on every order" : "Standard delivery charges apply";
+            const rewards = (loyalty.rewards || [])
+                .filter((reward) => reward.enabled !== false && points >= Number(reward.points || 0) && (rank[tier] ?? 0) >= (rank[reward.minimumTier || "Bronze"] ?? 0))
+                .map((reward) => reward.titleEN || reward.reward)
+                .join(", ") || "No rewards currently unlocked";
+            result.innerHTML = `<strong>${points} Beans → ${tier}</strong><br>${delivery}<br><strong>Benefits:</strong> ${perks.length ? perks.join(" · ") : "Use the published tier benefits."}<br><strong>Unlocked rewards:</strong> ${rewards}`;
         }
 
         async function loadAppSettings() {
@@ -1799,8 +1827,8 @@
                 return { maximumWeightGrams: Number(weight), rate: Number(rate) };
             }).filter((tier) => Number.isFinite(tier.maximumWeightGrams) && Number.isFinite(tier.rate));
             const parseRewards = () => input("app-loyalty-rewards").value.split("\n").map((line) => {
-                const [enabled, id, points, reward, titleEN, titleAR, detailEN, detailAR] = line.split("|").map((part) => part.trim());
-                return { enabled: enabled.toLowerCase() !== "no", id, points: Number(points), reward, titleEN, titleAR, detailEN, detailAR };
+                const [enabled, id, points, reward, titleEN, titleAR, detailEN, detailAR, minimumTier] = line.split("|").map((part) => part.trim());
+                return { enabled: enabled.toLowerCase() !== "no", id, points: Number(points), reward, titleEN, titleAR, detailEN, detailAR, minimumTier: minimumTier || "Bronze" };
             }).filter((reward) => reward.id && reward.reward && reward.titleEN && Number.isFinite(reward.points));
             const shippingTiers = parseTiers();
             const loyaltyRewards = parseRewards();
@@ -1875,7 +1903,8 @@
                             showQuickDrinks: appShowQuickDrinksInput.checked,
                             showFunPick: appShowFunPickInput.checked,
                             showSignatureRoasts: appShowSignatureRoastsInput.checked,
-                            showPassport: appShowPassportInput.checked
+                            showPassport: appShowPassportInput.checked,
+                            showCRMB: appShowCRMBInput.checked
                         },
                         ui: {
                             homeSectionOrder: appHomeSectionOrderInput.value.split(",").map((item) => item.trim()).filter(Boolean),
@@ -1947,8 +1976,6 @@
                             rewardStep: Number(input("app-reward-step").value),
                             doubleBeanDays: input("app-double-bean-days").value.split(",").map((value) => Number(value.trim())).filter((value) => Number.isInteger(value) && value >= 0 && value <= 6),
                             freeDeliveryThresholds: {
-                                Silver: Number(input("app-silver-free-delivery").value),
-                                Gold: Number(input("app-gold-free-delivery").value),
                                 Reserve: Number(input("app-reserve-free-delivery").value)
                             },
                             earlyAccessEnabled: input("app-early-access-enabled").checked,
@@ -4689,6 +4716,8 @@
 
         loginButton.addEventListener("click", login);
         saveAppSettingsButton.addEventListener("click", saveAppSettings);
+        document.getElementById("app-tier-preview")?.addEventListener("click", renderTierPreview);
+        document.getElementById("app-tier-preview-points")?.addEventListener("input", renderTierPreview);
         sectionSearchInput.addEventListener("input", filterAdminSections);
         expandSectionsButton.addEventListener("click", () => {
             document.querySelectorAll("details[data-admin-section]:not(.section-hidden)").forEach((section) => { section.open = true; });

@@ -594,7 +594,7 @@ extension ContentView {
                             .font(labelFont(size: 11, weight: .bold))
                             .foregroundColor(primaryTextColor)
                         if appliedVoucher == nil {
-                            Text(AppLocalization.text("enter_voucher_code_hint", fallback: "Add a code at checkout"))
+                            Text(AppLocalization.text("enter_voucher_code_hint", fallback: "One use per customer"))
                                 .font(bodyFont(size: 11))
                                 .foregroundColor(secondaryTextColor)
                         }
@@ -1422,7 +1422,7 @@ extension ContentView {
             }
 
             if cartRequiresPickup {
-                Text(AppLocalization.text("pickup_only_drinks_desserts", fallback: "Drinks and desserts are available for pickup only."))
+                Text(AppLocalization.text("pickup_only_drinks_desserts", fallback: "Drinks and CRMB by Talla are available for pickup only."))
                     .font(bodyFont(size: 11))
                     .foregroundColor(tertiaryTextColor)
             }
@@ -1835,7 +1835,7 @@ extension ContentView {
                 .textCase(.uppercase)
                 .foregroundColor(readableBrandGoldColor)
 
-            Text(AppLocalization.text("rewards_voucher_detail", fallback: "Apply a reward before opening checkout, or continue without one."))
+            Text(AppLocalization.text("rewards_voucher_detail", fallback: "Apply a reward before opening checkout, or continue without one. Promo codes can be used once per customer."))
                 .font(bodyFont(size: 12))
                 .foregroundColor(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)

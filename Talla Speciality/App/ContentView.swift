@@ -231,6 +231,8 @@ struct ContentView: View {
     @AppStorage("app.appearanceMode") var savedAppearanceMode = AppearanceMode.system.rawValue
     @AppStorage("app.hasSeenWelcome") var hasSeenWelcome = false
     @AppStorage("app.hasSeenFeatureTour") var hasSeenFeatureTour = false
+    @State var isAnnouncementPopupPresented = false
+    @State var didPresentAnnouncementPopupThisSession = false
     @AppStorage("app.reviewLaunchCount") var reviewLaunchCount = 0
     @AppStorage("app.reviewLastPromptAt") var reviewLastPromptAt = 0.0
     @AppStorage("payment.activeEazyShopifyID") var activeEazyShopifyPaymentID = ""
@@ -377,7 +379,7 @@ struct ContentView: View {
         ShopCategory(key: "arabic-coffee-beans", title: "Gahwa", subtitle: "Traditional Arabic and gahwa roasts", symbol: "leaf.circle.fill"),
         ShopCategory(key: "cups", title: "Cups", subtitle: "Mugs, tumblers, and drinkware", symbol: "cup.and.saucer.fill"),
         ShopCategory(key: "ready-made-drinks", title: "Drinks", subtitle: "Ready cups and bottled drinks", symbol: "takeoutbag.and.cup.and.straw.fill"),
-        ShopCategory(key: "desserts", title: "CRMB", subtitle: "Sweet CRMB picks", symbol: "birthday.cake.fill"),
+        ShopCategory(key: "desserts", title: "CRMB by Talla", subtitle: "Bakery, desserts, and coffee pairings", symbol: "birthday.cake.fill"),
         ShopCategory(key: "spreads", title: "Spreads", subtitle: "Jams, butters, and jars", symbol: "takeoutbag.and.cup.and.straw.fill"),
         ShopCategory(key: "hot-chocolate", title: "Hot Chocolate", subtitle: "Cocoa and mixes", symbol: "mug.fill"),
         ShopCategory(key: "coffee-equipment", title: "Equipment", subtitle: "Brewers and tools", symbol: "flask.fill"),

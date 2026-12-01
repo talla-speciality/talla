@@ -419,7 +419,7 @@ extension ContentView {
         let isCoffee = ["coffee-beans", "arabic-coffee-beans", "drip-bags", "coffee-capsules"].contains(product.categoryKey)
         guard isCoffee else {
             switch product.categoryKey {
-            case "desserts": return AppLocalization.text("bakery_card_summary", fallback: "Bakery pick")
+            case "desserts": return AppLocalization.text("crmb_card_summary", fallback: "CRMB by Talla · Pairs well with coffee")
             case "ready-made-drinks", "summer-drinks": return AppLocalization.text("ready_drink_card_summary", fallback: "Ready to drink")
             case "coffee-equipment": return AppLocalization.text("equipment_card_summary", fallback: "Brewing gear")
             case "cups": return AppLocalization.text("cups_card_summary", fallback: "Reusable cup")

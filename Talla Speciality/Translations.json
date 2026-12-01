@@ -2216,7 +2216,12 @@
     "ar": "المشروبات"
   },
   "category_desserts": {
+    "en": "CRMB by Talla",
     "ar": "CRMB"
+  },
+  "category_crmb": {
+    "en": "CRMB by Talla",
+    "ar": "CRMB من Talla"
   },
   "category_bakery": {
     "ar": "الحلى"
@@ -2288,7 +2293,12 @@
     "ar": "مشروبات جاهزة وأكواب الطريق"
   },
   "category_desserts_subtitle": {
+    "en": "Bakery, desserts, and coffee pairings",
     "ar": "اختيارات CRMB الحلوة"
+  },
+  "category_crmb_subtitle": {
+    "en": "Bakery, desserts, and coffee pairings",
+    "ar": "مخبوزات وحلويات وتوليفات مع القهوة"
   },
   "category_bakery_subtitle": {
     "ar": "اختيارات CRMB الحلوة"
@@ -2513,8 +2523,13 @@
     "ar": "تابع آخر تحضير"
   },
   "crmb": {
+    "en": "CRMB by Talla",
     "ar": "CRMB"
   },
+  "crmb_cakes": {"en": "CRMB Cakes", "ar": "كيك CRMB"},
+  "crmb_cookies": {"en": "CRMB Cookies", "ar": "كوكيز CRMB"},
+  "crmb_pastries": {"en": "CRMB Pastries", "ar": "معجنات CRMB"},
+  "crmb_pairings": {"en": "Coffee + CRMB Pairings", "ar": "توليفات القهوة وCRMB"},
   "cups_card_summary": {
     "ar": "كوب قابل لإعادة الاستخدام"
   },
@@ -4911,7 +4926,10 @@
   "processing": {"ar": "المعالجة"},
   "not_listed": {"ar": "غير مذكور"},
   "product_details": {"ar": "تفاصيل المنتج"},
-  "bakery_card_summary": {"ar": "اختيار من المخبز"},
+  "bakery_card_summary": {"en": "Bakery pick", "ar": "اختيار من المخبز"},
+  "crmb_card_summary": {"en": "CRMB by Talla · Pairs well with coffee", "ar": "CRMB من Talla · مثالية مع القهوة"},
+  "crmb_home_title": {"en": "Sweet pairings for your coffee", "ar": "توليفات حلوة مع قهوتك"},
+  "crmb_home_detail": {"en": "Fresh bakery picks, desserts, and treats made to share with a Talla cup.", "ar": "مخبوزات وحلويات طازجة للمشاركة مع كوب من Talla."},
   "buy_the_setup": {"ar": "اشترِ التجهيز الكامل"},
   "setup_added_to_bag": {"ar": "تمت إضافة القهوة والتجهيز الأساسي إلى السلة."},
   "reorder_this_coffee": {"ar": "أعد طلب هذه القهوة"},

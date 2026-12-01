@@ -576,7 +576,43 @@ struct CoffeeEducationView: View {
 
 
 private struct BrewMethodLesson: Identifiable { let id = UUID(); let name: String; let icon: String; let time: String; let grind: String; let description: String; let tip: String }
-private struct MethodLessonSheet: View { let lesson: BrewMethodLesson; var body: some View { VStack(alignment: .leading, spacing: 18) { Image(systemName: lesson.icon).font(.system(size: 42)).foregroundStyle(Color(red: 0.79, green: 0.59, blue: 0.35)); Text(lesson.name).font(.system(.largeTitle, design: .serif, weight: .bold)); Text(lesson.description).font(.title3); Divider(); Text("Starting point").font(.headline); Text("Time: \(lesson.time)\nGrind: \(lesson.grind)"); Text("Barista tip").font(.headline); Text(lesson.tip); Spacer() }.padding(24).presentationDetents([.medium, .large]) } }
+private struct MethodLessonSheet: View {
+    let lesson: BrewMethodLesson
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Image(systemName: lesson.icon)
+                    .font(.system(size: 42))
+                    .foregroundStyle(Color(red: 0.79, green: 0.59, blue: 0.35))
+
+                Text(lesson.name)
+                    .font(.system(.largeTitle, design: .serif, weight: .bold))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(lesson.description)
+                    .font(.title3)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Divider()
+
+                Text("Starting point")
+                    .font(.headline)
+                Text("Time: \(lesson.time)\nGrind: \(lesson.grind)")
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("Barista tip")
+                    .font(.headline)
+                Text(lesson.tip)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+}
 private struct EducationContentPayload: Codable { let questions: [EducationQuestion] }
 struct EducationAnswerProof: Codable, Equatable { let id: String; let answer: String }
 private struct EducationQuestion: Identifiable, Codable { let id: String; let prompt: String; let options: [String]; let correctAnswer: String?; let explanation: String? }

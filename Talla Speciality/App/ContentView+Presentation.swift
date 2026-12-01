@@ -134,13 +134,48 @@ extension ContentView {
                     .zIndex(45)
                 }
 
+                if isAnnouncementPopupPresented {
+                    announcementPopupView
+                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                        .zIndex(50)
+                }
+
             }
+        }
+        .onChange(of: remoteAppSettings?.announcement.message) { _, _ in
+            presentAnnouncementPopupIfNeeded()
+        }
+        .onChange(of: hasSeenWelcome) { _, _ in
+            presentAnnouncementPopupIfNeeded()
+        }
+        .onChange(of: showLaunchSplash) { _, _ in
+            presentAnnouncementPopupIfNeeded()
         }
         .onChange(of: cartOpen) { _, open in
             if open { dismissKeyboard() }
         }
         .onChange(of: activeTab) { oldTab, newTab in
             if oldTab != newTab { dismissKeyboard() }
+        }
+    }
+
+    @MainActor
+    func presentAnnouncementPopupIfNeeded() {
+        guard !showLaunchSplash,
+              hasSeenWelcome,
+              !didPresentAnnouncementPopupThisSession,
+              let announcement = remoteAppSettings?.announcement,
+              announcement.enabled,
+              !announcement.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !announcement.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !cartOpen,
+              checkoutSession == nil,
+              selectedProduct == nil,
+              articleSession == nil else { return }
+
+        didPresentAnnouncementPopupThisSession = true
+        withAnimation(.easeInOut(duration: 0.22)) {
+            isAnnouncementPopupPresented = true
         }
     }
 
@@ -661,7 +696,10 @@ extension ContentView {
                 .accessibilityIdentifier("tab.account")
             }
         }
-        .toolbar(.visible, for: .tabBar)
+        // Keep the tab bar under system control so iOS can minimize it while
+        // the tab's scroll content moves, then restore it at the scroll edge.
+        .toolbar(.automatic, for: .tabBar)
+        .modifier(TallaTabBarMinimizeBehavior())
         .tallaAdaptiveTabBarBackground()
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: activeTab)
     }
@@ -703,7 +741,10 @@ extension ContentView {
                 }
 
         }
-        .toolbar(.visible, for: .tabBar)
+        // Keep the tab bar under system control so iOS can minimize it while
+        // the tab's scroll content moves, then restore it at the scroll edge.
+        .toolbar(.automatic, for: .tabBar)
+        .modifier(TallaTabBarMinimizeBehavior())
         .tallaAdaptiveTabBarBackground()
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: activeTab)
     }
@@ -1011,6 +1052,16 @@ extension ContentView {
         case .home: 36
         case .account: 56
         default: 28
+        }
+    }
+}
+
+private struct TallaTabBarMinimizeBehavior: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
         }
     }
 }

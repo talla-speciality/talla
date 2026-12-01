@@ -209,6 +209,7 @@ extension ContentView {
             let showFunPick: Bool
             let showSignatureRoasts: Bool
             let showPassport: Bool
+            let showCRMB: Bool?
         }
 
         struct UI: Decodable {
@@ -343,6 +344,7 @@ extension ContentView {
                 let detailAR: String
                 let points: Int
                 let reward: String
+                let minimumTier: String?
             }
 
             let pointsPerBHD: Double
@@ -353,6 +355,7 @@ extension ContentView {
             let freeDeliveryThresholds: [String: Double]?
             let earlyAccessEnabled: Bool?
             let earlyAccessMinimumTier: String?
+            let tierBenefits: [String: [String]]?
             let rewards: [Reward]
         }
 

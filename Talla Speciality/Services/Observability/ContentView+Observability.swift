@@ -86,7 +86,7 @@ extension ContentView {
                 }
             }
             if scenario == "coffee-club-intro" {
-                let settingsJSON = #"{"announcement":{"enabled":false,"title":"","message":"","actionLabel":"","actionURL":""},"support":{"whatsappURL":"","privacyURL":"","termsURL":""},"homeSections":{"showQuickDrinks":true,"showFunPick":true,"showSignatureRoasts":true,"showPassport":true},"coffeeClub":{"enabled":true,"shipmentCount":3,"intervalWeeks":4,"discountPercent":10}}"#
+                let settingsJSON = #"{"announcement":{"enabled":false,"title":"","message":"","actionLabel":"","actionURL":""},"support":{"whatsappURL":"","privacyURL":"","termsURL":""},"homeSections":{"showQuickDrinks":true,"showFunPick":true,"showSignatureRoasts":true,"showPassport":true,"showCRMB":true},"coffeeClub":{"enabled":true,"shipmentCount":3,"intervalWeeks":4,"discountPercent":10}}"#
                 remoteAppSettings = try? JSONDecoder().decode(AppSettings.self, from: Data(settingsJSON.utf8))
                 DispatchQueue.main.async {
                     activeTab = .shop

@@ -1,37 +1,20 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "NSLocationWhenInUseUsageDescription" : {
-      "comment" : "Privacy - Location When In Use Usage Description",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Talla uses your location to help you choose your delivery address on the map."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تستخدم تله موقعك لمساعدتك في اختيار عنوان التوصيل على الخريطة."
-          }
-        }
-      }
-    },
     "CFBundleDisplayName" : {
       "comment" : "Bundle display name",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "needs_review",
             "value" : "تله سبيشاليتي"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Talla Speciality"
+            "value" : "Talla"
           }
         }
       }
@@ -134,6 +117,23 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Talla Speciality connects to your local development server so account, loyalty, and order features can be tested on this device."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location When In Use Usage Description",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تستخدم تله موقعك لمساعدتك في اختيار عنوان التوصيل على الخريطة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talla uses your location to help you choose your delivery address on the map."
           }
         }
       }

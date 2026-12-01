@@ -368,7 +368,7 @@ function createCheckoutPricingService({ shopifyAdminGraphQLRequest, appSettings,
         const fulfillmentMethod = String(body?.fulfillmentMethod || body?.fulfillment?.method || "").trim().toLowerCase();
         const countryCode = String(body?.fulfillment?.countryCode || "").trim().toUpperCase();
         if (fulfillmentMethod === "delivery" && lines.some((line) => line.pickupOnly)) {
-            fail("CHECKOUT_PICKUP_ONLY_ITEMS", 409, "Drinks and desserts are available for pickup only.");
+            fail("CHECKOUT_PICKUP_ONLY_ITEMS", 409, "Drinks and CRMB by Talla are available for pickup only.");
         }
         if (coffeeClub && String(body?.paymentMethod || "").trim().toLowerCase() === "cashondelivery") {
             fail("COFFEE_CLUB_PREPAYMENT_REQUIRED", 409, "Coffee Club must be paid in full before its first shipment.");
@@ -383,7 +383,9 @@ function createCheckoutPricingService({ shopifyAdminGraphQLRequest, appSettings,
             fail("COFFEE_CLUB_BAHRAIN_ONLY", 409, "Coffee Club delivery is currently available in Bahrain only.");
         }
         const tier = String(loyaltyAccount?.tier || "Bronze");
-        const freeDeliveryThreshold = Number(settings?.loyalty?.freeDeliveryThresholds?.[tier]);
+        const freeDeliveryThreshold = tier === "Reserve"
+            ? Number(settings?.loyalty?.freeDeliveryThresholds?.Reserve)
+            : Number.NaN;
         const freeDelivery = fulfillmentMethod === "delivery"
             && Number.isFinite(freeDeliveryThreshold)
             && subtotalFils / 1000 >= freeDeliveryThreshold;

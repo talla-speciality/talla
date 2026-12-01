@@ -127,7 +127,7 @@ extension AdminContentArea {
                     .init("titleAR", "Arabic title"),
                     .init("detailEN", "English detail", .multiline),
                     .init("detailAR", "Arabic detail", .multiline),
-                    .init("categoryKey", "Shop category", .choice(["coffee-beans", "arabic-coffee-beans", "drip-bags", "gifts", "coffee-equipment"])),
+                    .init("categoryKey", "Shop category", .choice(["coffee-beans", "arabic-coffee-beans", "drip-bags", "desserts", "gifts", "coffee-equipment"])),
                     .init("productIDs", "Plan products", .products(100, false))
                 ])
             ], blank: .object(["id": .string("new-plan"), "enabled": .bool(false), "group": .string("home"), "icon": .string("shippingbox"), "titleEN": .string("New subscription plan"), "categoryKey": .string("coffee-beans"), "productIDs": .array([])])),
@@ -139,7 +139,7 @@ extension AdminContentArea {
                 .init("temporaryClosureEN", "English temporary closure", .multiline), .init("temporaryClosureAR", "Arabic temporary closure", .multiline),
                 .init("pickupSlots", "Pickup slots JSON", .json)
             ])], blank: .object(["id": .string(UUID().uuidString.lowercased()), "nameEN": .string("New location"), "enabled": .bool(true), "pickupSlots": .array([])])),
-            .init(path: "loyalty.rewards", title: "Loyalty rewards", groups: [.init("Reward", [.init("id", "Reward identifier", required: true), .init("enabled", "Enabled", .toggle), .init("points", "Points required", .integer), .init("reward", "Reward type", .choice(["free drink", "pastry pairing", "coffee bag credit"]), required: true), .init("titleEN", "English title", required: true), .init("titleAR", "Arabic title"), .init("detailEN", "English detail", .multiline), .init("detailAR", "Arabic detail", .multiline)])], blank: .object(["id": .string(UUID().uuidString.lowercased()), "enabled": .bool(true), "points": .number(50), "reward": .string("free drink"), "titleEN": .string("New reward")]))
+            .init(path: "loyalty.rewards", title: "Loyalty rewards", groups: [.init("Reward", [.init("id", "Reward identifier", required: true), .init("enabled", "Enabled", .toggle), .init("points", "Points required", .integer), .init("minimumTier", "Minimum tier", .choice(["Bronze", "Silver", "Gold", "Reserve"])), .init("reward", "Reward type", .choice(["free drink", "pastry pairing", "crmb pairing", "coffee bag credit"]), required: true), .init("titleEN", "English title", required: true), .init("titleAR", "Arabic title"), .init("detailEN", "English detail", .multiline), .init("detailAR", "Arabic detail", .multiline)])], blank: .object(["id": .string(UUID().uuidString.lowercased()), "enabled": .bool(true), "points": .number(90), "minimumTier": .string("Silver"), "reward": .string("crmb pairing"), "titleEN": .string("CRMB Pairing"), "titleAR": .string("توليفة CRMB"), "detailEN": .string("One CRMB treat on the house"), "detailAR": .string("حلوى CRMB مجانية")]))
         ]
         case .espresso: return [
             .init(path: "machines", title: "Machines", groups: [.init("Machine", [.init("id", "Identifier", required: true), .init("name", "Name", required: true), .init("enabled", "Enabled", .toggle)])], blank: .object(["id": .string(UUID().uuidString.lowercased()), "name": .string("New machine"), "enabled": .bool(true)])),
@@ -220,6 +220,11 @@ struct AdminContentView: View {
                 }
                 ForEach(area.groups) { group in
                     Section(group.title) { ForEach(group.fields) { AdminFieldRow(field: $0, document: $document, products: products) } }
+                }
+                if area == .controls {
+                    Section("Tier simulator") {
+                        AdminLoyaltyTierSimulator(settings: document)
+                    }
                 }
                 ForEach(area.arrays) { spec in
                     Section {
@@ -307,6 +312,64 @@ struct AdminContentView: View {
     }
 }
 
+private struct AdminLoyaltyTierSimulator: View {
+    let settings: AdminValue
+    @State private var points = 0
+
+    private var loyalty: AdminValue { settings["loyalty"] }
+    private var silver: Int { Int(loyalty["silverThreshold"].number) }
+    private var gold: Int { Int(loyalty["goldThreshold"].number) }
+    private var reserve: Int { Int(loyalty["reserveThreshold"].number) }
+    private var tier: String {
+        if points >= reserve { return "Reserve" }
+        if points >= gold { return "Gold" }
+        if points >= silver { return "Silver" }
+        return "Bronze"
+    }
+    private var rank: [String: Int] { ["Bronze": 0, "Silver": 1, "Gold": 2, "Reserve": 3] }
+    private var benefits: [String] { loyalty["tierBenefits"][tier].array.map(\.text) }
+    private var unlockedRewards: [AdminValue] {
+        loyalty["rewards"].array.filter { reward in
+            reward["enabled"].flag &&
+            reward["points"].number <= Double(points) &&
+            (rank[tier] ?? 0) >= (rank[reward["minimumTier"].text.isEmpty ? "Bronze" : reward["minimumTier"].text] ?? 0)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Stepper("Customer Beans: \(points)", value: $points, in: 0...1_000_000, step: 10)
+            Text("\(points) Beans → \(tier)").font(.headline)
+            Text(tier == "Reserve" ? "Free delivery on every order" : "Standard delivery charges apply")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if !benefits.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Benefits").font(.subheadline.bold())
+                    ForEach(benefits, id: \.self) { Text("• \($0)").font(.caption) }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Unlocked rewards").font(.subheadline.bold())
+                if unlockedRewards.isEmpty {
+                    Text("No rewards currently unlocked.").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    ForEach(unlockedRewards.indices, id: \.self) { index in
+                        let reward = unlockedRewards[index]
+                        let title = reward["titleEN"].text.isEmpty ? reward["reward"].text : reward["titleEN"].text
+                        Text("• \(title)")
+                            .font(.caption)
+                    }
+                }
+            }
+            Text("This preview uses the current unpublished values on this screen.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
 struct AdminArrayEditor: View {
     let spec: AdminArraySpec
     @Binding var rows: [AdminValue]
@@ -386,6 +449,7 @@ extension AdminContentArea {
             .init("homeSections.showFunPick", "Today’s fun pick", .toggle),
             .init("homeSections.showSignatureRoasts", "Signature roasts", .toggle),
             .init("homeSections.showPassport", "Coffee passport", .toggle),
+            .init("homeSections.showCRMB", "CRMB by Talla", .toggle),
             .init("ui.homeSectionOrder", "Home section order", .words),
             .init("ui.hiddenHomeSections", "Hidden Home sections", .words)
         ]),
@@ -466,11 +530,13 @@ extension AdminContentArea {
             .init("loyalty.reserveThreshold", "Reserve threshold", .integer),
             .init("loyalty.rewardStep", "Reward step", .integer),
             .init("loyalty.doubleBeanDays", "Double-Beans weekdays (0=Sunday)", .words),
-            .init("loyalty.freeDeliveryThresholds.Silver", "Silver free delivery threshold", .number),
-            .init("loyalty.freeDeliveryThresholds.Gold", "Gold free delivery threshold", .number),
             .init("loyalty.freeDeliveryThresholds.Reserve", "Reserve free delivery threshold", .number),
             .init("loyalty.earlyAccessEnabled", "Limited-lot early access", .toggle),
-            .init("loyalty.earlyAccessMinimumTier", "Limited-lot minimum tier", .text)
+            .init("loyalty.earlyAccessMinimumTier", "Limited-lot minimum tier", .text),
+            .init("loyalty.tierBenefits.Bronze", "Bronze benefits (JSON)", .json),
+            .init("loyalty.tierBenefits.Silver", "Silver benefits (JSON)", .json),
+            .init("loyalty.tierBenefits.Gold", "Gold benefits (JSON)", .json),
+            .init("loyalty.tierBenefits.Reserve", "Reserve benefits (JSON)", .json)
         ]),
         .init("Support and policies", [
             .init("support.whatsappURL", "WhatsApp link", .text),

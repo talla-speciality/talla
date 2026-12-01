@@ -154,6 +154,14 @@ class ShopifyRepository {
                     runCatching { SimpleDateFormat(format, Locale.US).parse(value)?.time }.getOrNull()
                 }
             }
+        val productClassification = node.optString("title") + " " + node.optString("productType") + " " + tags.toString()
+        val category = when {
+            Regex("arabic.?coffee|qahwa|gahwa|shamali|قهوة عربية|قهوة خليجية", RegexOption.IGNORE_CASE)
+                .containsMatchIn(productClassification) -> "Arabic Coffee · القهوة العربية"
+            Regex("crmb|bakery|dessert|pastry|croissant|cookie|cake|brownie|fudge", RegexOption.IGNORE_CASE)
+                .containsMatchIn(productClassification) -> "CRMB by Talla"
+            else -> node.optString("productType").ifBlank { "Coffee" }
+        }
         return Product(
             id = node.getString("id"),
             handle = node.getString("handle"),
@@ -161,9 +169,7 @@ class ShopifyRepository {
             description = node.optString("description"),
             imageUrl = featuredImageUrl,
             imageUrls = imageUrls,
-            category = if (Regex("arabic.?coffee|qahwa|gahwa|shamali|قهوة عربية|قهوة خليجية", RegexOption.IGNORE_CASE)
-                .containsMatchIn(node.optString("title") + " " + node.optString("productType") + " " + tags.toString())) "Arabic Coffee · القهوة العربية"
-                else node.optString("productType").ifBlank { "Coffee" },
+            category = category,
             variants = variants,
             roastDate = roastDate,
         )

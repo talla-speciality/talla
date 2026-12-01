@@ -32,6 +32,7 @@ data class HomeSectionSettings(
     val showFunPick: Boolean = true,
     val showSignatureRoasts: Boolean = true,
     val showPassport: Boolean = true,
+    val showCRMB: Boolean = true,
 )
 
 data class PassportOrigin(
@@ -187,6 +188,7 @@ class TallaRemoteSettingsRepository {
                 showFunPick = sections.optBoolean("showFunPick", true),
                 showSignatureRoasts = sections.optBoolean("showSignatureRoasts", true),
                 showPassport = sections.optBoolean("showPassport", true),
+                showCRMB = sections.optBoolean("showCRMB", true),
             ),
             payments = PaymentSettings(
                 benefitPayEnabled = payments.optBoolean("benefitPayEnabled", true),

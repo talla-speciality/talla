@@ -180,7 +180,6 @@ module.exports = function createServer(dependencies) {
         createShopifyAdminProduct,
         createShopifyAppOrder,
         crypto,
-        csvEscape,
         customerLibraryPayload,
         customerLibraryStorePath,
         communityRecipesStorePath,
@@ -489,6 +488,7 @@ module.exports = function createServer(dependencies) {
         tasteMemoryStorePath,
         telemetryStorePath,
         tierFor,
+        tierMeetsMinimum,
         timeSensitiveRemotePushTypes,
         timingSafeStringEqual,
         trimAlertInbox,
@@ -6795,7 +6795,7 @@ module.exports = function createServer(dependencies) {
             const body = await readBody(request);
             const requestedReward = String(body.reward || "").trim();
             const loyaltySettings = (await getAppSettings()).loyalty;
-            const supportedRewards = new Set(["free drink", "pastry pairing", "coffee bag credit"]);
+            const supportedRewards = new Set(["free drink", "pastry pairing", "crmb pairing", "coffee bag credit"]);
             const catalogReward = loyaltySettings.rewards.find((entry) => entry.enabled && supportedRewards.has(entry.reward.toLowerCase()) && (
                 entry.id.toLowerCase() === requestedReward.toLowerCase()
                 || entry.reward.toLowerCase() === requestedReward.toLowerCase()
@@ -6814,6 +6814,13 @@ module.exports = function createServer(dependencies) {
 
             const customer = await resolveCustomerSession(authenticated, response);
             if (!customer) {
+                return;
+            }
+
+            const minimumTier = catalogReward.minimumTier || "Bronze";
+            const customerTier = tierFor((await ensureLoyaltyAccount(customer.email)).pointsBalance);
+            if (!tierMeetsMinimum(customerTier, minimumTier)) {
+                sendJSON(response, 409, { error: `This reward requires ${minimumTier} tier.` });
                 return;
             }
 

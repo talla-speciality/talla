@@ -123,6 +123,7 @@ extension ContentView {
             return 0
         }
         if let loyaltyAccount,
+           loyaltyAccount.tier == "Reserve",
            let threshold = remoteAppSettings?.loyalty?.freeDeliveryThresholds?[loyaltyAccount.tier],
            cartSubtotal >= threshold {
             return 0
@@ -484,7 +485,7 @@ extension ContentView {
         case "cups":
             return AppLocalization.text("category_cups_subtitle", fallback: fallback)
         case "crmb-tallas-speciality-bakery", "desserts":
-            return AppLocalization.text("category_desserts_subtitle", fallback: fallback)
+            return AppLocalization.text("category_crmb_subtitle", fallback: fallback)
         case "spreads":
             return AppLocalization.text("category_spreads_subtitle", fallback: fallback)
         case "hot-chocolate":

@@ -1174,7 +1174,7 @@ enum ProductCatalogRules {
         case "drink-cups", "cups", "mugs", "drinkware":
             return AppLocalization.text("category_cups", fallback: "Cups")
         case "crmb-tallas-speciality-bakery", "desserts", "bread", "bakery":
-            return AppLocalization.text("category_desserts", fallback: "CRMB")
+            return AppLocalization.text("category_crmb", fallback: "CRMB by Talla")
         case "spreads":
             return AppLocalization.text("category_spreads", fallback: "Spreads")
         case "hot-chocolate":

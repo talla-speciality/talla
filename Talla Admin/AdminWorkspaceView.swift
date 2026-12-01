@@ -26,6 +26,11 @@ struct AdminWorkspaceView: View {
                     }
                 }
                 Section("Customer app content") {
+                    if includes("CRMB by Talla bakery desserts products pairings pickup loyalty") {
+                        NavigationLink { AdminCRMBView() } label: {
+                            row("CRMB by Talla", "Manage CRMB products, pairings, home placement, pickup, and rewards", "birthday.cake.fill")
+                        }
+                    }
                     ForEach(AdminContentArea.allCases.filter { $0 != .espresso && includes($0.rawValue) }) { area in
                         NavigationLink { AdminContentView(area: area) } label: { row(area.rawValue, subtitle(area), area.icon) }
                     }

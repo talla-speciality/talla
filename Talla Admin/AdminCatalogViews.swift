@@ -144,3 +144,107 @@ struct AdminProductDetailView: View {
         onChanged()
     }
 }
+
+struct AdminCRMBView: View {
+    @EnvironmentObject private var session: AdminSession
+    @State private var products: [AdminValue] = []
+    @State private var search = ""
+    @State private var loading = false
+    @State private var error: String?
+
+    private var crmbProducts: [AdminValue] {
+        products.filter { product in
+            let source = ([product["title"].text, product["productType"].text, product["handle"].text] + product["tags"].array.map(\.text))
+                .joined(separator: " ")
+                .lowercased()
+            let isCRMB = product["productType"].text.localizedCaseInsensitiveContains("crmb")
+                || source.contains("crmb")
+                || ["dessert", "desserts", "bakery", "pastry", "cake", "cookie", "brownie"].contains(where: { source.contains($0) })
+            return isCRMB && (search.isEmpty || product.title.localizedCaseInsensitiveContains(search))
+        }
+        .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    var body: some View {
+        List {
+            Section("CRMB by Talla") {
+                Text("Manage the CRMB catalogue, customer-app placement, pickup messaging, and CRMB loyalty rewards from one workspace.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                HStack {
+                    metric("Products", crmbProducts.count)
+                    metric("Available", crmbProducts.filter { $0["availableForSale"].flag }.count)
+                }
+            }
+            Section("Customer app controls") {
+                NavigationLink {
+                    AdminContentView(area: .controls)
+                } label: {
+                    Label("CRMB home, pickup, and loyalty settings", systemImage: "slider.horizontal.3")
+                }
+                NavigationLink {
+                    AdminProductsView()
+                } label: {
+                    Label("Open full product catalogue", systemImage: "bag.fill")
+                }
+            }
+            Section("CRMB catalogue") {
+                if loading && products.isEmpty {
+                    ProgressView("Loading CRMB products…")
+                } else if crmbProducts.isEmpty {
+                    ContentUnavailableView("No CRMB products", systemImage: "birthday.cake", description: Text("Add or tag CRMB products in Shopify, then refresh this view."))
+                } else {
+                    ForEach(crmbProducts, id: \.objectID) { product in
+                        NavigationLink {
+                            AdminProductDetailView(product: product, onChanged: { Task { await load() } })
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "birthday.cake.fill")
+                                    .foregroundStyle(TallaAdminStyle.caramel)
+                                    .frame(width: 30)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(product.title).font(.headline)
+                                    Text(product["productType"].text + " · " + product["status"].text.capitalized)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Text(product["price"].text.isEmpty ? "Price not available" : product["price"].text)
+                                        .font(.subheadline)
+                                }
+                            }
+                            .padding(.vertical, 5)
+                        }
+                    }
+                }
+            }
+        }
+        .adminBackground()
+        .navigationTitle("CRMB by Talla")
+        .searchable(text: $search, prompt: "Find a CRMB product")
+        .refreshable { await load() }
+        .task { await load() }
+        .safeAreaInset(edge: .bottom) { AdminFeedback(error: error, message: nil) }
+    }
+
+    private func metric(_ label: String, _ value: Int) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("\(value)").font(.title3.bold())
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(TallaAdminStyle.cream, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    @MainActor private func load() async {
+        guard !loading else { return }
+        loading = true
+        error = nil
+        defer { loading = false }
+        do {
+            products = try await session.api.document("/admin/api/products?limit=250")["products"].array
+        } catch {
+            self.error = error.localizedDescription
+            if case AdminAPIError.unauthorized = error { session.handle(error) }
+        }
+    }
+}
