@@ -187,6 +187,26 @@ struct AdminDashboardView: View {
                         .init("totals.customersWithTasteMemory", "Customers with feedback")
                     ])
                 }
+                if analytics["totals.pendingOrders"].number > 0 || !lowStock.isEmpty {
+                    Section("Needs attention") {
+                        if analytics["totals.pendingOrders"].number > 0 {
+                            Label("\(analytics["totals.pendingOrders"].text) orders need fulfilment", systemImage: "shippingbox.fill")
+                                .foregroundStyle(TallaAdminStyle.espresso)
+                        }
+                        if !lowStock.isEmpty {
+                            Label("\(lowStock.count) product\(lowStock.count == 1 ? "" : "s") at or below 5 units", systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(TallaAdminStyle.warning)
+                        }
+                    }
+                }
+                Section("Sales signals · 30 days") {
+                    AdminRecordRows(record: analytics, fields: [
+                        .init("totals.totalOrders", "Orders recorded"),
+                        .init("totals.repeatPurchaseRatePercent", "Repeat purchase rate"),
+                        .init("totals.checkoutConversionPercent", "Checkout conversion"),
+                        .init("totals.paymentFailuresLast30Days", "Payment failures")
+                    ])
+                }
                 Section("Low stock · 5 or fewer") {
                     if inventoryAvailable == false { Text("Connect Shopify Admin to track inventory here.").foregroundStyle(.secondary) }
                     else if lowStock.isEmpty { Text("No products at or under 5 units.").foregroundStyle(.secondary) }

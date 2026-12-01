@@ -247,28 +247,37 @@ extension ContentView {
             Button {
                 quickBuyDrink(product)
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "cup.and.saucer.fill")
-                        .font(.system(size: 14, weight: .medium))
+                HStack(spacing: 12) {
+                    Image(systemName: "arrow.clockwise.circle.fill")
+                        .font(.system(size: 22, weight: .medium))
                         .foregroundColor(readableBrandGoldColor)
-                    Text(AppLocalization.text("your_usual", fallback: "Your usual"))
-                        .font(labelFont(size: 10, weight: .bold))
-                        .foregroundColor(primaryTextColor)
-                    Text(customerFacingProductName(for: product))
-                        .font(bodyFont(size: 11))
-                        .foregroundColor(secondaryTextColor)
-                        .lineLimit(1)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(AppLocalization.text("buy_again", fallback: "Buy again"))
+                            .font(labelFont(size: 10, weight: .bold))
+                            .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.1)
+                            .textCase(.uppercase)
+                            .foregroundColor(primaryTextColor)
+                        Text(customerFacingProductName(for: product))
+                            .font(bodyFont(size: 12))
+                            .foregroundColor(secondaryTextColor)
+                            .lineLimit(1)
+                    }
+
                     Spacer(minLength: 4)
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 11, weight: .semibold))
+
+                    Text(AppLocalization.text("add_to_bag", fallback: "Add to bag"))
+                        .font(labelFont(size: 9, weight: .bold))
+                        .textCase(.uppercase)
                         .foregroundColor(readableBrandGoldColor)
                 }
-                .padding(.vertical, 8)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .padding(.bottom, 10)
         }
     }
 
@@ -374,6 +383,7 @@ extension ContentView {
 
     var legacyHomeView: some View {
         VStack(spacing: 0) {
+            homeUsualRow
             ForEach(homeDynamicSectionOrder, id: \.self) { section in
                 homeSectionView(section)
             }
