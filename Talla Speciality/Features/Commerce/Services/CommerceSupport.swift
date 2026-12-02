@@ -1896,7 +1896,6 @@ extension ContentView {
     struct HomeSettings: Decodable {
         let signatureRoastProductIDs: [String]
         let quickDrinkProductIDs: [String]
-        let funPickProductID: String?
         let heroEyebrowAR: String?
         let heroEyebrow: String?
         let heroTitleAR: String?
@@ -1913,7 +1912,6 @@ extension ContentView {
         enum CodingKeys: String, CodingKey {
             case signatureRoastProductIDs
             case quickDrinkProductIDs
-            case funPickProductID
             case heroEyebrowAR
             case heroEyebrow
             case heroTitleAR
@@ -1932,7 +1930,6 @@ extension ContentView {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             signatureRoastProductIDs = try container.decodeIfPresent([String].self, forKey: .signatureRoastProductIDs) ?? []
             quickDrinkProductIDs = try container.decodeIfPresent([String].self, forKey: .quickDrinkProductIDs) ?? []
-            funPickProductID = try container.decodeIfPresent(String.self, forKey: .funPickProductID)
             heroEyebrowAR = try container.decodeIfPresent(String.self, forKey: .heroEyebrowAR)
             heroEyebrow = try container.decodeIfPresent(String.self, forKey: .heroEyebrow)
             heroTitleAR = try container.decodeIfPresent(String.self, forKey: .heroTitleAR)

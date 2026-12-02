@@ -35,6 +35,13 @@ struct AdminWorkspaceView: View {
                         NavigationLink { AdminContentView(area: area) } label: { row(area.rawValue, subtitle(area), area.icon) }
                     }
                 }
+                Section("Equipment") {
+                    if includes("Varia AKU ORBI VS4 VS6 scale brewer grinder compatibility") {
+                        NavigationLink { AdminVariaEquipmentView() } label: {
+                            row("Varia equipment", "Compatibility, featured equipment, and customer app guidance", "shippingbox.and.arrow.backward.fill")
+                        }
+                    }
+                }
                 Section("Campaigns") {
                     if includes("Eid campaign offer seasonal campaign") {
                         NavigationLink { AdminEidCampaignView() } label: {

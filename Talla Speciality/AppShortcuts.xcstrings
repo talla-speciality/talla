@@ -4,6 +4,14 @@
     "Add my usual coffee to the group order in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "أضف قهوتي المعتادة إلى طلب القهوة الجماعي في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -17,6 +25,14 @@
     "Add this product to my bag in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "أضف هذا المنتج إلى حقيبتي في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -30,6 +46,14 @@
     "Apply this reward in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "استخدم هذه المكافأة في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -45,10 +69,11 @@
       "localizations" : {
         "ar" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "machine_translated",
             "values" : [
-              "اسأل مرشد القهوة في ${applicationName}",
-              "افتح مرشد القهوة في ${applicationName}"
+              "اسأل ذكاء تله الاصطناعي في ${applicationName}‏",
+              "اسأل ${applicationName}‏ عن القهوة",
+              "احصل على نصيحة حول القهوة في ${applicationName}‏"
             ]
           }
         },
@@ -67,6 +92,14 @@
     "Join this group coffee order in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "انضم إلى طلب القهوة الجماعي هذا في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -80,6 +113,15 @@
     "Reorder my last coffee in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "أعد طلب آخر قهوة طلبتها في ${applicationName}‏",
+              "أضف القهوة التي اشتريتها في المرة الماضية في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -94,6 +136,14 @@
     "Show my active orders in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "اعرض طلباتي النشطة في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -107,6 +157,14 @@
     "Show my coffee gifts in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "اعرض هدايا القهوة التي لدي في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -120,6 +178,14 @@
     "Show my gifts expiring this month in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "اعرض هداياي التي تنتهي صلاحيتها هذا الشهر في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -133,6 +199,14 @@
     "Show my Talla rewards in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "اعرض مكافآتي من تله في ${applicationName}‏"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",

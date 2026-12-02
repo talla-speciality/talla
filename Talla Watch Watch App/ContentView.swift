@@ -420,7 +420,7 @@ struct ContentView: View {
                 }
                 .padding(.vertical, 8)
             }
-            .navigationTitle("Talla")
+            .navigationTitle(watchText("Talla", arabic: "تله"))
             .fullScreenCover(isPresented: $presentation.isBrewPresented) {
                 WatchBrewSessionView(recipe: store.selectedRecipe) { action, elapsedSeconds, currentStep, nextStep, currentWaterGrams, isPaused in
                     store.sendBrewActivity(
@@ -498,7 +498,7 @@ struct ContentView: View {
         Button { presentation.isEspressoPresented = true } label: {
             HStack(spacing: 9) {
                 Image(systemName: "dial.medium").foregroundStyle(accent).frame(width: 30, height: 30).background(Color.white.opacity(0.08), in: Circle())
-                VStack(alignment: .leading, spacing: 2) { Text("Espresso Dial-In").font(.system(size: 12, weight: .black)); Text("Start, stop, and hit yield from Watch").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 2) { Text(watchText("Espresso Dial-In", arabic: "ضبط الإسبريسو")).font(.system(size: 12, weight: .black)); Text(watchText("Start, stop, and hit yield from Watch", arabic: "بدء الاستخلاص وإيقافه وتسجيل الناتج من Watch")).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary) }
                 Spacer(); Image(systemName: "chevron.right").font(.system(size: 9, weight: .black)).foregroundStyle(.secondary)
             }.padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }.buttonStyle(.plain)
@@ -509,8 +509,8 @@ struct ContentView: View {
             HStack(spacing: 9) {
                 Image(systemName: "thermometer.medium").foregroundStyle(accent).frame(width: 30, height: 30).background(Color.white.opacity(0.08), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Milk Steaming").font(.system(size: 12, weight: .black))
-                    Text("Timer · target temperature · drink scale").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    Text(watchText("Milk Steaming", arabic: "تبخير الحليب")).font(.system(size: 12, weight: .black))
+                    Text(watchText("Timer · target temperature · drink scale", arabic: "المؤقت · درجة الحرارة المستهدفة · نسبة المشروب")).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
                 }
                 Spacer(); Image(systemName: "chevron.right").font(.system(size: 9, weight: .black)).foregroundStyle(.secondary)
             }.padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1075,18 +1075,18 @@ struct WatchEspressoSessionView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                HStack { Text("ESPRESSO").font(.system(size: 12, weight: .black)); Spacer(); Button("Done") { dismiss() }.font(.caption) }
+                HStack { Text(watchText("ESPRESSO", arabic: "إسبريسو")).font(.system(size: 12, weight: .black)); Spacer(); Button(watchText("Done", arabic: "تم")) { dismiss() }.font(.caption) }
                 Text(String(format: "%02d:%02d", state.elapsed / 60, state.elapsed % 60)).font(.system(size: 38, weight: .black, design: .rounded)).monospacedDigit()
                 HStack(spacing: 6) {
-                    espressoMetric("Weight", String(format: "%.1f g", state.weight))
-                    espressoMetric("Ratio", String(format: "1:%.2f", state.ratio))
+                    espressoMetric(watchText("Weight", arabic: "الوزن"), String(format: "%.1f g", state.weight))
+                    espressoMetric(watchText("Ratio", arabic: "النسبة"), String(format: "1:%.2f", state.ratio))
                 }
                 HStack(spacing: 6) {
-                    espressoMetric("Flow", String(format: "%.1f g/s", state.flow))
-                    espressoMetric("Target", String(format: "%.0f g", state.targetYield))
+                    espressoMetric(watchText("Flow", arabic: "التدفق"), String(format: "%.1f g/s", state.flow))
+                    espressoMetric(watchText("Target", arabic: "الهدف"), String(format: "%.0f g", state.targetYield))
                 }
-                Stepper("Yield", value: $state.targetYield, in: 15...80, step: 1).font(.caption)
-                Button { state.isRunning.toggle(); onAction(state.isRunning ? "start" : "stop", state.targetYield) } label: { Label(state.isRunning ? "Stop Shot" : "Start Shot", systemImage: state.isRunning ? "stop.fill" : "play.fill").frame(maxWidth: .infinity).padding(10) }.buttonStyle(.borderedProminent)
+                Stepper(watchText("Yield", arabic: "الناتج"), value: $state.targetYield, in: 15...80, step: 1).font(.caption)
+                Button { state.isRunning.toggle(); onAction(state.isRunning ? "start" : "stop", state.targetYield) } label: { Label(state.isRunning ? watchText("Stop Shot", arabic: "إيقاف الاستخلاص") : watchText("Start Shot", arabic: "بدء الاستخلاص"), systemImage: state.isRunning ? "stop.fill" : "play.fill").frame(maxWidth: .infinity).padding(10) }.buttonStyle(.borderedProminent)
             }
         }.padding()
     }
@@ -1123,15 +1123,15 @@ struct WatchMilkSteamingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Text("MILK").font(.system(size: 12, weight: .black)); Spacer(); Button("Done") { dismiss() }.font(.caption) }
+            HStack { Text(watchText("MILK", arabic: "الحليب")).font(.system(size: 12, weight: .black)); Spacer(); Button(watchText("Done", arabic: "تم")) { dismiss() }.font(.caption) }
             Text(String(format: "%02d:%02d", elapsed / 60, elapsed % 60)).font(.system(size: 36, weight: .black, design: .rounded)).monospacedDigit()
-            Stepper("Target \(Int(targetTemperature)) °C", value: $session.targetTemperature, in: 50...75, step: 1).font(.caption)
-            Stepper(String(format: "Drink scale %.1fx", scale), value: $session.scale, in: 0.5...2.0, step: 0.1).font(.caption)
+            Stepper(watchText("Target \(Int(targetTemperature)) °C", arabic: "الدرجة المستهدفة: \(Int(targetTemperature)) °م"), value: $session.targetTemperature, in: 50...75, step: 1).font(.caption)
+            Stepper(watchText(String(format: "Drink scale %.1fx", scale), arabic: String(format: "نسبة المشروب %.1fx", scale)), value: $session.scale, in: 0.5...2.0, step: 0.1).font(.caption)
             Button { session.isRunning.toggle() } label: {
-                Label(isRunning ? "Pause steaming" : "Start steaming", systemImage: isRunning ? "pause.fill" : "play.fill")
+                Label(isRunning ? watchText("Pause steaming", arabic: "إيقاف التبخير مؤقتًا") : watchText("Start steaming", arabic: "بدء التبخير"), systemImage: isRunning ? "pause.fill" : "play.fill")
                     .frame(maxWidth: .infinity).padding(10)
             }.buttonStyle(.borderedProminent)
-            Text("Stop at the target temperature for a glossy texture. Scale the milk drink to the finished espresso yield.").font(.caption).foregroundStyle(.secondary)
+            Text(watchText("Stop at the target temperature for a glossy texture. Scale the milk drink to the finished espresso yield.", arabic: "أوقف التبخير عند درجة الحرارة المستهدفة للحصول على قوام لامع. اضبط كمية مشروب الحليب بما يتناسب مع ناتج الإسبريسو النهائي.")).font(.caption).foregroundStyle(.secondary)
         }.padding()
         .task {
             while !Task.isCancelled {

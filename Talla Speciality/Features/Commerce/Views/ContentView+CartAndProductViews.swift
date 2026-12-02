@@ -2142,41 +2142,6 @@ extension ContentView {
         .padding(.vertical, 48)
     }
 
-    var homeSurprisePickSkeleton: some View {
-        HStack(alignment: .center, spacing: 14) {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(skeletonFillColor)
-                .frame(width: isCompact ? 82 : 96, height: isCompact ? 82 : 96)
-
-            VStack(alignment: .leading, spacing: 9) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(skeletonFillColor)
-                    .frame(width: 92, height: 10)
-
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(skeletonFillColor)
-                    .frame(height: 20)
-
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(skeletonFillColor)
-                    .frame(width: 130, height: 20)
-
-                HStack(spacing: 8) {
-                    RoundedRectangle(cornerRadius: 999, style: .continuous)
-                        .fill(skeletonFillColor)
-                        .frame(width: 72, height: 34)
-
-                    RoundedRectangle(cornerRadius: 999, style: .continuous)
-                        .fill(skeletonFillColor)
-                        .frame(width: 94, height: 34)
-                }
-            }
-        }
-        .redacted(reason: .placeholder)
-        .allowsHitTesting(false)
-        .accessibilityLabel(AppLocalization.text("loading_shop", fallback: "Loading the shop"))
-    }
-
     func productSkeletonGrid(count: Int) -> some View {
         LazyVGrid(columns: productGridColumns, spacing: 16) {
             ForEach(0..<count, id: \.self) { _ in

@@ -812,7 +812,7 @@ struct OrderHistorySectionView: View {
                         }
 
                         Text(selectedFulfillment == .pickup
-                             ? AppLocalization.text("coffee_club_pickup_note", fallback: "Collect future shipments from Talla in Riffa when they are ready.")
+                             ? AppLocalization.text("coffee_club_pickup_note", fallback: "Pick up future shipments at Talla in Riffa when they are ready.")
                              : AppLocalization.text("coffee_club_delivery_note", fallback: "Future shipments will use your selected Bahrain address."))
                             .font(.caption)
 

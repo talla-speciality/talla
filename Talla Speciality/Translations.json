@@ -2102,68 +2102,11 @@
   "wallet_pass_updated": {
     "ar": "تم تحديث بطاقة نادي تله في Apple Wallet"
   },
-  "daily_surprise_title": {
-    "ar": "اختيار اليوم"
-  },
-  "daily_surprise_detail": {
-    "ar": "لست متأكداً ماذا تختار؟ دع Talla يفاجئك."
-  },
   "surprise_me": {
     "ar": "فاجئني"
   },
-  "surprise_me_refresh": {
-    "ar": "فاجئني ↻"
-  },
-  "add_pick_to_bag": {
-    "ar": "أضف"
-  },
   "see_more": {
     "ar": "المزيد"
-  },
-  "surprise_pick_empty": {
-    "ar": "حمّل المتجر مرة واحدة وسيختار Talla شيئاً ممتعاً لك."
-  },
-  "surprise_pick_ready": {
-    "ar": "اختيار جديد جاهز"
-  },
-  "tap_cup_reveal_pick": {
-    "ar": "اضغط الكوب لكشف اختيار اليوم"
-  },
-  "surprise_revealed": {
-    "ar": "تم الكشف"
-  },
-  "limited_daily_reward": {
-    "ar": "مكافأة يومية محدودة"
-  },
-  "why_selected": {
-    "ar": "لماذا اخترناه"
-  },
-  "best_brewing_method": {
-    "ar": "أفضل طريقة تحضير"
-  },
-  "surprise_reason_floral": {
-    "ar": "يعطي كوباً مشرقاً ومعبراً بطابع زهري ولمسات تشبه التوت."
-  },
-  "surprise_reason_arabic": {
-    "ar": "يناسب طقس Talla: دافئ، عطري، ومثالي للمشاركة."
-  },
-  "surprise_reason_comfort": {
-    "ar": "اختيار سهل ومحبوب بطابع حلو ومريح."
-  },
-  "surprise_reason_gift": {
-    "ar": "اختيار جاهز للمشاركة أو الهدية أو لحظة لطيفة."
-  },
-  "surprise_reason_default": {
-    "ar": "برز كاختيار يومي مفيد من رف Talla."
-  },
-  "brew_method_arabic": {
-    "ar": "القهوة العربية"
-  },
-  "brew_method_espresso": {
-    "ar": "إسبريسو"
-  },
-  "brew_method_any": {
-    "ar": "استمتع به كما هو"
   },
   "favorites_shelf": {
     "ar": "رفّك"
@@ -4637,7 +4580,7 @@
   "add_to_favorites": {"ar": "إضافة إلى المفضلة"},
   "appearance_and_language": {"ar": "المظهر واللغة"},
   "more_from_talla": {"ar": "المزيد من تله"},
-  "more_from_talla_summary": {"ar": "اختيارات مفاجئة، وجواز القهوة، والمفضلة، والمنتجات الأخيرة"},
+  "more_from_talla_summary": {"ar": "جواز القهوة والمنتجات الأخيرة"},
   "expanded": {"ar": "موسّع"},
   "collapsed": {"ar": "مطوي"},
   "view_product_format": {"ar": "عرض %@"},

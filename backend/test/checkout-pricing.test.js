@@ -104,6 +104,24 @@ test("verified checkout uses Shopify prices and backend Bahrain delivery", async
     }]);
 });
 
+test("product-scoped promo discounts only matching products", async () => {
+    const coffee = node(coffeeID, "4.000", {
+        product: { id: "gid://shopify/Product/coffee", handle: "house-blend", productType: "Coffee Beans", collections: { nodes: [] } }
+    });
+    const drink = node(drinkID, "3.000", {
+        product: { id: "gid://shopify/Product/drink", handle: "iced-talla", productType: "Drinks", collections: { nodes: [{ handle: "ready-made-drinks" }] } }
+    });
+    const voucher = { code: "COFFEE10", discountType: "percentage", discountValue: 10, productSelectors: ["house-blend"] };
+    const verify = service({ nodes: [coffee, drink], voucher });
+    const result = await verify(body([
+        { variantId: coffeeID, quantity: 1 },
+        { variantId: drinkID, quantity: 1 }
+    ], 6.6, { voucherCode: voucher.code, fulfillmentMethod: "pickup" }));
+    assert.equal(result.subtotal, 7);
+    assert.equal(result.discount, 0.4);
+    assert.equal(result.total, 6.6);
+});
+
 test("Reserve tier receives free delivery at its configured threshold", async () => {
     const configuredSettings = {
         ...settings(),

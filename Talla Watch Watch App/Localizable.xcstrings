@@ -76,6 +76,7 @@
       }
     },
     "Done" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -86,6 +87,7 @@
       }
     },
     "ESPRESSO" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -96,6 +98,7 @@
       }
     },
     "Espresso Dial-In" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -106,6 +109,7 @@
       }
     },
     "MILK" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -116,6 +120,7 @@
       }
     },
     "Milk Steaming" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -126,6 +131,7 @@
       }
     },
     "Pause steaming" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -136,6 +142,7 @@
       }
     },
     "Start Shot" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -146,6 +153,7 @@
       }
     },
     "Start steaming" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -156,6 +164,7 @@
       }
     },
     "Start, stop, and hit yield from Watch" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -166,6 +175,7 @@
       }
     },
     "Stop at the target temperature for a glossy texture. Scale the milk drink to the finished espresso yield." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -176,6 +186,7 @@
       }
     },
     "Stop Shot" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -186,6 +197,7 @@
       }
     },
     "Talla" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -206,6 +218,7 @@
       }
     },
     "Target %lld °C" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -216,6 +229,7 @@
       }
     },
     "Timer · target temperature · drink scale" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -226,6 +240,7 @@
       }
     },
     "Yield" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {

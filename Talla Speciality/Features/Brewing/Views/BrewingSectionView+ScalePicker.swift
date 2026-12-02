@@ -186,7 +186,10 @@ extension BrewingSectionView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 8)], alignment: .leading, spacing: 8) {
                 ForEach(scaleBrandLogoAssets, id: \.self) { assetName in
                     scaleBrandBadge(assetName: assetName)
-                        .frame(maxWidth: 74, maxHeight: 18)
+                        .frame(
+                            maxWidth: assetName == "ScaleLogoVaria" ? 100 : (assetName == "ScaleLogoTimemore" ? 110 : 74),
+                            maxHeight: assetName == "ScaleLogoTimemore" ? 25 : (assetName == "ScaleLogoVaria" ? 30 : (assetName == "ScaleLogoAcaia" ? 25 : 18))
+                        )
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .padding(.horizontal, 8)
                         .background(brewAccentColor.opacity(0.085))
@@ -456,34 +459,27 @@ extension BrewingSectionView {
             "ScaleLogoAcaia",
             "ScaleLogoBookoo",
             "ScaleLogoGoatStory",
-            "ScaleLogoHiroia",
             "ScaleLogoMantabrew",
-            "ScaleLogoTimemore"
+            "ScaleLogoTimemore",
+            "ScaleLogoVaria"
         ]
     }
 
     @ViewBuilder
     func scaleBrandBadge(assetName: String) -> some View {
-        if assetName == "ScaleLogoTimemore" {
-            Text("TIMEMORE")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .tracking(AppLocalization.letterSpacing(0.5))
-                .foregroundColor(brewAccentColor)
-        } else {
-            Image(assetName)
-                .resizable()
-                .renderingMode(.template)
-                .scaledToFit()
-                .foregroundColor(brewAccentColor)
-        }
+        Image(assetName)
+            .resizable()
+            .renderingMode(.template)
+            .scaledToFit()
+            .foregroundColor(brewAccentColor)
     }
 
     func scaleBrandLogoAsset(for scale: DiscoveredCoffeeScale) -> String {
         if scale.id.hasPrefix("bookoo:") { return "ScaleLogoBookoo" }
         if scale.id.hasPrefix("gina:") { return "ScaleLogoGoatStory" }
-        if scale.id.hasPrefix("hiroia:") { return "ScaleLogoHiroia" }
         if scale.id.hasPrefix("mantabrew:") { return "ScaleLogoMantabrew" }
         if scale.id.hasPrefix("timemore:") { return "ScaleLogoTimemore" }
+        if scale.id.hasPrefix("varia-aku:") { return "ScaleLogoVaria" }
         return "ScaleLogoAcaia"
     }
 
@@ -491,9 +487,9 @@ extension BrewingSectionView {
         switch assetName {
         case "ScaleLogoBookoo": return "BOOKOO"
         case "ScaleLogoGoatStory": return "GOAT STORY"
-        case "ScaleLogoHiroia": return "HIROIA"
         case "ScaleLogoMantabrew": return "MANTABREW"
         case "ScaleLogoTimemore": return "TIMEMORE"
+        case "ScaleLogoVaria": return "VARIA"
         default: return "Acaia"
         }
     }

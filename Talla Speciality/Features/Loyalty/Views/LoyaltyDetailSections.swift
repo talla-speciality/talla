@@ -1179,7 +1179,7 @@ struct ClubSectionView: View {
             subscriptionRowDivider
             subscriptionPlanCard(title: "Discovery box", detail: "A new seasonal selection.", icon: "sparkles", actionTitle: coffeeClubEnabled ? "Choose a box" : nil, action: coffeeClubEnabled ? { openSubscriptionPlanAction("seasonal-box", "gifts") } : nil)
             subscriptionRowDivider
-            subscriptionPlanCard(title: "Qahwa replenishment", detail: "Arabic coffee, ready when you are.", icon: "flame", actionTitle: coffeeClubEnabled ? "Choose Qahwa" : nil, action: coffeeClubEnabled ? { openSubscriptionPlanAction("arabic-coffee", "arabic-coffee-beans") } : nil)
+            subscriptionPlanCard(title: "Gahwa replenishment", detail: "Arabic coffee, ready when you are.", icon: "flame", actionTitle: coffeeClubEnabled ? "Choose Gahwa" : nil, action: coffeeClubEnabled ? { openSubscriptionPlanAction("arabic-coffee", "arabic-coffee-beans") } : nil)
             subscriptionRowDivider
             subscriptionPlanCard(title: "Machine care", detail: "Cleaning and descaling essentials.", icon: "wrench.and.screwdriver", actionTitle: coffeeClubEnabled ? "Choose supplies" : nil, action: coffeeClubEnabled ? { openSubscriptionPlanAction("equipment", "coffee-equipment") } : nil)
             subscriptionRowDivider
@@ -1194,7 +1194,7 @@ struct ClubSectionView: View {
         case "beans": return "Choose beans"
         case "drip-bags": return "Choose drip bags"
         case "seasonal-box": return "Choose a box"
-        case "arabic-coffee": return "Choose Qahwa"
+        case "arabic-coffee": return "Choose Gahwa"
         case "equipment": return "Choose supplies"
         case "filters": return "Choose filters"
         case "office": return "Build a plan"

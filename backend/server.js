@@ -7253,8 +7253,8 @@ async function storeVoucherRecord(voucher) {
     if (database.isEnabled()) {
         await database.query(
             `INSERT INTO vouchers
-             (code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+             (code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value, product_selectors)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
             [
                 voucher.code,
                 voucher.email,
@@ -7267,7 +7267,8 @@ async function storeVoucherRecord(voucher) {
                 voucher.expiresAt,
                 voucher.usedAt || null,
                 voucher.discountType || null,
-                voucher.discountValue ?? null
+                voucher.discountValue ?? null,
+                JSON.stringify(voucher.productSelectors || [])
             ]
         );
         return;
@@ -7289,6 +7290,7 @@ function voucherRowToRecord(row) {
         status: row.status,
         discountType: row.discount_type || null,
         discountValue: row.discount_value == null ? null : Number(row.discount_value),
+        productSelectors: Array.isArray(row.product_selectors) ? row.product_selectors : [],
         createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
         expiresAt: row.expires_at instanceof Date ? row.expires_at.toISOString() : row.expires_at,
         usedAt: row.used_at instanceof Date ? row.used_at.toISOString() : row.used_at
@@ -7303,7 +7305,7 @@ async function consumeVoucher(code, email) {
 
     if (database.isEnabled()) {
         const result = await database.query(
-            `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value
+            `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value, product_selectors
              FROM vouchers
              WHERE code = $1`,
             [code]
@@ -7403,7 +7405,7 @@ async function previewVoucher(code, email) {
 
     if (database.isEnabled()) {
         const result = await database.query(
-            `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value
+            `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value, product_selectors
              FROM vouchers
              WHERE code = $1`,
             [code]
@@ -7476,7 +7478,7 @@ async function activeVouchersFor(email) {
         );
 
         const result = await database.query(
-            `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value
+            `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value, product_selectors
              FROM vouchers
              WHERE email = $1 AND status = 'active'
              ORDER BY created_at DESC`,
@@ -7514,7 +7516,7 @@ async function allVouchersFor(email) {
         );
 
         const result = await database.query(
-            `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value
+            `SELECT code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value, product_selectors
              FROM vouchers
              WHERE email = $1
              ORDER BY created_at DESC`,
@@ -7555,7 +7557,7 @@ async function revokeVoucherRecord(code) {
              SET status = 'revoked'
              WHERE code = $1
                AND status = 'active'
-             RETURNING code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value`,
+             RETURNING code, email, reward, points, detail, single_use, status, created_at, expires_at, used_at, discount_type, discount_value, product_selectors`,
             [code]
         );
 

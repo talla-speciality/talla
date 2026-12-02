@@ -26,6 +26,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case hiroia
         case mantabrew
         case timemore
+        case variaAku
     }
 
     @Published private(set) var connectionState: ConnectionState = .disconnected
@@ -41,6 +42,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
     private var hiroiaDevicesByID: [String: HiroiaScaleDriver.Device] = [:]
     private var mantabrewDevicesByID: [String: MantabrewScaleDriver.Device] = [:]
     private var timemoreDevicesByID: [String: TimemoreScaleDriver.Device] = [:]
+    private var variaAkuDevicesByID: [String: VariaAkuScaleDriver.Device] = [:]
     private var activeBackend: Backend?
     private var lastWeightSample: (weight: Double, uptime: TimeInterval)?
 #if DEBUG
@@ -194,6 +196,22 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         return driver
     }()
 
+    private lazy var variaAkuDriver: VariaAkuScaleDriver = {
+        let driver = VariaAkuScaleDriver()
+        driver.onDevicesChanged = { [weak self] devices in
+            self?.variaAkuDevicesByID = Dictionary(uniqueKeysWithValues: devices.map { ($0.id, $0) })
+            self?.refreshDiscoveredScales()
+        }
+        driver.onConnecting = { [weak self] name in self?.handleConnecting(name, backend: .variaAku) }
+        driver.onConnected = { [weak self] name in self?.handleConnected(name, backend: .variaAku) }
+        driver.onDisconnected = { [weak self] in self?.handleDisconnected(backend: .variaAku) }
+        driver.onError = { [weak self] message in self?.handleError(message, backend: .variaAku) }
+        driver.onTelemetry = { [weak self] weight, flow, timer in
+            self?.handleTelemetry(weight: weight, flow: flow, timer: timer, backend: .variaAku)
+        }
+        return driver
+    }()
+
     var isConnected: Bool {
         if case .connected = connectionState { return true }
         return false
@@ -232,6 +250,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         hiroiaDevicesByID = [:]
         mantabrewDevicesByID = [:]
         timemoreDevicesByID = [:]
+        variaAkuDevicesByID = [:]
         discoveredScales = []
         AcaiaManager.shared().startScan(0.5)
         acaiaUmbraDriver.scan()
@@ -240,6 +259,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         hiroiaDriver.scan()
         mantabrewDriver.scan()
         timemoreDriver.scan()
+        variaAkuDriver.scan()
     }
 
     func stopScanning() {
@@ -250,6 +270,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         hiroiaDriver.stopScanning()
         mantabrewDriver.stopScanning()
         timemoreDriver.stopScanning()
+        variaAkuDriver.stopScanning()
         if !isConnected, case .scanning = connectionState {
             connectionState = .disconnected
         }
@@ -321,6 +342,16 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
             hiroiaDriver.stopScanning()
             mantabrewDriver.stopScanning()
             timemoreDriver.connect(to: String(id.dropFirst("timemore:".count)))
+        } else if id.hasPrefix("varia-aku:") {
+            activeBackend = .variaAku
+            AcaiaManager.shared().stopScan()
+            acaiaUmbraDriver.stopScanning()
+            bookooDriver.stopScanning()
+            ginaDriver.stopScanning()
+            hiroiaDriver.stopScanning()
+            mantabrewDriver.stopScanning()
+            timemoreDriver.stopScanning()
+            variaAkuDriver.connect(to: String(id.dropFirst("varia-aku:".count)))
         }
     }
 
@@ -340,6 +371,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .hiroia: hiroiaDriver.disconnect()
         case .mantabrew: mantabrewDriver.disconnect()
         case .timemore: timemoreDriver.disconnect()
+        case .variaAku: variaAkuDriver.disconnect()
         case nil: break
         }
         resetConnection()
@@ -363,6 +395,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .hiroia: hiroiaDriver.tare()
         case .mantabrew: mantabrewDriver.tare()
         case .timemore: timemoreDriver.tare()
+        case .variaAku: variaAkuDriver.tare()
         case nil: break
         }
         weightGrams = 0
@@ -379,6 +412,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .hiroia: break
         case .mantabrew: mantabrewDriver.startTimer()
         case .timemore: timemoreDriver.startTimer()
+        case .variaAku: variaAkuDriver.startTimer()
         case nil: break
         }
     }
@@ -392,6 +426,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .hiroia: break
         case .mantabrew: mantabrewDriver.pauseTimer()
         case .timemore: timemoreDriver.pauseTimer()
+        case .variaAku: variaAkuDriver.pauseTimer()
         case nil: break
         }
     }
@@ -405,6 +440,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .hiroia: break
         case .mantabrew: mantabrewDriver.stopTimer()
         case .timemore: timemoreDriver.stopTimer()
+        case .variaAku: variaAkuDriver.stopTimer()
         case nil: break
         }
         scaleTimerSeconds = 0
@@ -452,7 +488,10 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         let timemore = timemoreDevicesByID.values.map { device in
             DiscoveredCoffeeScale(id: "timemore:\(device.id)", name: device.name, modelName: device.modelName)
         }
-        discoveredScales = (acaia + acaiaUmbra + bookoo + gina + hiroia + mantabrew + timemore).sorted {
+        let variaAku = variaAkuDevicesByID.values.map { device in
+            DiscoveredCoffeeScale(id: "varia-aku:\(device.id)", name: device.name, modelName: device.modelName)
+        }
+        discoveredScales = (acaia + acaiaUmbra + bookoo + gina + hiroia + mantabrew + timemore + variaAku).sorted {
             $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
     }
@@ -470,7 +509,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         guard activeBackend == nil, !isConnected else { return }
         refreshAcaiaScales()
         connectionState = discoveredScales.isEmpty
-            ? .failed("No supported scale found. Make sure your Acaia, BOOKOO, GINA, HIROIA, MANTABREW, or TIMEMORE scale is on and nearby.")
+            ? .failed("No supported scale found, Make sure your scale is on and nearby.")
             : .disconnected
     }
 

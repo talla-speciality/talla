@@ -763,7 +763,7 @@ extension BrewingSectionView {
                             methods: recentMethodChoices
                         )
                         methodChoiceSection(
-                            title: AppLocalization.text("favourites", fallback: "Favourites"),
+                            title: AppLocalization.text("favourites", fallback: "Favorites"),
                             methods: deduplicatedFavoriteMethodChoices
                         )
                     }

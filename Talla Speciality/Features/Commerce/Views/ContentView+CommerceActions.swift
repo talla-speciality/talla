@@ -747,6 +747,10 @@ extension ContentView {
                     )
                 )
             }
+            if ["percentage", "fixed"].contains(voucher.discountType?.lowercased() ?? "")
+                && voucherEligibleSubtotal(voucher) <= 0 {
+                throw LoyaltyServiceError.operationFailed("This code does not apply to anything in your bag.")
+            }
             appliedVoucher = voucher
             voucherCodeInput = trimmedCode
             await loadAvailableVouchers(for: profile.email)

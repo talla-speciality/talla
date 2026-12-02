@@ -26,23 +26,23 @@ struct XBloomPassportCard: View {
             DisclosureGroup {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(coffeeName).font(.subheadline).foregroundStyle(.secondary)
-                    Text("Suggested Omni Dripper recipe").font(.caption).foregroundStyle(.secondary)
-                    Text("Grind 62 · Spiral · Flow 3.0 ml/s · Speed 100 RPM").font(.subheadline)
+                    Text(clipText("Suggested Omni Dripper recipe", arabic: "وصفة مقترحة لـ Omni Dripper")).font(.caption).foregroundStyle(.secondary)
+                    Text(clipText("Grind 62 · Spiral · Flow 3.0 ml/s · Speed 100 RPM", arabic: "طحن ٦٢ · حلزوني · تدفق ٣٫٠ مل/ث · سرعة ١٠٠ دورة/دقيقة")).font(.subheadline)
                     ForEach(Array(volumes.enumerated()), id: \.offset) { index, volume in
                         HStack(alignment: .top) {
-                            Text(index == 0 ? "Bloom" : "Pour \(index + 1)").fontWeight(.semibold)
+                            Text(index == 0 ? clipText("Bloom", arabic: "التفتح") : clipText("Pour \(index + 1)", arabic: "الصب \(index + 1)")).fontWeight(.semibold)
                             Spacer()
-                            Text("\(volume) ml · \(index == 0 ? 40 : index == 1 ? 10 : 0) s pause")
+                            Text(clipText("\(volume) ml · \(index == 0 ? 40 : index == 1 ? 10 : 0) s pause", arabic: "\(volume) مل · توقف \(index == 0 ? 40 : index == 1 ? 10 : 0) ث"))
                         }.font(.subheadline)
                     }
-                    Text("Vibration on for bloom only. Place a rinsed filter in the Omni Dripper, add beans and place your cup. Enter this recipe in the xBloom app, then start on the machine. xBloom handles grinding and pouring.").font(.callout)
-                    Text("Suggested starting settings; not yet tested on this coffee with xBloom. Customize in Talla’s Brew tab.")
+                    Text(clipText("Vibration on for bloom only. Place a rinsed filter in the Omni Dripper, add beans and place your cup. Enter this recipe in the xBloom app, then start on the machine. xBloom handles grinding and pouring.", arabic: "الاهتزاز مفعّل للتفتح فقط. ضع فلترًا مشطوفًا في Omni Dripper، أضف الحبوب ثم ضع كوبك. أدخل هذه الوصفة في تطبيق xBloom وابدأ التشغيل من الجهاز. يتولى xBloom الطحن والصب." )).font(.callout)
+                    Text(clipText("Suggested starting settings; not yet tested on this coffee with xBloom. Customize in Talla’s Brew tab.", arabic: "إعدادات بداية مقترحة؛ لم تُختبر بعد مع هذه القهوة على xBloom. يمكنك تخصيصها من تبويب التحضير في تله."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(.top, 12)
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Label("xBloom Studio recipe", systemImage: "cup.and.saucer.fill")
+                    Label(clipText("xBloom Studio recipe", arabic: "وصفة xBloom Studio"), systemImage: "cup.and.saucer.fill")
                         .font(.headline)
                     Text("\(dose) · \(water) · \(temperature)")
                         .font(.subheadline.weight(.semibold))

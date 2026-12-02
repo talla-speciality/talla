@@ -396,7 +396,7 @@ struct AccountSectionView: View {
                     ),
                     accountNavigationRowData(
                         detail: .favourites,
-                        title: AppLocalization.text("favorites", fallback: "Favourites"),
+                        title: AppLocalization.text("favorites", fallback: "Favorites"),
                         subtitle: "\(favoriteCount)",
                         systemImage: "heart.fill"
                     )
@@ -673,7 +673,7 @@ struct AccountSectionView: View {
         case .appleWallet:
             return AppLocalization.text("apple_wallet", fallback: "Apple Wallet")
         case .favourites:
-            return AppLocalization.text("favorites", fallback: "Favourites")
+            return AppLocalization.text("favorites", fallback: "Favorites")
         case .recentlyViewed:
             return AppLocalization.text("recently_viewed", fallback: "Recently viewed")
         case .savedRecipes:

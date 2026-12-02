@@ -6,10 +6,10 @@
       "localizations" : {
         "ar" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "machine_translated",
             "values" : [
-              "اسأل مساعد القهوة في ${applicationName}‏",
-              "افتح مساعد القهوة في ${applicationName}‏"
+              "اسأل ذكاء تله الاصطناعي في ${applicationName}‏",
+              "افتح ذكاء تله الاصطناعي في ${applicationName}‏"
             ]
           }
         },

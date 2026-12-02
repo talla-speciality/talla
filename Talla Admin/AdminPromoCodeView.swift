@@ -3,6 +3,7 @@ import SwiftUI
 struct AdminPromoCodesView: View {
     @EnvironmentObject private var session: AdminSession
     @State private var promoCodes: [AdminValue] = []
+    @State private var products: [AdminValue] = []
     @State private var loading = false
     @State private var error: String?
     @State private var showingCreate = false
@@ -17,7 +18,7 @@ struct AdminPromoCodesView: View {
                     metric("Active", activeCodes.count, "ticket.fill")
                     metric("Total", promoCodes.count, "clock.arrow.circlepath")
                 }
-                Text("Create public discounts customers can enter in the cart. Each customer can use a code once; codes are validated again at checkout.")
+                Text("Create public discounts customers can enter in the cart. Optionally limit a code to selected products. Each customer can use a code once; codes are validated again at checkout.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Promo codes") {
@@ -40,10 +41,11 @@ struct AdminPromoCodesView: View {
                         .init("code", "Code", required: true),
                         .init("discountType", "Discount type", .choice(["percentage", "fixed"]), required: true),
                         .init("discountValue", "Discount value", .number, required: true),
+                        .init("productSelectors", "Eligible products", .products(20, false)),
                         .init("detail", "Customer-facing detail", .multiline),
                         .init("expiresInDays", "Expires in days", .integer, required: true)
                     ])
-                ], confirmation: "Create this public promo code. Each customer can use it once. Percentage values must be 100 or less; fixed values are in BHD.", onSaved: { _ in Task { await load() } }, document: .object(["discountType": .string("percentage"), "discountValue": .number(10), "expiresInDays": .number(30)]))
+                ], products: products, confirmation: "Leave eligible products empty for all products, or select up to 20 products.", onSaved: { _ in Task { await load() } }, document: .object(["discountType": .string("percentage"), "discountValue": .number(10), "expiresInDays": .number(30), "productSelectors": .array([])]))
             }
         }
         .confirmationDialog("Revoke promo code?", isPresented: Binding(get: { revokeCode != nil }, set: { if !$0 { revokeCode = nil } }), titleVisibility: .visible) {
@@ -61,16 +63,26 @@ struct AdminPromoCodesView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack { Text(promo["code"].text).font(.headline.monospaced()); Spacer(); Text(promo["status"].text.capitalized).font(.caption.bold()).foregroundStyle(promo["status"].text == "active" ? TallaAdminStyle.success : .secondary) }
             HStack(spacing: 8) { Text(discountText(for: promo)).font(.subheadline.bold()).foregroundStyle(TallaAdminStyle.caramel); Text("•").foregroundStyle(.secondary); Text(promo["detail"].text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+            Text(scopeText(for: promo)).font(.caption).foregroundStyle(.secondary)
             HStack { Text("Expires \(formattedDate(promo["expiresAt"].text))").font(.caption).foregroundStyle(.secondary); Spacer(); if promo["status"].text == "active" { Button("Revoke", role: .destructive) { revokeCode = promo["code"].text }.font(.caption.bold()) } }
         }.padding(.vertical, 5)
     }
 
     private func discountText(for promo: AdminValue) -> String { promo["discountType"].text == "percentage" ? "\(promo["discountValue"].text)% off" : "BHD \(promo["discountValue"].text) off" }
+    private func scopeText(for promo: AdminValue) -> String {
+        let selectors = promo["productSelectors"].array.map { $0.text }.filter { !$0.isEmpty }
+        return selectors.isEmpty ? "Applies to all products" : "Applies to: \(selectors.joined(separator: ", "))"
+    }
     private func formattedDate(_ text: String) -> String { guard let date = adminDate(text) else { return text.isEmpty ? "unknown" : text }; return date.formatted(date: .abbreviated, time: .omitted) }
 
     @MainActor private func load() async {
         guard !loading else { return }; loading = true; error = nil; defer { loading = false }
-        do { promoCodes = try await session.api.document("/admin/api/promo-codes")["promoCodes"].array }
+        do {
+            async let promoResponse = session.api.document("/admin/api/promo-codes")
+            async let productResponse = session.api.document("/admin/api/products?limit=250")
+            promoCodes = try await promoResponse["promoCodes"].array
+            products = (try? await productResponse["products"].array) ?? []
+        }
         catch { self.error = error.localizedDescription; if case AdminAPIError.unauthorized = error { session.handle(error) } }
     }
 

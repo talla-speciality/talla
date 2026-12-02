@@ -1,6 +1,10 @@
 import SwiftUI
 import Combine
 
+func clipText(_ english: String, arabic: String) -> String {
+    Locale.current.language.languageCode?.identifier == "ar" ? arabic : english
+}
+
 struct ContentView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
@@ -30,6 +34,7 @@ struct ContentView: View {
             .padding(.bottom, 28)
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .environment(\.layoutDirection, Locale.current.language.languageCode?.identifier == "ar" ? .rightToLeft : .leftToRight)
         .onOpenURL { updateProduct(from: $0) }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             if let url = activity.webpageURL { updateProduct(from: url) }
@@ -40,10 +45,10 @@ struct ContentView: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("TALLA SPECIALITY").font(.caption.weight(.black)).tracking(2.2)
-                Text("Coffee passport").font(.subheadline).foregroundStyle(.secondary)
+                Text(clipText("Coffee passport", arabic: "بطاقة القهوة")).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
-            Label("SCANNED BAG", systemImage: "wave.3.right")
+            Label(clipText("SCANNED BAG", arabic: "كيس ممسوح"), systemImage: "wave.3.right")
                 .font(.caption2.weight(.bold)).foregroundStyle(gold)
         }
         .padding(.horizontal, 2)
@@ -63,7 +68,7 @@ struct ContentView: View {
                     Text(passport.name)
                         .font(.system(size: 32, weight: .bold, design: .rounded))
                         .lineLimit(1).minimumScaleFactor(0.72)
-                    Text("Single origin • \(passport.origin)")
+                    Text(clipText("Single origin", arabic: "قهوة أحادية المصدر") + " • \(passport.origin)")
                         .font(.subheadline.weight(.medium)).opacity(0.88)
                 }
                 .foregroundStyle(.white)
@@ -81,11 +86,11 @@ struct ContentView: View {
 
     private var quickFacts: some View {
         HStack(spacing: 0) {
-            quickFact("ORIGIN", passport.origin)
+            quickFact(clipText("ORIGIN", arabic: "المصدر"), passport.origin)
             Divider().frame(height: 38)
-            quickFact("METHOD", passport.method.replacingOccurrences(of: " / pour-over", with: ""))
+            quickFact(clipText("METHOD", arabic: "الطريقة"), passport.method.replacingOccurrences(of: " / pour-over", with: ""))
             Divider().frame(height: 38)
-            quickFact("TIME", passport.time)
+            quickFact(clipText("TIME", arabic: "الوقت"), passport.time)
         }
         .padding(.vertical, 16)
         .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -101,7 +106,7 @@ struct ContentView: View {
 
     private var cupSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeader("In the cup", detail: "What to expect")
+            sectionHeader(clipText("In the cup", arabic: "في الفنجان"), detail: clipText("What to expect", arabic: "ما يمكنك توقعه"))
             Text(passport.profile).font(.title3.weight(.semibold))
             VStack(alignment: .leading, spacing: 11) {
                 ForEach(Array(passport.noteTags.enumerated()), id: \.offset) { index, note in
@@ -118,14 +123,14 @@ struct ContentView: View {
 
     private var brewSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            sectionHeader("Brew recipe", detail: passport.method)
-            recipeRow("01", "Dose", passport.dose.replacingOccurrences(of: " coffee", with: ""), "circle.grid.3x3.fill")
-            recipeRow("02", "Water", passport.water, "drop.fill")
-            recipeRow("03", "Temperature", passport.temperature, "thermometer.medium")
-            recipeRow("04", "Grind", passport.grind, "circle.lefthalf.filled")
+            sectionHeader(clipText("Brew recipe", arabic: "وصفة التحضير"), detail: passport.method)
+            recipeRow("01", clipText("Dose", arabic: "الجرعة"), passport.dose.replacingOccurrences(of: " coffee", with: ""), "circle.grid.3x3.fill")
+            recipeRow("02", clipText("Water", arabic: "الماء"), passport.water, "drop.fill")
+            recipeRow("03", clipText("Temperature", arabic: "الحرارة"), passport.temperature, "thermometer.medium")
+            recipeRow("04", clipText("Grind", arabic: "الطحن"), passport.grind, "circle.lefthalf.filled")
             HStack {
                 Image(systemName: "timer").foregroundStyle(gold)
-                Text("Target brew time").foregroundStyle(.secondary)
+                Text(clipText("Target brew time", arabic: "وقت التحضير المستهدف")).foregroundStyle(.secondary)
                 Spacer()
                 Text(passport.time).fontWeight(.bold)
             }
@@ -151,7 +156,7 @@ struct ContentView: View {
                 Button {
                     openURL(productURL)
                 } label: {
-                    Label("Open in Talla app", systemImage: "arrow.up.forward.app.fill")
+                    Label(clipText("Open in Talla app", arabic: "فتح في تطبيق تله"), systemImage: "arrow.up.forward.app.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
@@ -160,7 +165,7 @@ struct ContentView: View {
                 .tint(espresso)
 
                 ShareLink(item: productURL) {
-                    Label("Share coffee passport", systemImage: "square.and.arrow.up")
+                    Label(clipText("Share coffee passport", arabic: "مشاركة بطاقة القهوة"), systemImage: "square.and.arrow.up")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
@@ -176,7 +181,7 @@ struct ContentView: View {
     }
 
     private var footer: some View {
-        Text("Roasted with care in Bahrain • Talla Speciality")
+        Text(clipText("Roasted with care in Bahrain • Talla Speciality", arabic: "حُمّص بعناية في البحرين • تله سبيشاليتي"))
             .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity).multilineTextAlignment(.center)
     }
 

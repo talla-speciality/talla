@@ -199,13 +199,22 @@ function normalizeCoffeeClub(value, settings = {}) {
 }
 
 function voucherDiscountFils(voucher, lines, subtotalFils) {
+    const selectors = Array.isArray(voucher?.productSelectors)
+        ? voucher.productSelectors.map((value) => String(value || "").trim().toLowerCase()).filter(Boolean)
+        : [];
+    const eligibleLines = selectors.length === 0
+        ? lines
+        : lines.filter((line) => selectors.includes(String(line.productId || "").toLowerCase())
+            || selectors.includes(String(line.productHandle || "").toLowerCase()));
+    const eligibleSubtotalFils = eligibleLines.reduce((total, line) => total + line.unitPriceFils * line.quantity, 0);
+    if (selectors.length > 0 && eligibleLines.length === 0) return 0;
     const discountType = String(voucher?.discountType || "").trim().toLowerCase();
     const discountValue = Number(voucher?.discountValue);
     if (discountType === "percentage" && Number.isFinite(discountValue)) {
-        return Math.min(subtotalFils, Math.round(subtotalFils * discountValue / 100));
+        return Math.min(eligibleSubtotalFils, Math.round(eligibleSubtotalFils * discountValue / 100));
     }
     if (discountType === "fixed" && Number.isFinite(discountValue)) {
-        return Math.min(subtotalFils, Math.round(discountValue * 1000));
+        return Math.min(eligibleSubtotalFils, Math.round(discountValue * 1000));
     }
 
     const reward = String(voucher?.reward || "").trim().toLowerCase();
@@ -284,7 +293,7 @@ function createCheckoutPricingService({ shopifyAdminGraphQLRequest, appSettings,
                             id displayName title price availableForSale inventoryPolicy inventoryQuantity
                             selectedOptions { name value }
                             inventoryItem { requiresShipping measurement { weight { value unit } } }
-                            product { title productType tags collections(first: 20) { nodes { handle } } }
+                            product { id handle title productType tags collections(first: 20) { nodes { handle } } }
                         }
                     }
                 }`,
@@ -314,6 +323,8 @@ function createCheckoutPricingService({ shopifyAdminGraphQLRequest, appSettings,
             }
             return {
                 ...line,
+                productId: node.product?.id || null,
+                productHandle: String(node.product?.handle || "").trim().toLowerCase(),
                 name: String(node.displayName || "Item").trim().slice(0, 180) || "Item",
                 ...orderItemOptions({ productTitle: node.product?.title, variantTitle: node.title, selectedOptions: node.selectedOptions }),
                 unitPriceFils: Math.round(toFils(node.price) * customerPriceMultiplier),

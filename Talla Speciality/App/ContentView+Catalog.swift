@@ -78,10 +78,11 @@ extension ContentView {
         guard let appliedVoucher else { return 0 }
 
         if appliedVoucher.discountType == "percentage", let value = appliedVoucher.discountValue {
-            return min(cartSubtotal, cartSubtotal * value / 100)
+            let subtotal = voucherEligibleSubtotal(appliedVoucher)
+            return min(subtotal, subtotal * value / 100)
         }
         if appliedVoucher.discountType == "fixed", let value = appliedVoucher.discountValue {
-            return min(cartSubtotal, value)
+            return min(voucherEligibleSubtotal(appliedVoucher), value)
         }
 
         switch appliedVoucher.reward.lowercased() {
@@ -97,6 +98,15 @@ extension ContentView {
             )
         default:
             return 0
+        }
+    }
+
+    func voucherEligibleSubtotal(_ voucher: VoucherRecord) -> Double {
+        let selectors = Set((voucher.productSelectors ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty })
+        guard !selectors.isEmpty else { return cartSubtotal }
+        return cartItems.reduce(0) { total, item in
+            let matches = selectors.contains(item.product.id.lowercased()) || selectors.contains(item.product.handle.lowercased())
+            return total + (matches ? customerPriceValue(from: item.variant.price) * Double(item.quantity) : 0)
         }
     }
 
@@ -225,30 +235,6 @@ extension ContentView {
         return selectedProductIDs.compactMap { productID in
             eligibleProducts.first { $0.id == productID }
         }
-    }
-
-    var surprisePickProducts: [Product] {
-        products.filter { product in
-            product.isAvailableForSale && selectedVariant(for: product)?.isAvailableForSale == true
-        }
-    }
-
-    var surprisePickProduct: Product? {
-        if let remoteFunPickID = remoteHomeSettings?.funPickProductID?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !remoteFunPickID.isEmpty,
-           let remoteProduct = products.first(where: { $0.id == remoteFunPickID && $0.isPurchasable }) {
-            return remoteProduct
-        }
-
-        let availableProducts = surprisePickProducts
-        guard !availableProducts.isEmpty else { return nil }
-
-        if let selectedProduct = availableProducts.first(where: { $0.id == surprisePickProductID }) {
-            return selectedProduct
-        }
-
-        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
-        return availableProducts[day % availableProducts.count]
     }
 
     var isLightAppearance: Bool {

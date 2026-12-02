@@ -97,10 +97,6 @@ struct ContentView: View {
     @State var activeTab: Tab = .home
     @State var activeCategory = "all"
     @State var shopSearchQuery = ""
-    @State var surprisePickProductID = ""
-    @State var isSurprisePickExpanded = false
-    @State var isSurprisePickRevealed = false
-    @State var surpriseRevealID = 0
     @State var shopSortMode: ShopSortMode = .featured
     @State var conciergeRequest = ""
     @State var conciergeResult: CoffeeConciergeResult?
@@ -374,7 +370,7 @@ struct ContentView: View {
     let categoryCatalog: [ShopCategory] = [
         ShopCategory(key: "all", title: "All", subtitle: "Full catalog", symbol: "square.grid.2x2.fill"),
         ShopCategory(key: "summer-drinks", title: "Summer Boxes", subtitle: "Four seasonal drink boxes", symbol: "shippingbox.fill"),
-        ShopCategory(key: "winter", title: "Winter", subtitle: "Seasonal winter favourites", symbol: "snowflake"),
+        ShopCategory(key: "winter", title: "Winter", subtitle: "Seasonal winter favorites", symbol: "snowflake"),
         ShopCategory(key: "coffee-beans", title: "Coffee", subtitle: "Beans & single-serve brews", symbol: "leaf.fill"),
         ShopCategory(key: "arabic-coffee-beans", title: "Gahwa", subtitle: "Traditional Arabic and gahwa roasts", symbol: "leaf.circle.fill"),
         ShopCategory(key: "cups", title: "Cups", subtitle: "Mugs, tumblers, and drinkware", symbol: "cup.and.saucer.fill"),

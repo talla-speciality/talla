@@ -113,10 +113,6 @@ extension ContentView {
         return tags.prefix(6).joined(separator: " · ")
     }
 
-    var homeUsualProduct: Product? {
-        reorderPrompt?.product ?? orderedProducts.first
-    }
-
     var homeHasActiveOrder: Bool {
         orderHistory.contains { order in
             let status = order.status.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -127,15 +123,14 @@ extension ContentView {
     var homeHasBrewHistory: Bool { !brewAgainHistoryItems.isEmpty }
 
     var homeDynamicSectionOrder: [String] {
-        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "announcement", "more"]
+        // Announcements are shown as a launch popup so the Home feed stays
+        // focused and the same message is not repeated on the page.
+        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "more"]
         let configured = remoteAppSettings?.ui?.homeSectionOrder ?? fallback
         let hidden = Set(remoteAppSettings?.ui?.hiddenHomeSections ?? [])
         let known = Set(fallback)
         let configuredOrder = configured.filter { known.contains($0) && !hidden.contains($0) }
         var prioritized: [String] = []
-        if homeAnnouncementIsVisible && !hidden.contains("announcement") {
-            prioritized.append("announcement")
-        }
         if !hidden.contains("coffeeShelf") {
             prioritized.append("coffeeShelf")
         }
@@ -147,13 +142,6 @@ extension ContentView {
         }
         let remaining = configuredOrder + fallback.filter { !configuredOrder.contains($0) }
         return prioritized + remaining.filter { !prioritized.contains($0) && !hidden.contains($0) }
-    }
-
-    var homeAnnouncementIsVisible: Bool {
-        guard let announcement = remoteAppSettings?.announcement else { return false }
-        return announcement.enabled
-            && !announcement.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !announcement.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var homePurchasedCoffeeProducts: [Product] {
@@ -239,130 +227,6 @@ extension ContentView {
         let chocolate = matching.filter { ProductCatalogRules.isHotChocolate(categoryKey: $0.categoryKey, name: $0.name, handle: $0.handle) }
         let otherWinterProducts = matching.filter { !ProductCatalogRules.isHotChocolate(categoryKey: $0.categoryKey, name: $0.name, handle: $0.handle) }
         return Array((chocolate + otherWinterProducts).prefix(4))
-    }
-
-    @ViewBuilder
-    var homeUsualRow: some View {
-        if let product = homeUsualProduct {
-            Button {
-                quickBuyDrink(product)
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "cup.and.saucer.fill")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(readableBrandGoldColor)
-                    Text(AppLocalization.text("your_usual", fallback: "Your usual"))
-                        .font(labelFont(size: 10, weight: .bold))
-                        .foregroundColor(primaryTextColor)
-                    Text(customerFacingProductName(for: product))
-                        .font(bodyFont(size: 11))
-                        .foregroundColor(secondaryTextColor)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(readableBrandGoldColor)
-                }
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
-        }
-    }
-
-    var homeCoffeeAICard: some View {
-        Button {
-            openCoffeeConcierge()
-        } label: {
-            HStack(spacing: 14) {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: "cup.and.saucer.fill")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(width: 36, height: 36)
-                        .background(TallaTheme.Colors.accent, in: Circle())
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundColor(readableBrandGoldColor)
-                        .padding(3)
-                        .background(cardFillColor, in: Circle())
-                        .offset(x: 3, y: -3)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(AppLocalization.text("coffee_ai_home_title", fallback: "Ask Talla AI"))
-                        .font(labelFont(size: 11, weight: .bold))
-                        .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.3)
-                        .textCase(.uppercase)
-                        .foregroundColor(primaryTextColor)
-                    Text(AppLocalization.text("coffee_ai_home_detail", fallback: "Get help with brewing, beans, recipes, and equipment."))
-                        .font(bodyFont(size: 12))
-                        .foregroundColor(secondaryTextColor)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(isRunningConcierge ? "Talla is thinking…" : "Ask anything about your next cup")
-                        .font(labelFont(size: 9, weight: .semibold))
-                        .foregroundColor(readableBrandGoldColor)
-                }
-
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(readableBrandGoldColor)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardFillColor)
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.38 : 0.28), lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 18)
-        .padding(.bottom, 10)
-        .accessibilityIdentifier("home.coffeeAI")
-    }
-
-    var homeTallaCompanionButton: some View {
-        Button {
-            openCoffeeConcierge()
-        } label: {
-            HStack(spacing: 10) {
-                TallaCompanionView(isThinking: isRunningConcierge, size: 25)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Ask Talla")
-                        .font(labelFont(size: 10, weight: .bold))
-                        .foregroundColor(primaryTextColor)
-                    Text("Your coffee companion")
-                        .font(bodyFont(size: 10))
-                        .foregroundColor(secondaryTextColor)
-                }
-
-                Spacer(minLength: 4)
-
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(readableBrandGoldColor)
-            }
-            .padding(.horizontal, 13)
-            .padding(.vertical, 8)
-            .background(cardFillColor)
-            .overlay(
-                Capsule(style: .continuous)
-                    .stroke(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.24 : 0.18), lineWidth: 1)
-            )
-            .clipShape(Capsule(style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 6)
-        .accessibilityLabel("Open Talla coffee companion")
-        .accessibilityIdentifier("home.tallaCompanion")
     }
 
     func openTasteProfileEditor() {
@@ -479,7 +343,6 @@ extension ContentView {
         homeMoreSectionsToggle
         if isHomeMoreExpanded {
             Group {
-                if remoteAppSettings?.homeSections.showFunPick != false { homeSurprisePick }
                 if remoteAppSettings?.homeSections.showPassport != false { tallaPassportSection }
                 homeRecentlyViewedShelf
             }
@@ -499,7 +362,7 @@ extension ContentView {
                             .tracking(AppLocalization.letterSpacing(3))
                             .textCase(.uppercase)
                             .foregroundColor(readableBrandGoldColor)
-                        Text(AppLocalization.text("winter_collection_title", fallback: "Winter favourites"))
+                        Text(AppLocalization.text("winter_collection_title", fallback: "Winter favorites"))
                             .font(displayFont(size: 24))
                             .foregroundColor(primaryTextColor)
                     }
@@ -535,20 +398,6 @@ extension ContentView {
         if !homePurchasedCoffeeProducts.isEmpty {
             ZStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .center, spacing: 12) {
-                        Text("My coffee shelf")
-                            .font(.system(size: isCompact ? 17 : 19, weight: .bold))
-                            .foregroundColor(Color(hex: 0xFFF1DA))
-                            .shadow(color: .black.opacity(0.48), radius: 3, x: 0, y: 1)
-
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 7)
-                    .background(walnutShelfSurface(tint: Color(hex: 0x6A3B1F), tintOpacity: 0.12))
-                    .overlay(Rectangle().fill(Color.white.opacity(0.16)).frame(height: 1), alignment: .top)
-                    .overlay(Rectangle().fill(Color(hex: 0x24140D).opacity(0.58)).frame(height: 2), alignment: .bottom)
-
                     ZStack(alignment: .bottom) {
                         walnutShelfSurface(tint: TallaTheme.Colors.ink, tintOpacity: 0.16)
 
@@ -568,12 +417,12 @@ extension ContentView {
                                 }
                             }
                             .padding(.horizontal, 14)
-                            .frame(height: isCompact ? 118 : 134, alignment: .bottom)
+                            .frame(height: isCompact ? 136 : 156, alignment: .bottom)
                         }
-                        .frame(height: isCompact ? 118 : 134, alignment: .bottom)
+                        .frame(height: isCompact ? 136 : 156, alignment: .bottom)
                         .scrollClipDisabled()
                     }
-                    .frame(height: isCompact ? 118 : 134)
+                    .frame(height: isCompact ? 136 : 156)
 
                     VStack(spacing: 0) {
                         Rectangle()
@@ -654,11 +503,11 @@ extension ContentView {
             ZStack(alignment: .topTrailing) {
                 ZStack(alignment: .topTrailing) {
                     shelfBagImage(for: product)
-                        .frame(width: isCompact ? 76 : 88, height: isCompact ? 92 : 106)
+                        .frame(width: isCompact ? 96 : 112, height: isCompact ? 116 : 132)
                         .scaleEffect(1.06, anchor: .bottom)
                         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .shadow(color: .black.opacity(0.30), radius: 6, x: 1, y: 4)
-                        .offset(y: 10)
+                        .offset(y: 20)
 
                     if availableBagCount > 1 {
                         Text(availableBagCount > 99 ? "99+" : "\(availableBagCount)")
@@ -966,7 +815,7 @@ extension ContentView {
                     Text(AppLocalization.text("more_from_talla", fallback: "More from Talla"))
                         .font(titleFont(size: 17))
                         .foregroundColor(primaryTextColor)
-                    Text(AppLocalization.text("more_from_talla_summary", fallback: "Surprise picks, passport, and recent discoveries"))
+                    Text(AppLocalization.text("more_from_talla_summary", fallback: "Passport and recent discoveries"))
                         .font(bodyFont(size: 12))
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1108,30 +957,6 @@ extension ContentView {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home.announcementPopup")
             }
-        }
-    }
-
-    @ViewBuilder
-    var optionalAppUpdateCard: some View {
-        if hasOptionalAppUpdate, let release = remoteAppSettings?.release {
-            HStack(spacing: 12) {
-                Image(systemName: "arrow.down.app.fill")
-                    .foregroundColor(readableBrandGoldColor)
-                Text(isArabicInterface ? release.updateMessageAR : release.updateMessageEN)
-                    .font(bodyFont(size: 13))
-                    .foregroundColor(primaryTextColor)
-                Spacer(minLength: 6)
-                if let url = URL(string: release.appStoreURL), !release.appStoreURL.isEmpty {
-                    Button(isArabicInterface ? "تحديث" : "Update") { openURL(url) }
-                        .font(labelFont(size: 10, weight: .bold))
-                        .buttonStyle(.tallaSecondary)
-                        .tint(TallaTheme.Colors.ink)
-                }
-            }
-            .padding(14)
-            .background(cardFillColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .padding(.horizontal, 18)
-            .padding(.bottom, 12)
         }
     }
 
@@ -1398,480 +1223,6 @@ extension ContentView {
         }
     }
 
-    var homeSurprisePick: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            surprisePickHeader
-
-            if isSurprisePickExpanded {
-                surprisePickExpandedContent
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .padding(isSurprisePickExpanded ? 14 : 10)
-        .background(
-            LinearGradient(
-                colors: isLightAppearance
-                    ? [Color(hex: 0xF2F2F2), Color(hex: 0xF0DEC5)]
-                    : (isOLEDAppearance
-                        ? [.black, .black]
-                        : [Color(hex: 0x21170F), Color(hex: 0x120D08)]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.2 : 0.1), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .padding(.horizontal, 18)
-        .padding(.bottom, 12)
-        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82), value: isSurprisePickExpanded)
-    }
-
-    var surprisePickHeader: some View {
-        Button {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82)) {
-                isSurprisePickExpanded.toggle()
-            }
-            delightFeedbackTrigger += 1
-        } label: {
-            HStack(alignment: .center, spacing: 12) {
-                Image("Logo")
-                    .resizable()
-                    .renderingMode(.template)
-                    .scaledToFit()
-                    .foregroundStyle(.white)
-                    .padding(isSurprisePickExpanded ? 10 : 8)
-                    .frame(width: isSurprisePickExpanded ? 40 : 32, height: isSurprisePickExpanded ? 40 : 32)
-                    .background(TallaTheme.Colors.accent)
-                    .clipShape(Circle())
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(AppLocalization.text("daily_surprise_title", fallback: "Today's Hot Pick"))
-                        .font(labelFont(size: isSurprisePickExpanded ? 10 : 9, weight: .bold))
-                        .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 2)
-                        .textCase(.uppercase)
-                        .foregroundColor(readableBrandGoldColor)
-
-                    if isSurprisePickExpanded {
-                        Text(AppLocalization.text("daily_surprise_detail", fallback: "Not sure what to choose? Let Talla decide."))
-                            .font(bodyFont(size: 12))
-                            .foregroundColor(secondaryTextColor)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: isSurprisePickExpanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(primaryTextColor)
-                    .frame(width: 30, height: 30)
-                    .background(elevatedSurfaceColor.opacity(0.8))
-                    .clipShape(Circle())
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(AppLocalization.text("daily_surprise_title", fallback: "Today's Hot Pick"))
-        .accessibilityValue(isSurprisePickExpanded ? "Expanded" : "Collapsed")
-    }
-
-    var surprisePickExpandedContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Spacer(minLength: 0)
-
-                Button {
-                    refreshSurprisePick()
-                } label: {
-                    Text(AppLocalization.text("surprise_me_refresh", fallback: "Surprise me ↻"))
-                        .font(labelFont(size: 10, weight: .bold))
-                        .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1)
-                        .textCase(.uppercase)
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .background(TallaTheme.Colors.accent)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(AppLocalization.text("surprise_me_refresh", fallback: "Surprise me ↻"))
-            }
-
-            if isLoadingProducts && products.isEmpty {
-                homeSurprisePickSkeleton
-            } else if let product = surprisePickProduct {
-                if isSurprisePickRevealed {
-                    revealedSurprisePick(product)
-                        .transition(.scale(scale: 0.96).combined(with: .opacity))
-                } else {
-                    surpriseRevealCup
-                        .transition(.scale(scale: 0.96).combined(with: .opacity))
-                }
-            } else {
-                actionEmptyState(
-                    message: AppLocalization.text("surprise_pick_empty", fallback: "Load the shop once and Talla will pick something fun for you."),
-                    actionTitle: AppLocalization.text("browse_shop", fallback: "Browse Shop"),
-                    systemImage: "sparkles"
-                ) {
-                    openShop()
-                }
-            }
-        }
-    }
-
-    var surpriseRevealCup: some View {
-        Button {
-            revealSurprisePick()
-        } label: {
-            ZStack {
-                CoffeeBeansBurstView(accentColor: TallaTheme.Colors.accent, id: surpriseRevealID)
-                    .opacity(surpriseRevealID == 0 ? 0 : 1)
-                    .offset(y: -12)
-
-                VStack(spacing: 12) {
-                    Image("Logo")
-                        .resizable()
-                        .renderingMode(.template)
-                        .scaledToFit()
-                        .foregroundColor(.white)
-                        .padding(24)
-                        .frame(width: 104, height: 104)
-                        .background(TallaTheme.Colors.accent)
-                        .clipShape(Circle())
-                        .rotationEffect(.degrees(surpriseRevealID.isMultiple(of: 2) ? -4 : 4))
-                        .animation(.spring(response: 0.22, dampingFraction: 0.42), value: surpriseRevealID)
-
-                    Text(AppLocalization.text("tap_cup_reveal_pick", fallback: "Tap the cup to reveal today's pick"))
-                        .font(labelFont(size: 11, weight: .bold))
-                        .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.4)
-                        .textCase(.uppercase)
-                        .foregroundColor(primaryTextColor)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(AppLocalization.text("limited_daily_reward", fallback: "Limited daily reward inside"))
-                        .font(bodyFont(size: 13))
-                        .foregroundColor(secondaryTextColor)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(AppLocalization.text("tap_cup_reveal_pick", fallback: "Tap the cup to reveal today's pick"))
-    }
-
-    func revealedSurprisePick(_ product: Product) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                ProductThumbnail(imageURL: product.imageURL, size: isCompact ? 92 : 108, cornerRadius: 18)
-                    .scaleEffect(surpriseRevealID.isMultiple(of: 2) ? 1 : 1.045)
-                    .rotationEffect(.degrees(surpriseRevealID.isMultiple(of: 2) ? -1.5 : 1.5))
-                    .animation(.spring(response: 0.32, dampingFraction: 0.58), value: surpriseRevealID)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Text(AppLocalization.text("surprise_revealed", fallback: "Revealed"))
-                            .font(labelFont(size: 9, weight: .bold))
-                            .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.4)
-                            .textCase(.uppercase)
-                            .foregroundColor(readableBrandGoldColor)
-
-                        Text(AppLocalization.text("limited_daily_reward", fallback: "Limited daily reward inside"))
-                            .font(labelFont(size: 8, weight: .bold))
-                            .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1)
-                            .textCase(.uppercase)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
-                            .background(TallaTheme.Colors.accent.opacity(0.9))
-                            .clipShape(Capsule())
-                    }
-
-                    Text(product.name)
-                        .font(titleFont(size: isCompact ? 18 : 21))
-                        .foregroundColor(primaryTextColor)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(displayedProductPrice(product.price))
-                        .font(labelFont(size: 12, weight: .bold))
-                        .foregroundColor(secondaryTextColor)
-                }
-            }
-
-            surprisePickInfoRow(
-                title: AppLocalization.text("why_selected", fallback: "Why it was selected"),
-                detail: surprisePickReason(for: product),
-                systemImage: "sparkles"
-            )
-
-            surprisePickInfoRow(
-                title: AppLocalization.text("best_brewing_method", fallback: "Best brewing method"),
-                detail: surprisePickBrewMethod(for: product),
-                systemImage: "drop.fill"
-            )
-
-            HStack(spacing: 8) {
-                Button {
-                    addToCart(product: product)
-                } label: {
-                    Label(AppLocalization.text("add_pick_to_bag", fallback: "Add"), systemImage: "bag.badge.plus")
-                        .font(labelFont(size: 10, weight: .bold))
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background(TallaTheme.Colors.accent)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(!product.isAvailableForSale || selectedVariant(for: product) == nil)
-
-                Button {
-                    refreshSurprisePick()
-                } label: {
-                    Label(AppLocalization.text("surprise_me", fallback: "Surprise me"), systemImage: "shuffle")
-                        .font(labelFont(size: 10, weight: .bold))
-                        .foregroundColor(primaryTextColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background(elevatedSurfaceColor)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(12)
-        .background(elevatedSurfaceColor.opacity(isLightAppearance ? 0.78 : 0.62))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(alignment: .topTrailing) {
-            CoffeeBeansBurstView(accentColor: TallaTheme.Colors.accent, id: surpriseRevealID)
-                .offset(x: 18, y: -34)
-                .allowsHitTesting(false)
-        }
-    }
-
-    func surprisePickInfoRow(title: String, detail: String, systemImage: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(readableBrandGoldColor)
-                .frame(width: 24, height: 24)
-                .background(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.12 : 0.16))
-                .clipShape(Circle())
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(labelFont(size: 9, weight: .bold))
-                    .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.2)
-                    .textCase(.uppercase)
-                    .foregroundColor(readableBrandGoldColor)
-
-                Text(detail)
-                    .font(bodyFont(size: 13))
-                    .foregroundColor(secondaryTextColor)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    func refreshSurprisePick() {
-        let availableProducts = surprisePickProducts
-        guard !availableProducts.isEmpty else {
-            openShop()
-            showToast(message: AppLocalization.text("loading_shop", fallback: "Loading the shop"))
-            return
-        }
-
-        if availableProducts.count == 1 {
-            surprisePickProductID = availableProducts[0].id
-        } else {
-            let currentID = surprisePickProduct?.id
-            let nextProduct = availableProducts.filter { $0.id != currentID }.randomElement() ?? availableProducts[0]
-            surprisePickProductID = nextProduct.id
-        }
-
-        isSurprisePickRevealed = true
-        surpriseRevealID += 1
-        delightFeedbackTrigger += 1
-        showToast(message: AppLocalization.text("surprise_pick_ready", fallback: "New pick ready"))
-    }
-
-    func revealSurprisePick() {
-        guard surprisePickProduct != nil else {
-            openShop()
-            showToast(message: AppLocalization.text("loading_shop", fallback: "Loading the shop"))
-            return
-        }
-
-        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.72)) {
-            isSurprisePickRevealed = true
-            surpriseRevealID += 1
-        }
-        delightFeedbackTrigger += 1
-    }
-
-    func surprisePickReason(for product: Product) -> String {
-        let source = product.catalogClassificationText.lowercased()
-
-        if source.contains("ethiopia") || source.contains("guji") || source.contains("floral") || source.contains("berry") {
-            return AppLocalization.text("surprise_reason_floral", fallback: "It brings a bright, expressive cup with floral and berry-like energy.")
-        }
-
-        if source.contains("arabic") || source.contains("shamali") || source.contains("qahwa") || source.contains("cardamom") {
-            return AppLocalization.text("surprise_reason_arabic", fallback: "It fits the Talla ritual: warm, aromatic and made for sharing.")
-        }
-
-        if source.contains("brazil") || source.contains("chocolate") || source.contains("caramel") {
-            return AppLocalization.text("surprise_reason_comfort", fallback: "It is an easy crowd-pleaser with a sweet, comforting profile.")
-        }
-
-        if source.contains("gift") || source.contains("box") {
-            return AppLocalization.text("surprise_reason_gift", fallback: "It is a ready-to-share pick for hosting, gifting or a small treat.")
-        }
-
-        return AppLocalization.text("surprise_reason_default", fallback: "It stood out as a useful daily pick from the Talla shelf.")
-    }
-
-    func surprisePickBrewMethod(for product: Product) -> String {
-        let source = product.catalogClassificationText.lowercased()
-
-        if source.contains("arabic") || source.contains("shamali") || source.contains("qahwa") || source.contains("cardamom") {
-            return AppLocalization.text("brew_method_arabic", fallback: "Arabic coffee")
-        }
-
-        if source.contains("espresso") || source.contains("brazil") || source.contains("chocolate") {
-            return AppLocalization.text("brew_method_espresso", fallback: "Espresso")
-        }
-
-        if source.contains("aeropress") || source.contains("balanced") {
-            return "AeroPress"
-        }
-
-        if source.contains("coffee") || source.contains("bean") || source.contains("ethiopia") || source.contains("guji") || source.contains("colombia") {
-            return "V60"
-        }
-
-        return AppLocalization.text("brew_method_any", fallback: "Enjoy as-is")
-    }
-
-    @ViewBuilder
-    var homeFavoritesShelf: some View {
-        if !favoriteProducts.isEmpty || !reorderPrompts.isEmpty || !coffeeLotRecommendations.isEmpty {
-            let shelfItemCount = favoriteProducts.count + reorderPrompts.count + coffeeLotRecommendations.count
-
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center, spacing: 10) {
-                    Button {
-                        withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
-                            isHomeShelfExpanded.toggle()
-                        }
-                    } label: {
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(AppLocalization.text("favorites_shelf", fallback: "Your Shelf"))
-                                    .font(labelFont(size: 10, weight: .bold))
-                                    .tracking(AppLocalization.letterSpacing(2.2))
-                                    .textCase(.uppercase)
-                                    .foregroundColor(readableBrandGoldColor)
-
-                                Text(String(format: AppLocalization.text("shelf_ready_count", fallback: "%d items ready"), shelfItemCount))
-                                    .font(bodyFont(size: 12))
-                                    .foregroundColor(secondaryTextColor)
-                            }
-
-                            Spacer(minLength: 8)
-
-                            Image(systemName: isHomeShelfExpanded ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundColor(primaryTextColor)
-                                .frame(width: 30, height: 30)
-                                .background(cardFillColor)
-                                .clipShape(Circle())
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(AppLocalization.text("favorites_shelf", fallback: "Your Shelf"))
-                    .accessibilityValue(isHomeShelfExpanded ? "Expanded" : "Collapsed")
-
-                    Button {
-                        isFavoriteShelfPresented = true
-                    } label: {
-                        Image(systemName: "books.vertical.fill")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(.white)
-                            .frame(width: 38, height: 38)
-                            .background(TallaTheme.Colors.accent)
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(AppLocalization.text("open_favorites_shelf", fallback: "Open favorites shelf"))
-                }
-
-                if isHomeShelfExpanded {
-                    Group {
-                        if !reorderPrompts.isEmpty {
-                            personalizedShelfSection(
-                                title: AppLocalization.text("order_again_home", fallback: "Order Again"),
-                                detail: AppLocalization.text("order_again_detail", fallback: "Products you previously purchased."),
-                                systemImage: "clock.arrow.circlepath"
-                            ) {
-                                VStack(spacing: 10) {
-                                    ForEach(reorderPrompts.prefix(3), id: \.product.id) { prompt in
-                                        reorderPromptCard(prompt)
-                                    }
-
-                                    if let recommendation = orderBasedRecommendation {
-                                        orderRecommendationCard(source: recommendation.source, recommended: recommendation.recommended)
-                                    }
-                                }
-                            }
-                        }
-
-                        if !coffeeLotRecommendations.isEmpty {
-                            personalizedShelfSection(
-                                title: "From your coffee library",
-                                detail: "Reorder the same lot when it is available, or use the closest current replacement.",
-                                systemImage: "shippingbox.fill"
-                            ) {
-                                VStack(spacing: 10) {
-                                    ForEach(coffeeLotRecommendations.prefix(3)) { recommendation in
-                                        coffeeLotRecommendationCard(recommendation)
-                                    }
-                                }
-                            }
-                        }
-
-                        if reorderPrompts.isEmpty && !favoriteProducts.isEmpty {
-                            personalizedProductShelfSection(
-                                title: AppLocalization.text("favorites_stand", fallback: "Favorites"),
-                                detail: AppLocalization.text("favorites_shelf_stand_detail", fallback: "Products you saved for later."),
-                                systemImage: "heart.fill",
-                                products: Array(favoriteProducts.prefix(4)),
-                                emptyMessage: ""
-                            )
-                        }
-                    }
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 14)
-            .animation(.spring(response: 0.34, dampingFraction: 0.82), value: isHomeShelfExpanded)
-        }
-    }
-
     @ViewBuilder
     var homeRecentlyViewedShelf: some View {
         if !recentlyViewedUnboughtProducts.isEmpty {
@@ -2006,10 +1357,10 @@ extension ContentView {
 
     var shelfGreetingText: String {
         if customerProfile != nil {
-            return AppLocalization.text("shelf_summary_signed_in", fallback: "Your favourites, previous orders, and recent discoveries.")
+            return AppLocalization.text("shelf_summary_signed_in", fallback: "Your favorites, previous orders, and recent discoveries.")
         }
 
-        return AppLocalization.text("shelf_signed_out_prompt", fallback: "Sign in to save favourites and quickly reorder.")
+        return AppLocalization.text("shelf_signed_out_prompt", fallback: "Sign in to save favorites and quickly reorder.")
     }
 
     func customerFirstName(for profile: ShopifyCustomerProfile) -> String {
@@ -2041,7 +1392,7 @@ extension ContentView {
                 .background(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.10 : 0.14))
                 .clipShape(Circle())
 
-            Text(AppLocalization.text("shelf_sign_in_detail", fallback: "Sign in to save favourites and quickly reorder."))
+                    Text(AppLocalization.text("shelf_sign_in_detail", fallback: "Sign in to save favorites and quickly reorder."))
                 .font(bodyFont(size: 13))
                 .foregroundColor(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)

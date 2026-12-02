@@ -658,7 +658,7 @@ extension BrewingSectionView {
                 .keyboardType(.decimalPad)
 
                 Button(action: saveReviewedCoffeeToShelf) {
-                    Label(AppLocalization.text("save_coffee_to_shelf", fallback: "Save coffee to Shelf"), systemImage: "square.and.arrow.down")
+                    Label(AppLocalization.text("save_coffee_to_shelf", fallback: "Save coffee to shelf"), systemImage: "square.and.arrow.down")
                 }
                 .buttonStyle(.tallaPrimary)
                 .disabled(coffeeName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isCoffeeBagImageAnalyzing)

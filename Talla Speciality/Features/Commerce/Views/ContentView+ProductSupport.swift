@@ -63,8 +63,8 @@ extension ContentView {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isFavorite(product)
-                        ? AppLocalization.text("remove_from_favorites", fallback: "Remove from favourites")
-                        : AppLocalization.text("add_to_favorites", fallback: "Add to favourites"))
+                        ? AppLocalization.text("remove_from_favorites", fallback: "Remove from favorites")
+                        : AppLocalization.text("add_to_favorites", fallback: "Add to favorites"))
 
                     if shouldShowAlertButton {
                         Button {
@@ -666,7 +666,9 @@ extension ContentView {
                             .overlay(Circle().stroke(TallaTheme.Colors.ink.opacity(0.2), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(isFavorite(product) ? "Remove from saved" : "Save coffee")
+                    .accessibilityLabel(isFavorite(product)
+                        ? AppLocalization.text("remove_from_favorites", fallback: "Remove from favorites")
+                        : AppLocalization.text("add_to_favorites", fallback: "Add to favorites"))
 
                     if let tag = product.tag {
                         Text(tag)

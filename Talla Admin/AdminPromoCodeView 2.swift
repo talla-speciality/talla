@@ -10,6 +10,7 @@ struct AdminPromoCodeView: View {
                     .init("code", "Code", required: true),
                     .init("discountType", "Discount type", .choice(["percentage", "fixed"]), required: true),
                     .init("discountValue", "Discount value", .number, required: true),
+                    .init("productSelectors", "Eligible product IDs or handles (comma-separated)", .multiline),
                     .init("detail", "Customer-facing detail", .multiline),
                     .init("expiresInDays", "Expires in days", .integer, required: true)
                 ])

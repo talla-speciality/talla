@@ -41,6 +41,12 @@
       "comment" : "Privacy - Face ID Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "يمكن استخدام Face ID أو Touch ID لتسجيل الدخول بأمان إلى تله للإدارة."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",

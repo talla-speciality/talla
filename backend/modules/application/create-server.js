@@ -3016,6 +3016,7 @@ module.exports = function createServer(dependencies) {
                     discountValue: body.discountValue,
                     detail: body.detail,
                     expiresInDays: body.expiresInDays,
+                    productSelectors: body.productSelectors,
                     singleUse: body.singleUse
                 });
                 sendJSON(response, 200, { promo });

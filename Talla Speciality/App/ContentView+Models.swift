@@ -206,7 +206,6 @@ extension ContentView {
 
         struct HomeSections: Decodable {
             let showQuickDrinks: Bool
-            let showFunPick: Bool
             let showSignatureRoasts: Bool
             let showPassport: Bool
             let showCRMB: Bool?
@@ -692,6 +691,7 @@ extension ContentView {
         let status: String
         let discountType: String?
         let discountValue: Double?
+        let productSelectors: [String]?
         let createdAt: String
         let expiresAt: String
     }

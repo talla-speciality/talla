@@ -174,6 +174,7 @@ struct AdminActionForm: View {
     let title: String
     let endpoint: String
     let groups: [AdminFieldGroup]
+    var products: [AdminValue] = []
     let confirmation: String
     var onSaved: (AdminValue) -> Void = { _ in }
     @State var document: AdminValue
@@ -183,7 +184,7 @@ struct AdminActionForm: View {
     var body: some View {
         Form {
             ForEach(groups) { group in
-                Section(group.title) { ForEach(group.fields) { AdminFieldRow(field: $0, document: $document) } }
+                Section(group.title) { ForEach(group.fields) { AdminFieldRow(field: $0, document: $document, products: products) } }
             }
             Section { Text(confirmation).font(.footnote).foregroundStyle(.secondary) }
         }

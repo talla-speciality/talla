@@ -1112,9 +1112,6 @@
 "Remove %@ from wish list" = "إزالة %@ من قائمة الأمنيات";
 
 /* No comment provided by engineer. */
-"Remove from saved" = "إزالة من المحفوظات";
-
-/* No comment provided by engineer. */
 "Reorder %@" = "إعادة طلب %@";
 
 /* No comment provided by engineer. */
@@ -1161,9 +1158,6 @@
 
 /* No comment provided by engineer. */
 "Save changes" = "حفظ التغييرات";
-
-/* No comment provided by engineer. */
-"Save coffee" = "حفظ القهوة";
 
 /* No comment provided by engineer. */
 "Save iteration" = "حفظ التجربة";

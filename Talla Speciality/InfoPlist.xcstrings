@@ -7,8 +7,8 @@
       "localizations" : {
         "ar" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "تله سبيشاليتي"
+            "state" : "machine_translated",
+            "value" : "تله"
           }
         },
         "en" : {
@@ -77,6 +77,12 @@
       "comment" : "Privacy - Health Share Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "تقرأ تله بيانات الكافيين في Apple Health لمساعدتك على فهم استهلاكك اليومي للكافيين إلى جانب عمليات التحضير المكتملة."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
