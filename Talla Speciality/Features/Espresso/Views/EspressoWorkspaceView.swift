@@ -519,6 +519,12 @@ struct EspressoWorkspaceView: View {
     }
     private func load() {
         let defaults = UserDefaults.standard
+        // Decode the cached settings once. This view is created during app
+        // startup, so repeated cache reads here directly add to launch work.
+        let cachedEspressoSettings: ContentView.AppSettings.Espresso? = {
+            guard let data = TallaRemoteSettingsCache.loadAppSettings() else { return nil }
+            return (try? JSONDecoder().decode(ContentView.AppSettings.self, from: data))?.espresso
+        }()
         if let data = defaults.data(forKey: storageKey), let saved = try? JSONDecoder().decode([EspressoShot].self, from: data) {
             shots = saved
             if let last = saved.last {
@@ -528,24 +534,18 @@ struct EspressoWorkspaceView: View {
                 draft.basket = last.basket
                 draft.portafilter = last.portafilter
             }
-        } else if let data = TallaRemoteSettingsCache.loadAppSettings(),
-                  let settings = try? JSONDecoder().decode(ContentView.AppSettings.self, from: data),
-                  let espresso = settings.espresso {
+        } else if let espresso = cachedEspressoSettings {
             draft.dose = espresso.defaultDoseGrams
             draft.yield = espresso.defaultYieldGrams
             draft.temperature = Double(espresso.defaultTemperatureC)
             draft.firstDripSeconds = espresso.targetFirstDripSeconds
         }
         if defaults.object(forKey: "talla.espresso.waterHardnessPPM") == nil,
-           let data = TallaRemoteSettingsCache.loadAppSettings(),
-           let settings = try? JSONDecoder().decode(ContentView.AppSettings.self, from: data),
-           let espresso = settings.espresso {
+           let espresso = cachedEspressoSettings {
             waterHardnessPPM = espresso.waterHardnessPPM
         }
         if defaults.object(forKey: "talla.espresso.burrRevision") == nil,
-           let data = TallaRemoteSettingsCache.loadAppSettings(),
-           let settings = try? JSONDecoder().decode(ContentView.AppSettings.self, from: data),
-           let espresso = settings.espresso {
+           let espresso = cachedEspressoSettings {
             burrRevision = espresso.burrRevision
         }
     }

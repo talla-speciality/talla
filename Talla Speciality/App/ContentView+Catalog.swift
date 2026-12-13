@@ -531,14 +531,15 @@ extension ContentView {
     }
 
     var filteredProducts: [Product] {
+        let earlyAccessEnabled = remoteAppSettings?.loyalty?.earlyAccessEnabled != false
+        let minimumTier = remoteAppSettings?.loyalty?.earlyAccessMinimumTier ?? "Gold"
+        let tier = loyaltyAccount?.tier ?? "Bronze"
+        let tierRank = ["Bronze": 0, "Silver": 1, "Gold": 2, "Reserve": 3]
         let eligibleProducts = products.filter { product in
             guard product.isPurchasable else { return false }
-            guard remoteAppSettings?.loyalty?.earlyAccessEnabled != false,
+            guard earlyAccessEnabled,
                   product.tags.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "LIMITED" }) else { return true }
-            let minimumTier = remoteAppSettings?.loyalty?.earlyAccessMinimumTier ?? "Gold"
-            let tier = loyaltyAccount?.tier ?? "Bronze"
-            let rank = ["Bronze": 0, "Silver": 1, "Gold": 2, "Reserve": 3]
-            return (rank[tier] ?? 0) >= (rank[minimumTier] ?? 2)
+            return (tierRank[tier] ?? 0) >= (tierRank[minimumTier] ?? 2)
         }
         let categoryFilteredProducts: [Product]
         if !requestedSubscriptionPlanType.isEmpty {
@@ -556,38 +557,34 @@ extension ContentView {
             }
         }
         let normalizedQuery = shopSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let isAvailabilityQuery = ["available", "in stock", "ready"].contains(normalizedQuery)
+        let isDecafQuery = ["decaf", "low caffeine", "caffeine free"].contains(normalizedQuery)
+        let isBundleQuery = ["bundle", "bundle eligible", "bean bundle"].contains(normalizedQuery)
+        let isBudgetQuery = normalizedQuery == "under 5" || normalizedQuery == "budget"
 
         let searchedProducts: [Product]
         if normalizedQuery.isEmpty {
             searchedProducts = categoryFilteredProducts
         } else {
             searchedProducts = categoryFilteredProducts.filter { product in
-            let variantText = product.variants
-                .map { "\($0.title) \($0.price)" }
-                .joined(separator: " ")
-            let searchableText = [
-                product.name,
-                product.categoryLabel,
-                product.categoryKey,
-                product.desc,
-                product.tag ?? "",
-                variantText
-            ]
-            .joined(separator: " ")
-            .lowercased()
-
-            if ["available", "in stock", "ready"].contains(normalizedQuery) {
+            if isAvailabilityQuery {
                 return product.isAvailableForSale
             }
-            if ["decaf", "low caffeine", "caffeine free"].contains(normalizedQuery) {
+            if isDecafQuery {
+                let variantText = product.variants.map { "\($0.title) \($0.price)" }.joined(separator: " ")
+                let searchableText = [product.catalogClassificationText, product.tag ?? "", variantText]
+                    .joined(separator: " ").lowercased()
                 return searchableText.contains("decaf") || searchableText.contains("caffeine free")
             }
-            if ["bundle", "bundle eligible", "bean bundle"].contains(normalizedQuery) {
+            if isBundleQuery {
                 return isBeanBundleEligible(product)
             }
-            if normalizedQuery == "under 5" || normalizedQuery == "budget" {
+            if isBudgetQuery {
                 return priceValue(from: product.price) <= 5
             }
+            let variantText = product.variants.map { "\($0.title) \($0.price)" }.joined(separator: " ")
+            let searchableText = [product.catalogClassificationText, product.categoryKey, product.tag ?? "", variantText]
+                .joined(separator: " ").lowercased()
             return searchableText.contains(normalizedQuery)
             }
         }
@@ -596,16 +593,18 @@ extension ContentView {
         case .featured:
             return searchedProducts
         case .priceLow:
+            let prices = Dictionary(uniqueKeysWithValues: searchedProducts.map { ($0.id, priceValue(from: $0.price)) })
             return searchedProducts.sorted {
-                priceValue(from: $0.price) == priceValue(from: $1.price)
+                prices[$0.id] == prices[$1.id]
                     ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-                    : priceValue(from: $0.price) < priceValue(from: $1.price)
+                    : prices[$0.id, default: 0] < prices[$1.id, default: 0]
             }
         case .priceHigh:
+            let prices = Dictionary(uniqueKeysWithValues: searchedProducts.map { ($0.id, priceValue(from: $0.price)) })
             return searchedProducts.sorted {
-                priceValue(from: $0.price) == priceValue(from: $1.price)
+                prices[$0.id] == prices[$1.id]
                     ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-                    : priceValue(from: $0.price) > priceValue(from: $1.price)
+                    : prices[$0.id, default: 0] > prices[$1.id, default: 0]
             }
         case .newest:
             return searchedProducts

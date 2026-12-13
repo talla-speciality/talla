@@ -435,9 +435,11 @@ final class AdminSession: ObservableObject {
         guard isAuthenticated, orderStreamTask == nil else { return }
         orderStreamTask = Task { [weak self] in
             guard let self else { return }
+            var reconnectDelay: UInt64 = 5_000_000_000
             while !Task.isCancelled && self.isAuthenticated {
                 do {
                     let bytes = try await self.api.orderEventStream()
+                    reconnectDelay = 5_000_000_000
                     await MainActor.run { self.liveOrderUpdatesEnabled = true }
                     var pendingData = ""
                     for try await line in bytes.lines {
@@ -457,7 +459,10 @@ final class AdminSession: ObservableObject {
                         if case AdminAPIError.unauthorized = error { self.handle(error) }
                     }
                 }
-                if !Task.isCancelled { try? await Task.sleep(nanoseconds: 5_000_000_000) }
+                if !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: reconnectDelay)
+                    reconnectDelay = min(reconnectDelay * 2, 60_000_000_000)
+                }
             }
             await MainActor.run { self.liveOrderUpdatesEnabled = false }
         }
