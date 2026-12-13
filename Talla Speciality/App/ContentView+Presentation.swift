@@ -622,16 +622,13 @@ extension ContentView {
 
     @ViewBuilder
     var appTabView: some View {
-        if #available(iOS 26.0, *) {
-            baseTabView
-                .tabViewStyle(.sidebarAdaptable)
-                .modifier(DuoToolbarBehavior())
-        } else if #available(iOS 18.0, *) {
-            baseTabView
-                .tabViewStyle(.sidebarAdaptable)
-        } else {
-            baseTabView
-        }
+        // Keep the phone navigation on the classic TabView path. The iOS 26
+        // sidebarAdaptable style combined with SwiftUI.Tab can trigger a
+        // Swift runtime metadata crash while ContentView is being built on
+        // physical iPhones. The classic implementation is stable and still
+        // includes the full Home, Shop, Bakery, Brew, Discover, and Account
+        // navigation.
+        legacyTabView
     }
 
     @ViewBuilder
