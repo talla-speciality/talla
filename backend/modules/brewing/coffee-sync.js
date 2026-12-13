@@ -1,3 +1,5 @@
+const { isDeepStrictEqual } = require("node:util");
+
 const allowedEntityTypes = new Set([
     "coffeeLot", "purchasedCoffee", "equipment", "calibration", "recipe",
     "recipeVersion", "brewSession", "sample", "tasteFeedback", "maintenance",
@@ -52,6 +54,7 @@ function createCoffeeSyncService(database) {
         const conflictRecords = new Map();
         try {
             await client.query("BEGIN");
+            await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [email]);
             for (const change of changes) {
                 const currentResult = await client.query(
                     `SELECT entity_type, record_id, payload, revision, updated_at, deleted_at
@@ -61,9 +64,22 @@ function createCoffeeSyncService(database) {
                 const current = currentResult.rows[0] || null;
                 if (hasRevisionConflict(current ? current.revision : null, change.baseRevision)) {
                     const key = `${change.entityType}:${change.id}`;
-                    conflicts.push({ entityType: change.entityType, id: change.id, serverRevision: Number(current.revision) });
-                    conflictRecords.set(key, publicCoffeeRecord(current));
-                    continue;
+                    const sameContent = isDeepStrictEqual(current.payload, change.payload)
+                        && Boolean(current.deleted_at) === Boolean(change.deletedAt);
+                    const incomingCartDate = Date.parse(change.payload.updatedAt || "");
+                    const currentCartDate = Date.parse(current.payload?.updatedAt || "");
+                    const newerCart = change.entityType === "activeCart" && !current.deleted_at
+                        && Number.isFinite(incomingCartDate)
+                        && (!Number.isFinite(currentCartDate) || incomingCartDate > currentCartDate);
+                    // A deletion beats a stale edit. Repeated delivery is an acknowledgement,
+                    // and the shopping bag uses its latest intentional edit without a dialog.
+                    if ((!change.deletedAt && !newerCart) || sameContent) {
+                        if (!sameContent && !current.deleted_at && change.entityType !== "activeCart") {
+                            conflicts.push({ entityType: change.entityType, id: change.id, serverRevision: Number(current.revision) });
+                        }
+                        conflictRecords.set(key, publicCoffeeRecord(current));
+                        continue;
+                    }
                 }
                 await client.query(
                     `INSERT INTO coffee_records
@@ -75,6 +91,9 @@ function createCoffeeSyncService(database) {
                         sync_cursor=nextval('coffee_sync_cursor_seq')`,
                     [email, change.entityType, change.id, JSON.stringify(change.payload), change.deletedAt, deviceID]
                 );
+                if (change.entityType === "brewSession" && change.deletedAt) {
+                    await client.query("DELETE FROM brew_journal_entries WHERE email=$1 AND LOWER(id)=$2", [email, change.id]);
+                }
             }
             const delta = await client.query(
                 `SELECT entity_type, record_id, payload, revision, updated_at, deleted_at, sync_cursor

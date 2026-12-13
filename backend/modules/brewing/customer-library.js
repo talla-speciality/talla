@@ -69,7 +69,31 @@ function mergeCustomerLibraryRecords(current, input) {
     return { favorites, recentlyViewed, brewJournal };
 }
 
+async function saveDatabaseJournalEntry(database, email, entry) {
+    await database.query(
+        `INSERT INTO brew_journal_entries
+         (email, id, title, method, coffee_grams, ratio, water_grams, brew_time_seconds, rating, notes, created_at, recipe, updated_at)
+         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, NOW()
+         WHERE NOT EXISTS (SELECT 1 FROM coffee_records WHERE email=$1 AND entity_type='brewSession' AND record_id::text=LOWER($2) AND deleted_at IS NOT NULL)
+         ON CONFLICT (email, id)
+         DO UPDATE SET title = EXCLUDED.title,
+                       method = EXCLUDED.method,
+                       coffee_grams = EXCLUDED.coffee_grams,
+                       ratio = EXCLUDED.ratio,
+                       water_grams = EXCLUDED.water_grams,
+                       brew_time_seconds = EXCLUDED.brew_time_seconds,
+                       rating = EXCLUDED.rating,
+                       notes = EXCLUDED.notes,
+                       recipe = COALESCE(EXCLUDED.recipe, brew_journal_entries.recipe),
+                       updated_at = NOW()`,
+        [email, entry.id, entry.title, entry.method, entry.coffeeGrams, entry.ratio, entry.waterGrams,
+            entry.brewTimeSeconds === null ? null : Math.round(entry.brewTimeSeconds), entry.rating, entry.notes, entry.createdAt,
+            entry.recipe ? JSON.stringify(entry.recipe) : null]
+    );
+}
+
 module.exports = {
+    saveDatabaseJournalEntry,
     emptyCustomerLibrary,
     mergeCustomerLibraryRecords,
     normalizeBrewJournalEntry,

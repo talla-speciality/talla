@@ -21,6 +21,7 @@ const { rewardDetailsFor, tierMeetsMinimum } = require("./modules/loyalty/reward
 const { createAdminPromoCodeService, createPromoCodeListService } = require("./modules/loyalty/promo-codes");
 const {
     emptyCustomerLibrary,
+    saveDatabaseJournalEntry,
     mergeCustomerLibraryRecords,
     normalizeBrewJournalEntry,
     normalizeCustomerProductIDs
@@ -4403,6 +4404,7 @@ async function customerLibraryPayload(email) {
                 `SELECT id, title, method, coffee_grams, ratio, water_grams, brew_time_seconds, rating, notes, created_at, recipe
                  FROM brew_journal_entries
                  WHERE email = $1
+                   AND NOT EXISTS (SELECT 1 FROM coffee_records c WHERE c.email=$1 AND c.entity_type='brewSession' AND c.record_id::text=LOWER(brew_journal_entries.id) AND c.deleted_at IS NOT NULL)
                  ORDER BY created_at DESC
                  LIMIT 20`,
                 [normalizedEmail]
@@ -4432,25 +4434,7 @@ async function customerLibraryPayload(email) {
 }
 
 async function saveDatabaseBrewJournalEntry(email, entry) {
-    await database.query(
-        `INSERT INTO brew_journal_entries
-         (email, id, title, method, coffee_grams, ratio, water_grams, brew_time_seconds, rating, notes, created_at, recipe, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, NOW())
-         ON CONFLICT (email, id)
-         DO UPDATE SET title = EXCLUDED.title,
-                       method = EXCLUDED.method,
-                       coffee_grams = EXCLUDED.coffee_grams,
-                       ratio = EXCLUDED.ratio,
-                       water_grams = EXCLUDED.water_grams,
-                       brew_time_seconds = EXCLUDED.brew_time_seconds,
-                       rating = EXCLUDED.rating,
-                       notes = EXCLUDED.notes,
-                       recipe = COALESCE(EXCLUDED.recipe, brew_journal_entries.recipe),
-                       updated_at = NOW()`,
-        [email, entry.id, entry.title, entry.method, entry.coffeeGrams, entry.ratio, entry.waterGrams,
-            entry.brewTimeSeconds === null ? null : Math.round(entry.brewTimeSeconds), entry.rating, entry.notes, entry.createdAt,
-            entry.recipe ? JSON.stringify(entry.recipe) : null]
-    );
+    await saveDatabaseJournalEntry(database, email, entry);
 }
 
 async function mutateCustomerLibrary(email, body) {
@@ -4560,7 +4544,11 @@ async function mutateCustomerLibrary(email, body) {
     } else {
         const journalID = String(body.journalID || "").trim();
         if (!journalID) return null;
-        await database.query(`DELETE FROM brew_journal_entries WHERE email = $1 AND id = $2`, [normalizedEmail, journalID]);
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(journalID)) {
+            await synchronizeCoffeeRecords(normalizedEmail, "customer-library", "0", [{ entityType: "brewSession", id: journalID, payload: {}, baseRevision: 0, deletedAt: new Date().toISOString() }]);
+        } else {
+            await database.query(`DELETE FROM brew_journal_entries WHERE email = $1 AND id = $2`, [normalizedEmail, journalID]);
+        }
     }
 
     const payload = await customerLibraryPayload(normalizedEmail);
