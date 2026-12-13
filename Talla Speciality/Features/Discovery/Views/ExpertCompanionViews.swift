@@ -57,7 +57,7 @@ struct CuppingWorkspaceView: View {
                     Label(AppLocalization.text("cupping_mode", fallback: "CUPPING MODE"), systemImage: "wineglass")
                         .font(.caption.weight(.bold)).tracking(1.6).foregroundStyle(accent)
                     Text(AppLocalization.text("cupping_title", fallback: "Calibrate your palate")).font(.system(size: 27, weight: .semibold, design: .serif)).foregroundStyle(primary)
-                    Text(AppLocalization.text("cupping_detail", fallback: "Taste coffees side by side, score the same dimensions, and keep the language consistent.")).font(.subheadline).foregroundStyle(secondary)
+                    Text(AppLocalization.text("cupping_short_detail", fallback: "Score samples side by side.")).font(.subheadline).foregroundStyle(secondary)
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -109,7 +109,7 @@ struct CuppingWorkspaceView: View {
     @State private var draftClarity = 3
 
     private func cuppingSlider(_ title: String, value: Binding<Int>) -> some View { HStack { Text(title).frame(width: 78, alignment: .leading).foregroundStyle(primary); Slider(value: Binding(get: { Double(value.wrappedValue) }, set: { value.wrappedValue = Int($0.rounded()) }), in: 1...5, step: 1).tint(accent); Text("\(value.wrappedValue)").monospacedDigit().foregroundStyle(secondary) } }
-    private var comparisonCard: some View { VStack(alignment: .leading, spacing: 10) { Text(AppLocalization.text("cupping_comparison", fallback: "Side-by-side comparison")).font(.headline).foregroundStyle(primary); ForEach(entries.prefix(2)) { entry in Text("\(entry.name): \(average(entry))/5 · A\(entry.aroma) · Ac\(entry.acidity) · S\(entry.sweetness) · B\(entry.body) · C\(entry.clarity)").font(.caption).foregroundStyle(secondary) } }.padding(16).background(accent.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)) }
+    private var comparisonCard: some View { VStack(alignment: .leading, spacing: 10) { Text(AppLocalization.text("cupping_comparison", fallback: "Comparison")).font(.headline).foregroundStyle(primary); ForEach(entries.prefix(2)) { entry in Text("\(entry.name) · \(average(entry))/5").font(.caption).foregroundStyle(secondary) } }.padding(16).background(accent.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)) }
     private func average(_ entry: CuppingEntry) -> String { String(format: "%.1f", Double(entry.aroma + entry.acidity + entry.sweetness + entry.body + entry.clarity) / 5) }
     private func load() {
         if let data = UserDefaults.standard.data(forKey: key), let decoded = try? JSONDecoder().decode([CuppingEntry].self, from: data) { entries = decoded }
@@ -149,6 +149,7 @@ struct CommunityRecipesView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var editingRecipe: CommunityRecipeEntry?
+    @State private var isShareFormExpanded = false
     @State private var coffeeFilter = ""
     @State private var brewerFilter = "All"
     @State private var grinderFilter = "All"
@@ -161,30 +162,47 @@ struct CommunityRecipesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Community recipes are ranked by repeatable results. Find a recipe for your coffee and setup, then start brewing in one tap.")
+                Text("Find reliable recipes for your coffee and setup.")
                     .font(.subheadline).foregroundStyle(secondary)
 
                 discoveryControls
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Share a proven recipe").font(.headline).foregroundStyle(primary)
-                    TextField("Title", text: $title)
-                    TextField("Method", text: $method)
-                    TextField("Coffee / bean", text: $coffee)
-                    TextField("Brewer (V60, AeroPress…)", text: $brewer)
-                    TextField("Grinder", text: $grinder)
-                    TextField("Roaster (optional)", text: $roaster)
-                    TextField("Barista / author profile (optional)", text: $barista)
-                    HStack { TextField("Dose g", text: $coffeeGrams).keyboardType(.decimalPad); TextField("Ratio", text: $ratio).keyboardType(.decimalPad) }
-                    TextField("Successful brews", text: $successfulBrews).keyboardType(.numberPad)
-                    TextField("Total brews", text: $totalBrews).keyboardType(.numberPad)
-                    Toggle("Best for beginners", isOn: $beginnerFriendly).tint(accent)
-                    TextField("Recipe and notes", text: $detail, axis: .vertical).lineLimit(3...7)
-                    Button(communitySharingOptOut ? "Community sharing is off" : "Submit for review") { submit() }
-                        .buttonStyle(.tallaPrimary).tint(accent)
-                        .disabled(communitySharingOptOut || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    if let errorMessage { Text(errorMessage).font(.footnote).foregroundStyle(TallaTheme.Colors.destructive) }
-                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(surface).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                if isShareFormExpanded {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("Share a recipe").font(.headline).foregroundStyle(primary)
+                            Spacer()
+                            Button("Close") { isShareFormExpanded = false }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(accent)
+                        }
+                        TextField("Title", text: $title)
+                        TextField("Method", text: $method)
+                        TextField("Coffee / bean", text: $coffee)
+                        TextField("Brewer (V60, AeroPress…)", text: $brewer)
+                        TextField("Grinder", text: $grinder)
+                        TextField("Roaster (optional)", text: $roaster)
+                        TextField("Barista / author profile (optional)", text: $barista)
+                        HStack { TextField("Dose g", text: $coffeeGrams).keyboardType(.decimalPad); TextField("Ratio", text: $ratio).keyboardType(.decimalPad) }
+                        TextField("Successful brews", text: $successfulBrews).keyboardType(.numberPad)
+                        TextField("Total brews", text: $totalBrews).keyboardType(.numberPad)
+                        Toggle("Best for beginners", isOn: $beginnerFriendly).tint(accent)
+                        TextField("Recipe and notes", text: $detail, axis: .vertical).lineLimit(3...7)
+                        Button(communitySharingOptOut ? "Community sharing is off" : "Submit for review") {
+                            submit()
+                            isShareFormExpanded = false
+                        }
+                            .buttonStyle(.tallaPrimary).tint(accent)
+                            .disabled(communitySharingOptOut || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        if let errorMessage { Text(errorMessage).font(.footnote).foregroundStyle(TallaTheme.Colors.destructive) }
+                    }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(surface).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                } else {
+                    Button { isShareFormExpanded = true } label: {
+                        Label("Share a recipe", systemImage: "square.and.pencil")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.tallaSecondary).tint(accent)
+                }
 
                 recipeSection("Recipes that work", filteredRecipes.filter { $0.status == .approved }, showStatus: false)
                 recipeSection("Your submissions", recipes.filter { $0.status != .approved }, showStatus: true)

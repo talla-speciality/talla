@@ -47,15 +47,15 @@ enum TallaTheme {
         // restrained: warm neutrals carry the coffee identity while ink remains
         // the single action color.
         static let accent = Color(hex: 0x151515)
-        // Monochrome foundation with a single vivid amber accent.
-        // Deeper gold for light-mode readability; brighter yellow for dark mode.
-        static let brand = Color(hex: 0xC58A00)
-        static let brandSoft = Color(hex: 0xFFD34E)
+        // Monochrome foundation with a restrained coffee-caramel accent.
+        // Keep warmth in the palette without letting yellow dominate the UI.
+        static let brand = Color(hex: 0x9A6A3A)
+        static let brandSoft = Color(hex: 0xB99A78)
         static let success = Color(hex: 0x1479FF)
-        static let warning = Color(hex: 0xC58A00)
+        static let warning = Color(hex: 0xB16C2D)
         static let destructive = Color(hex: 0xFF3B30)
         static let vibrantRed = Color(hex: 0xFF3B30)
-        static let vibrantYellow = Color(hex: 0xFFD34E)
+        static let vibrantYellow = Color(hex: 0xB8874F)
         static let vibrantBlue = Color(hex: 0x1479FF)
         static let divider = Color.black.opacity(0.12)
         // Foregrounds and outlines adapt independently of black action fills.

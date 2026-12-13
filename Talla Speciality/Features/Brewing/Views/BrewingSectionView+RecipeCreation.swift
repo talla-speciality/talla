@@ -1016,7 +1016,6 @@ extension BrewingSectionView {
         withAnimation(.easeInOut(duration: 0.38)) {
             createRecipeStep = .recipeDetail
         }
-        saveCurrentRecipe()
     }
 
     func recipeStageHaptic(isFinal: Bool) {

@@ -1028,11 +1028,21 @@ struct CoffeeLibraryView: View {
             Label(AppLocalization.text("coffee_sync_recovered", fallback: "Back online. Your saved coffee data is synced."), systemImage: "checkmark.icloud.fill")
                 .foregroundStyle(TallaTheme.Colors.success)
                 .accessibilityIdentifier("offline.status")
-        case .offline, .failed(_):
+        case .offline:
             VStack(alignment: .leading, spacing: 10) {
                 Label(AppLocalization.text("coffee_offline_cache", fallback: "Offline. Showing saved coffee data."), systemImage: "icloud.slash")
                     .accessibilityIdentifier("offline.status")
                 Button(AppLocalization.text("retry", fallback: "Retry connection")) {
+                    Task { await coffeeData.retryCurrentAccountSynchronization() }
+                }
+                .buttonStyle(.tallaSecondary)
+                .accessibilityIdentifier("offline.retry")
+            }
+        case .failed:
+            VStack(alignment: .leading, spacing: 10) {
+                Label(AppLocalization.text("coffee_sync_failed_saved", fallback: "Couldn’t sync. Your changes are saved on this device."), systemImage: "icloud.badge.exclamationmark")
+                    .accessibilityIdentifier("offline.status")
+                Button(AppLocalization.text("retry_sync", fallback: "Retry sync")) {
                     Task { await coffeeData.retryCurrentAccountSynchronization() }
                 }
                 .buttonStyle(.tallaSecondary)
@@ -1198,7 +1208,10 @@ struct CoffeeLibraryView: View {
                     TextField(AppLocalization.text("library_unit", fallback: "Unit"), text: $calibrationUnit)
                 }
                 TextField(AppLocalization.text("library_notes", fallback: "Notes"), text: $calibrationNotes)
-                Button(AppLocalization.text("library_save_calibration", fallback: "Save calibration"), action: saveCalibration).buttonStyle(.tallaPrimary).accessibilityIdentifier("coffee.calibration.save")
+                Button(AppLocalization.text("library_save_calibration", fallback: "Save calibration"), action: saveCalibration)
+                    .buttonStyle(.tallaPrimary)
+                    .disabled(equipmentID == nil || calibrationSetting.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("coffee.calibration.save")
                 ForEach(coffeeData.calibrationRecords()) { calibration in
                     HStack {
                         Text(calibrationDescription(calibration))
@@ -1217,7 +1230,10 @@ struct CoffeeLibraryView: View {
                 equipmentPicker
                 TextField(AppLocalization.text("library_maintenance_type", fallback: "Maintenance type"), text: $maintenanceKind).accessibilityIdentifier("coffee.maintenance.kind")
                 TextField(AppLocalization.text("library_notes", fallback: "Notes"), text: $maintenanceNotes)
-                Button(AppLocalization.text("library_record_maintenance", fallback: "Record maintenance"), action: saveMaintenance).buttonStyle(.tallaPrimary).accessibilityIdentifier("coffee.maintenance.save")
+                Button(AppLocalization.text("library_record_maintenance", fallback: "Record maintenance"), action: saveMaintenance)
+                    .buttonStyle(.tallaPrimary)
+                    .disabled(equipmentID == nil || maintenanceKind.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("coffee.maintenance.save")
                 ForEach(coffeeData.maintenanceRecords()) { event in
                     HStack {
                         VStack(alignment: .leading) { Text(event.kind); if !event.notes.isEmpty { Text(event.notes).font(.caption) } }

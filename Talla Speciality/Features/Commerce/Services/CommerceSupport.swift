@@ -53,7 +53,7 @@ struct ProductThumbnail: View {
                 .fill(
                     LinearGradient(
                         colors: isLightAppearance
-                            ? [Color(hex: 0xFFF9F2), Color(hex: 0xF2E2CD)]
+                            ? [TallaTheme.Colors.lightSurface, TallaTheme.Colors.lightElevatedSurface]
                             : (isOLEDAppearance
                                 ? [.black, .black]
                                 : [Color(hex: 0x1A1612), Color(hex: 0x100D08)]),

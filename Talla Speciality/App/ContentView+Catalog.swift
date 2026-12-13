@@ -75,7 +75,7 @@ extension ContentView {
     var cartDiscount: Double {
         if isCafePassActive { return 0 }
         if isCoffeeClubActive { return coffeeClubDiscount }
-        guard let appliedVoucher else { return 0 }
+        guard let appliedVoucher else { return beanBundleDiscount }
 
         if appliedVoucher.discountType == "percentage", let value = appliedVoucher.discountValue {
             let subtotal = voucherEligibleSubtotal(appliedVoucher)
@@ -98,6 +98,53 @@ extension ContentView {
             )
         default:
             return 0
+        }
+    }
+
+    var beanBundleDiscount: Double {
+        guard remoteAppSettings?.beanBundle?.enabled ?? true else { return 0 }
+        let eligibleItems = cartItems.filter { isBeanBundleEligible($0.product) }
+        let bagCount = eligibleItems.reduce(0) { $0 + $1.quantity }
+        let percent = Double(beanBundleDiscountPercent(for: bagCount))
+        guard percent > 0 else { return 0 }
+        guard let cheapest = eligibleItems.map({ customerPriceValue(from: $0.variant.price) }).min() else { return 0 }
+        return cheapest * percent / 100
+    }
+
+    var beanBundleDiscounts: [Int] {
+        guard let bundle = remoteAppSettings?.beanBundle else { return [10, 15, 20, 25] }
+        return [bundle.discount2Plus1, bundle.discount3Plus1, bundle.discount4Plus1, bundle.discount5Plus1]
+    }
+
+    func beanBundleDiscountPercent(for bagCount: Int) -> Int {
+        switch bagCount {
+        case 6...: return beanBundleDiscounts[3]
+        case 5: return beanBundleDiscounts[2]
+        case 4: return beanBundleDiscounts[1]
+        case 3: return beanBundleDiscounts[0]
+        default: return 0
+        }
+    }
+
+    var beanBundleBagCount: Int {
+        cartItems.filter { isBeanBundleEligible($0.product) }
+            .reduce(0) { $0 + $1.quantity }
+    }
+
+    func isBeanBundleEligible(_ product: Product) -> Bool {
+        ["coffee-beans", "arabic-coffee-beans"].contains(product.categoryKey)
+            && !product.catalogClassificationText.localizedCaseInsensitiveContains("drip")
+            && !product.catalogClassificationText.localizedCaseInsensitiveContains("capsule")
+    }
+
+    var beanBundleNextTierText: String? {
+        switch beanBundleBagCount {
+        case 0...1: return "Add \(3 - beanBundleBagCount) more bean bag\(3 - beanBundleBagCount == 1 ? "" : "s") to unlock \(beanBundleDiscounts[0])% off the added bag."
+        case 2: return "Add one more bean bag and save \(beanBundleDiscounts[0])% on the added bag."
+        case 3: return "Add one more bean bag and save \(beanBundleDiscounts[1])% on the added bag."
+        case 4: return "Add one more bean bag and save \(beanBundleDiscounts[2])% on the added bag."
+        case 5: return "Add one more bean bag and save \(beanBundleDiscounts[3])% on the added bag."
+        default: return "Your bean bundle is saving \(beanBundleDiscounts[3])% on the added bag."
         }
     }
 
@@ -535,6 +582,9 @@ extension ContentView {
             if ["decaf", "low caffeine", "caffeine free"].contains(normalizedQuery) {
                 return searchableText.contains("decaf") || searchableText.contains("caffeine free")
             }
+            if ["bundle", "bundle eligible", "bean bundle"].contains(normalizedQuery) {
+                return isBeanBundleEligible(product)
+            }
             if normalizedQuery == "under 5" || normalizedQuery == "budget" {
                 return priceValue(from: product.price) <= 5
             }
@@ -655,6 +705,7 @@ extension ContentView {
         var stamps = Set<String>()
 
         for order in orderHistory {
+            guard !["cancelled", "canceled", "refunded", "pending", "failed", "unpaid"].contains(order.status.lowercased()) else { continue }
             guard let items = order.items else { continue }
 
             for item in items {
@@ -679,7 +730,7 @@ extension ContentView {
     }
 
     var isCoffeePassportComplete: Bool {
-        stampedCoffeePassportOriginKeys.count == coffeePassportOrigins.count
+        !coffeePassportOrigins.isEmpty && Set(coffeePassportOrigins.map(\.id)).isSubset(of: stampedCoffeePassportOriginKeys)
     }
 
     var savedCarts: [SavedCart] {
@@ -1060,6 +1111,10 @@ extension ContentView {
 
     var brewAgainHistoryItems: [BrewRecipeRecord] {
         let journalItems = brewJournalEntries.compactMap { entry -> BrewRecipeRecord? in
+            if var recipe = entry.recipe {
+                recipe.id = entry.id
+                return recipe
+            }
             guard let coffeeGrams = entry.coffeeGrams,
                   let ratio = entry.ratio else {
                 return nil
@@ -1074,7 +1129,7 @@ extension ContentView {
                 totalWaterGrams: entry.waterGrams,
                 brewingWaterGrams: entry.waterGrams,
                 iceGrams: nil,
-                methodID: nil,
+                methodID: brewingMethods.first(where: { $0.name.localizedCaseInsensitiveCompare(entry.method) == .orderedSame })?.id,
                 brewerID: nil,
                 brewMode: nil,
                 bloomRatio: nil,
@@ -1085,38 +1140,7 @@ extension ContentView {
             )
         }
 
-        let recipeItems = brewRecipes.map { recipe in
-            BrewRecipeRecord(
-                id: recipe.id,
-                title: recipe.name,
-                detail: "\(recipe.category) - \(formattedRatioValue(recipe.coffeeGrams)) g - 1:\(formattedRatioValue(recipe.ratio))",
-                coffeeGrams: recipe.coffeeGrams,
-                ratio: recipe.ratio,
-                totalWaterGrams: recipe.waterGrams,
-                brewingWaterGrams: recipe.brewingWaterGrams,
-                iceGrams: recipe.iceGrams,
-                methodID: recipe.methodID,
-                brewerID: recipe.brewerID,
-                brewMode: recipe.brewMode,
-                bloomRatio: recipe.bloomRatio,
-                pourCount: recipe.pourCount,
-                grind: recipe.grind,
-                temperatureC: recipe.temperatureC,
-                controlMode: recipe.controlMode,
-                process: recipe.process,
-                roast: recipe.roast,
-                grinder: recipe.grinder,
-                filter: recipe.filter,
-                altitudeMeters: recipe.altitudeMeters,
-                tastingNotes: recipe.tastingNotes,
-                targetTimeRange: recipe.targetTimeRange,
-                temperatureReason: recipe.temperatureReason,
-                expectedCup: recipe.expectedCup,
-                approach: recipe.approach,
-                steps: recipe.steps,
-                coffeeID: recipe.coffeeID
-            )
-        }
+        let recipeItems = brewRecipes.map(\.brewRecord)
 
         return Array((recipeItems + journalItems).prefix(6))
     }

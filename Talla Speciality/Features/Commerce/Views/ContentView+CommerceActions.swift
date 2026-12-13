@@ -185,27 +185,6 @@ extension ContentView {
         showToast(message: String(format: AppLocalization.text("product_added_to_cart", fallback: "%@%@ added to bag"), product.name, variantSuffix))
     }
 
-    func addStarterSetupToCart(coffee: Product, setup: Product) {
-        guard selectedVariant(for: coffee)?.isAvailableForSale == true,
-              selectedVariant(for: setup)?.isAvailableForSale == true else {
-            showToast(message: "The coffee or starter setup is currently unavailable.")
-            return
-        }
-        let incompatibleBag = !cartItems.isEmpty && (isCoffeeClubPrepaid || isCafePassPrepaid
-            || isGiftOrder || !requestedSubscriptionPlanType.isEmpty
-            || cartItems.contains(where: { $0.product.isGiftCardProduct }))
-        if incompatibleBag {
-            offerToReplaceBag(for: "a coffee and starter setup order") {
-                addStarterSetupToCart(coffee: coffee, setup: setup)
-            }
-            return
-        }
-        requestedSubscriptionPlanType = ""
-        addToCart(product: coffee)
-        addToCart(product: setup)
-        showToast(message: AppLocalization.text("setup_added_to_bag", fallback: "Coffee and starter setup added to your bag."))
-    }
-
     func triggerCartCelebration() {
         cartCelebrationID += 1
         delightFeedbackTrigger += 1
@@ -319,10 +298,13 @@ extension ContentView {
 
     func persistActiveCartForSync() {
         let id = CoffeeDataStore.stableID("active-cart")
+        let items = cartItems.map { SyncedActiveCart.Item(productID: $0.product.id, variantID: $0.variant.id, quantity: $0.quantity) }
+        let current = coffeeData.records(SyncedActiveCart.self, entity: "activeCart").first
+        guard current?.items != items else { return }
         let record = SyncedActiveCart(
             id: id,
-            items: cartItems.map { .init(productID: $0.product.id, variantID: $0.variant.id, quantity: $0.quantity) },
-            updatedAt: ISO8601DateFormatter().string(from: .now)
+            items: items,
+            updatedAt: CoffeeDataStore.coffeeISO.string(from: .now)
         )
         try? coffeeData.saveRecord(record, id: id, entity: "activeCart")
     }
@@ -1012,6 +994,13 @@ extension ContentView {
 
         isCheckingOut = true
         checkoutError = nil
+        if beanBundleDiscount > 0 {
+            TallaTelemetry.shared.track("bean_bundle_checkout_started", properties: [
+                "bag_count": String(beanBundleBagCount),
+                "discount": String(format: "%.3f", beanBundleDiscount)
+            ])
+            UserDefaults.standard.set(true, forKey: "talla.metrics.beanBundleCheckoutStarted")
+        }
         preparePostPaymentContext(orderID: "", method: selectedPaymentMethod)
 
         do {

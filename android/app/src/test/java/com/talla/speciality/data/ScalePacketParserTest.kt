@@ -65,6 +65,18 @@ class ScalePacketParserTest {
         assertEquals(0, ScalePacketParser.hiroiaSetupCommands(byteArrayOf(0x01, 0, 0, 0, 0, 0, 0)).size)
     }
 
+    @Test
+    fun parsesPublicFelicitaDecentAndWeightScaleProtocols() {
+        val felicita = byteArrayOf(0, 0, 0, '0'.code.toByte(), '0'.code.toByte(), '1'.code.toByte(), '2'.code.toByte(), '3'.code.toByte(), '4'.code.toByte())
+        assertEquals(1.23, ScalePacketParser.parse(ScaleFamily.Felicita, felicita)!!.weightGrams, 0.001)
+
+        val decent = byteArrayOf(0x2C, 0x01, 0x00)
+        assertEquals(30.0, ScalePacketParser.parse(ScaleFamily.Decent, decent)!!.weightGrams, 0.001)
+
+        val standard = byteArrayOf(0x00, 0xB8.toByte(), 0xEB.toByte())
+        assertEquals(30.0, ScalePacketParser.parse(ScaleFamily.WeightScaleService, standard)!!.weightGrams, 0.001)
+    }
+
     private fun putUnsigned24(target: ByteArray, offset: Int, value: Int) {
         target[offset] = (value shr 16).toByte()
         target[offset + 1] = (value shr 8).toByte()

@@ -33,21 +33,21 @@ import UIKit
 extension ContentView {
     func productCard(product: Product, showDescription: Bool) -> some View {
         let tasteSummary = productTasteSummary(for: product)
-        let cardMinimumHeight: CGFloat = showDescription ? (isCompact ? 340 : 360) : (isCompact ? 396 : 416)
+        let cardMinimumHeight: CGFloat = showDescription ? (isCompact ? 264 : 286) : (isCompact ? 314 : 338)
         let shouldShowAlertButton = !product.isAvailableForSale || isAlertEnabled(product)
 
         return VStack(alignment: .leading, spacing: showDescription ? 8 : 10) {
             ZStack(alignment: .topTrailing) {
                 ProductThumbnail(imageURL: product.imageURL, size: nil, cornerRadius: 10)
-                    .frame(height: showDescription ? (isCompact ? 138 : 152) : (isCompact ? 176 : 184))
+                    .frame(height: showDescription ? (isCompact ? 124 : 138) : (isCompact ? 148 : 160))
 
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(productBadges(for: product), id: \.self) { badge in
+                HStack(spacing: 5) {
+                    ForEach(productBadges(for: product).prefix(1), id: \.self) { badge in
                         productBadge(badge)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(9)
 
                 VStack(alignment: .trailing, spacing: 8) {
                     Button {
@@ -57,11 +57,12 @@ extension ContentView {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundColor(isFavorite(product) ? TallaTheme.Colors.ink : primaryTextColor)
                             .symbolEffect(.bounce, value: isFavorite(product))
-                            .frame(width: 34, height: 34)
+                            .frame(width: 44, height: 44)
                             .background(cardFillColor.opacity(0.92))
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("product.favorite.\(product.id)")
                     .accessibilityLabel(isFavorite(product)
                         ? AppLocalization.text("remove_from_favorites", fallback: "Remove from favorites")
                         : AppLocalization.text("add_to_favorites", fallback: "Add to favorites"))
@@ -76,7 +77,7 @@ extension ContentView {
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundColor(isAlertEnabled(product) ? TallaTheme.Colors.ink : primaryTextColor)
                                 .symbolEffect(.bounce, value: isAlertEnabled(product))
-                                .frame(width: 34, height: 34)
+                                .frame(width: 44, height: 44)
                                 .background(cardFillColor.opacity(0.92))
                                 .clipShape(Circle())
                         }
@@ -86,45 +87,22 @@ extension ContentView {
                             : AppLocalization.text("notify_when_available", fallback: "Notify when available"))
                     }
 
-                    if let tag = product.tag {
-                        Text(tag)
-                            .font(.system(size: 8, weight: .semibold))
-                            .tracking(AppLocalization.letterSpacing(1.2))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .padding(.vertical, 4)
-                            .padding(.horizontal, 6)
-                            .background(TallaTheme.Colors.accent)
-                            .foregroundColor(.white)
-                            .cornerRadius(2)
-                            .frame(maxWidth: 86, alignment: .trailing)
-                    }
                 }
-                .padding(10)
+                .padding(9)
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(product.categoryLabel)
-                        .font(labelFont(size: 10, weight: .semibold))
-                        .tracking(AppLocalization.letterSpacing(1.4))
-                        .textCase(.uppercase)
-                        .foregroundColor(tertiaryTextColor)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.75)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if let countryOfOrigin = productCountryOfOrigin(for: product) {
-                        Label(countryOfOrigin, systemImage: "globe.europe.africa.fill")
-                            .font(labelFont(size: 9, weight: .semibold))
-                            .foregroundColor(readableBrandGoldColor)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.7)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityLabel("\(AppLocalization.text("country_of_origin", fallback: "Country of origin")): \(countryOfOrigin)")
-                    }
-                }
-                .frame(minHeight: 42, alignment: .topLeading)
+                Text(productCountryOfOrigin(for: product) ?? product.categoryLabel)
+                    .font(labelFont(size: 10, weight: .semibold))
+                    .tracking(AppLocalization.letterSpacing(1.1))
+                    .textCase(.uppercase)
+                    .foregroundColor(tertiaryTextColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(height: 16, alignment: .leading)
+                    .accessibilityLabel(productCountryOfOrigin(for: product).map {
+                        "\(AppLocalization.text("country_of_origin", fallback: "Country of origin")): \($0)"
+                    } ?? product.categoryLabel)
 
                 Text(product.name)
                     .font(titleFont(size: showDescription ? (isCompact ? 16 : 18) : (isCompact ? 18 : 20)))
@@ -132,7 +110,7 @@ extension ContentView {
                     .lineLimit(2)
                     .lineSpacing(1)
                     .minimumScaleFactor(0.78)
-                    .frame(minHeight: showDescription ? 40 : 48, alignment: .topLeading)
+                    .frame(minHeight: showDescription ? 34 : 42, alignment: .topLeading)
 
                 if showDescription {
                     Text(tasteSummary)
@@ -148,7 +126,7 @@ extension ContentView {
 
             if !showDescription {
                 if product.hasVariantChoices, let variant = selectedVariant(for: product) {
-                    Text("\(AppLocalization.text("selected_variant", fallback: "Variant:")) \(variant.title)")
+                        Text(variant.title)
                         .font(bodyFont(size: 12))
                         .foregroundColor(secondaryTextColor)
                         .lineLimit(1)
@@ -164,7 +142,7 @@ extension ContentView {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
                 Text(displayedProductPrice(selectedVariant(for: product)?.price ?? product.price))
                     .font(labelFont(size: isCompact ? 14 : 15, weight: .bold))
                     .foregroundColor(product.isAvailableForSale ? TallaTheme.Colors.ink : tertiaryTextColor)
@@ -180,40 +158,29 @@ extension ContentView {
                         addToCart(product: product)
                     }
                 } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: product.hasVariantChoices ? "slider.horizontal.3" : "plus")
-                            .font(.system(size: 11, weight: .bold))
-
-                        Text(product.isAvailableForSale ? (product.hasVariantChoices ? AppLocalization.text("options", fallback: "Options") : AppLocalization.text("add", fallback: "Add")) : AppLocalization.text("sold_out", fallback: "Sold Out"))
-                            .font(labelFont(size: isCompact ? 9 : 10, weight: .bold))
-                            .tracking(isCompact ? 0.4 : 0.8)
-                            .textCase(.uppercase)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 18)
-                    .foregroundStyle(product.isAvailableForSale ? Color.white : tertiaryTextColor)
-                    .padding(.horizontal, isCompact ? 10 : 12)
-                    .padding(.vertical, 10)
-                    .tallaGlassCapsule(tint: TallaTheme.Colors.accent, enabled: product.isAvailableForSale)
+                    Image(systemName: product.hasVariantChoices ? "slider.horizontal.3" : "plus")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(product.isAvailableForSale ? Color.white : tertiaryTextColor)
+                        .frame(width: 42, height: 36)
+                        .background(product.isAvailableForSale ? TallaTheme.Colors.accent : tertiaryTextColor.opacity(0.12), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(!product.isAvailableForSale || selectedVariant(for: product) == nil)
             }
-            .frame(maxWidth: .infinity, minHeight: showDescription ? 68 : 74, alignment: .bottom)
+            .frame(maxWidth: .infinity, minHeight: showDescription ? 44 : 50, alignment: .bottom)
         }
         .padding(showDescription ? 10 : 14)
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.card, style: .continuous)
                 .fill(cardFillColor)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.card, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.14 : 0.08), lineWidth: 1)
         )
         .frame(maxWidth: .infinity, minHeight: cardMinimumHeight, alignment: .topLeading)
         .hoverEffect(.lift)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.card, style: .continuous))
         .onTapGesture {
             recordRecentlyViewed(product)
             selectedProduct = product
@@ -514,17 +481,9 @@ extension ContentView {
             chips.append(("sparkles", process))
         }
 
-        if let origin = productCountryOfOrigin(for: product) {
-            chips.append(("globe.europe.africa.fill", origin))
-        }
-
         chips.append(("drop.fill", productBrewChipTitle(for: product)))
 
-        if chips.count < 4 {
-            chips.append(("tag.fill", product.categoryLabel))
-        }
-
-        return Array(chips.prefix(4))
+        return Array(chips.prefix(2))
     }
 
     func productMetadataChip(icon: String, title: String) -> some View {
@@ -612,6 +571,10 @@ extension ContentView {
             badges.append(AppLocalization.text("reward_eligible", fallback: "Reward eligible"))
         }
 
+        if isBeanBundleEligible(product) && product.isAvailableForSale {
+            badges.insert(AppLocalization.text("bean_bundle_eligible", fallback: "Bundle offer"), at: 0)
+        }
+
         if normalizedName.contains("cold") || normalizedName.contains("iced") {
             badges.append(AppLocalization.text("cold_pick", fallback: "Cold pick"))
         }
@@ -624,10 +587,10 @@ extension ContentView {
             .font(labelFont(size: 8, weight: .bold))
             .tracking(AppLocalization.letterSpacing(1.2))
             .textCase(.uppercase)
-            .foregroundStyle(.white)
+            .foregroundStyle(readableBrandGoldColor)
             .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(TallaTheme.Colors.accent)
+            .padding(.vertical, 4)
+            .background(TallaTheme.Colors.brandSoft.opacity(isLightAppearance ? 0.24 : 0.12))
             .clipShape(Capsule(style: .continuous))
     }
 
@@ -687,12 +650,27 @@ extension ContentView {
                     .font(displayFont(size: 24))
                     .foregroundColor((selectedVariant?.isAvailableForSale ?? product.isAvailableForSale) ? TallaTheme.Colors.ink : tertiaryTextColor)
 
+                if isBeanBundleEligible(product) && product.isAvailableForSale {
+                    Label(
+                        AppLocalization.text("bundle_savings_available", fallback: "Bundle savings available"),
+                        systemImage: "shippingbox.fill"
+                    )
+                        .font(labelFont(size: 11, weight: .semibold))
+                        .foregroundColor(readableBrandGoldColor)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .background(TallaTheme.Colors.brandSoft.opacity(isLightAppearance ? 0.24 : 0.12), in: Capsule())
+                        .accessibilityIdentifier("product.beanBundleOffer")
+                }
+
                 if !ProductCatalogRules.isWinterBox(title: product.catalogSourceText?.components(separatedBy: "\n").first ?? product.name) {
                     productFactsSection(product)
                 }
 
                 if let passport = coffeePassportPage(for: product) {
-                    coffeePassportSection(passport, coffeeName: customerFacingProductName(for: product))
+                    coffeePassportSection(passport)
+                } else if isTallaBrewPassportEquipment(product) {
+                    tallaProductPassportMethods(page: nil)
                 }
 
                 if isBrewableCoffee(product) && tasteProfileConfigured {
@@ -792,29 +770,6 @@ extension ContentView {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("product.recommended-recipe.primary")
-
-                        if let setupProduct = starterSetupProduct(for: product) {
-                            Button {
-                                addStarterSetupToCart(coffee: product, setup: setupProduct)
-                                selectedProduct = nil
-                            } label: {
-                                Label(
-                                    AppLocalization.text("buy_the_setup", fallback: "Buy the Setup"),
-                                    systemImage: "shippingbox.and.arrow.backward.fill"
-                                )
-                                .font(labelFont(size: 10, weight: .bold))
-                                .tracking(AppLocalization.letterSpacing(1.4))
-                                .textCase(.uppercase)
-                                .foregroundColor(primaryTextColor)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(TallaTheme.Colors.accent.opacity(0.14))
-                                .overlay(Capsule().stroke(TallaTheme.Colors.ink.opacity(0.32), lineWidth: 1))
-                                .clipShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("product.buy-setup")
-                        }
 
                     }
                     HStack(spacing: 12) {
@@ -950,11 +905,14 @@ extension ContentView {
         let summary = productTasteSummary(for: product)
         let facts: [(String, String)]
         if isCoffee {
-            facts = [
+            var coffeeFacts = [
                 (AppLocalization.text("origin", fallback: "Origin"), productCountryOfOrigin(for: product) ?? AppLocalization.text("origin_not_listed", fallback: "Not listed")),
-                (AppLocalization.text("tasting_notes", fallback: "Tasting notes"), summary),
-                (AppLocalization.text("processing", fallback: "Processing"), firstMatchedValue(in: normalizedSearchText(for: product), matches: [("anaerobic", "Anaerobic"), ("natural", "Natural"), ("washed", "Washed"), ("honey", "Honey")]) ?? AppLocalization.text("not_listed", fallback: "Not listed"))
+                (AppLocalization.text("tasting_notes", fallback: "Tasting notes"), summary)
             ]
+            if let processing = firstMatchedValue(in: normalizedSearchText(for: product), matches: [("anaerobic", "Anaerobic"), ("natural", "Natural"), ("washed", "Washed"), ("honey", "Honey")]) {
+                coffeeFacts.append((AppLocalization.text("processing", fallback: "Processing"), processing))
+            }
+            facts = coffeeFacts
         } else {
             facts = [(AppLocalization.text("product_details", fallback: "Product details"), product.desc.isEmpty ? summary : product.desc)]
         }
@@ -1110,7 +1068,7 @@ extension ContentView {
     }
 
     @ViewBuilder
-    func coffeePassportSection(_ page: CoffeePassportPage, coffeeName: String) -> some View {
+    func coffeePassportSection(_ page: CoffeePassportPage) -> some View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 8) {
                 passportFact(title: "Origin", value: page.origin)
@@ -1143,6 +1101,11 @@ extension ContentView {
                     .foregroundColor(primaryTextColor)
             }
             .padding(.top, 14)
+
+            // Keep the method passport and xBloom recipe inside the same product-card
+            // passport so the customer sees one unified Talla Passport section.
+            tallaProductPassportMethods(page: page)
+
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "point.3.connected.trianglepath.dotted")
@@ -1169,12 +1132,159 @@ extension ContentView {
         .background(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.08 : 0.11))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityIdentifier("product.coffee-passport")
+    }
 
-        XBloomPassportCard(coffeeName: coffeeName, method: page.method,
-                           dose: page.dose, water: page.water, temperature: page.temperature)
-            .padding(14)
-            .background(TallaTheme.Colors.accent.opacity(0.08))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+    func tallaProductPassportMethods(page: CoffeePassportPage?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .foregroundColor(readableBrandGoldColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("BREW PASSPORT")
+                        .font(labelFont(size: 10, weight: .bold))
+                        .tracking(AppLocalization.letterSpacing(1.6))
+                        .foregroundColor(readableBrandGoldColor)
+                    Text("Tap a method to reveal its recipe")
+                        .font(bodyFont(size: 11))
+                        .foregroundColor(primaryTextColor)
+                }
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: 8) {
+                productPassportMethodCard(
+                    title: "V60",
+                    detail: "Pour over",
+                    icon: "triangle",
+                    tint: Color(hex: 0x6F8B55),
+                    isExpanded: expandedProductPassportMethod == "v60"
+                ) { expandedProductPassportMethod = expandedProductPassportMethod == "v60" ? nil : "v60" }
+                productPassportMethodCard(
+                    title: "Espresso",
+                    detail: "Dial in",
+                    icon: "dial.medium",
+                    tint: Color(hex: 0xA86B45),
+                    isExpanded: expandedProductPassportMethod == "espresso"
+                ) { expandedProductPassportMethod = expandedProductPassportMethod == "espresso" ? nil : "espresso" }
+                productPassportMethodCard(
+                    title: "xBloom",
+                    detail: "Automated",
+                    icon: "wand.and.stars",
+                    tint: Color(hex: 0x6686A5),
+                    isExpanded: expandedProductPassportMethod == "xbloom"
+                ) { expandedProductPassportMethod = expandedProductPassportMethod == "xbloom" ? nil : "xbloom" }
+            }
+
+            if let expandedProductPassportMethod {
+                productPassportRecipePanel(method: expandedProductPassportMethod, page: page)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.34, dampingFraction: 0.82), value: expandedProductPassportMethod)
+        .padding(14)
+        .background(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.06 : 0.10))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityIdentifier("product.talla-brew-passport")
+    }
+
+    func isTallaBrewPassportEquipment(_ product: Product) -> Bool {
+        let text = product.catalogClassificationText.lowercased()
+        return text.contains("v60") || text.contains("espresso") || text.contains("xbloom") || text.contains("x-bloom")
+    }
+
+    func productPassportMethodCard(title: String, detail: String, icon: String, tint: Color, isExpanded: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(isExpanded ? .white : tint)
+                    .frame(width: 30, height: 30)
+                    .background(isExpanded ? tint : tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                Text(title)
+                    .font(bodyFont(size: 12).weight(.bold))
+                    .foregroundColor(primaryTextColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+
+                Text(detail)
+                    .font(labelFont(size: 9, weight: .semibold))
+                    .foregroundColor(isExpanded ? tint : secondaryTextColor)
+                    .lineLimit(1)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
+            .background(cardFillColor)
+            .overlay(
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .stroke(isExpanded ? tint.opacity(0.72) : tint.opacity(0.22), lineWidth: isExpanded ? 1.5 : 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Show \(title) recipe")
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+    }
+
+    func productPassportRecipePanel(method: String, page: CoffeePassportPage?) -> some View {
+        let rows: [(String, String)]
+        let title: String
+        let tint: Color
+
+        switch method {
+        case "v60":
+            title = "V60 starting recipe"
+            tint = Color(hex: 0x6F8B55)
+            rows = [
+                ("Dose", page?.dose ?? "15 g coffee"),
+                ("Water", page?.water ?? "250 g water"),
+                ("Temperature", page?.temperature ?? "93°C"),
+                ("Grind", page?.grind ?? "Medium-fine"),
+                ("Time", page?.brewTime ?? "2:45–3:15")
+            ]
+        case "espresso":
+            title = "Espresso starting recipe"
+            tint = Color(hex: 0xA86B45)
+            rows = [("Dose", "18 g"), ("Yield", "36 g"), ("Ratio", "1:2"), ("Time", "25–32 s")]
+        default:
+            title = "xBloom starting recipe"
+            tint = Color(hex: 0x6686A5)
+            rows = [("Dose", "15 g"), ("Water", "250 ml"), ("Grind", "62"), ("Pour", "Spiral · 3.0 ml/s"), ("Temp", "93°C")]
+        }
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(title)
+                    .font(bodyFont(size: 13).weight(.bold))
+                    .foregroundColor(primaryTextColor)
+                Spacer()
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundColor(tint)
+            }
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(row.0.uppercased())
+                            .font(labelFont(size: 8, weight: .bold))
+                            .tracking(0.8)
+                            .foregroundColor(tertiaryTextColor)
+                        Text(row.1)
+                            .font(bodyFont(size: 12).weight(.semibold))
+                            .foregroundColor(primaryTextColor)
+                            .lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(9)
+                    .background(tint.opacity(isLightAppearance ? 0.07 : 0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+            }
+        }
+        .padding(12)
+        .background(cardFillColor)
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(tint.opacity(0.22), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityIdentifier("product.talla-brew-passport.\(method).recipe")
     }
 
     @ViewBuilder
@@ -1187,17 +1297,6 @@ extension ContentView {
                 .font(bodyFont(size: 13))
                 .foregroundColor(primaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    func starterSetupProduct(for coffee: Product) -> Product? {
-        let coffeeText = coffee.catalogClassificationText.lowercased()
-        return products.first { product in
-            guard product.categoryKey == "coffee-equipment", product.isAvailableForSale else { return false }
-            let text = product.catalogClassificationText.lowercased()
-            if coffeeText.contains("espresso") { return text.contains("espresso") || text.contains("machine") }
-            if coffeeText.contains("aeropress") { return text.contains("aeropress") }
-            return text.contains("v60") || text.contains("pour") || text.contains("filter") || text.contains("brewer")
         }
     }
 
@@ -1305,7 +1404,7 @@ extension ContentView {
 
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color(hex: 0xF4E6D2).opacity(isLightAppearance ? 0.95 : 0.12))
+                        .fill(TallaTheme.Colors.brandSoft.opacity(isLightAppearance ? 0.18 : 0.12))
                     Image(systemName: symbol)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(Color(hex: 0xA46A31))
@@ -1328,8 +1427,8 @@ extension ContentView {
                     LinearGradient(
                         colors: isLightAppearance
                             ? [
-                                Color(hex: 0xFFF9F1),
-                                Color(hex: 0xF2E0C7)
+                                TallaTheme.Colors.lightSurface,
+                                TallaTheme.Colors.lightElevatedSurface
                             ]
                             : (isOLEDAppearance
                                 ? [.black, .black]
@@ -1348,7 +1447,7 @@ extension ContentView {
         )
         .overlay(alignment: .topTrailing) {
             Circle()
-                .fill(Color(hex: 0xD8AE72).opacity(isLightAppearance ? 0.16 : 0.08))
+                .fill(TallaTheme.Colors.brandSoft.opacity(isLightAppearance ? 0.14 : 0.08))
                 .frame(width: 68, height: 68)
                 .blur(radius: 10)
                 .offset(x: 14, y: -10)
@@ -1389,6 +1488,7 @@ extension ContentView {
             accentColor: TallaTheme.Colors.accent,
             isLightAppearance: isLightAppearance,
             isRedeemingReward: isRedeemingReward,
+            celebrationTrigger: rewardCelebrationTrigger,
             redeemAction: { points, rewardID, rewardTitle in
                 Task {
                     await redeemReward(points: points, rewardID: rewardID, rewardTitle: rewardTitle)

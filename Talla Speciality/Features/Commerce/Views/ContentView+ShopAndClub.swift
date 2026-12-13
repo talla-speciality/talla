@@ -388,14 +388,8 @@ extension ContentView {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(AppLocalization.text(showingFreshRoasts ? "recently_roasted" : "roastery_selection", fallback: showingFreshRoasts ? "Just roasted" : "Roastery Selection"))
-                        .font(labelFont(size: 10, weight: .semibold))
-                        .tracking(AppLocalization.letterSpacing(3))
-                        .textCase(.uppercase)
-                        .foregroundColor(readableBrandGoldColor)
-
                     Text(AppLocalization.text(showingFreshRoasts ? "fresh_roast_week" : "signature_roasts", fallback: showingFreshRoasts ? "Freshly roasted this week" : "Signature Roasts"))
-                        .font(displayFont(size: 24))
+                        .font(displayFont(size: 22))
                         .tracking(AppLocalization.letterSpacing(0.5))
                         .foregroundColor(primaryTextColor)
                 }
@@ -405,7 +399,7 @@ extension ContentView {
                 Button {
                     openShop()
                 } label: {
-                    Label(AppLocalization.text("browse_shop", fallback: "Browse Shop"), systemImage: "arrow.forward")
+                    Label(AppLocalization.text("browse_shop", fallback: "Shop"), systemImage: "arrow.forward")
                         .font(labelFont(size: 11, weight: .bold))
                         .textCase(.uppercase)
                         .foregroundColor(readableBrandGoldColor)
@@ -453,18 +447,12 @@ extension ContentView {
     var collections: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("")
-                    .font(labelFont(size: 10, weight: .semibold))
-                    .tracking(AppLocalization.letterSpacing(4))
-                    .textCase(.uppercase)
-                    .foregroundColor(readableBrandGoldColor)
-
                 Text(AppLocalization.text("from_the_roastery", fallback: "FROM THE ROASTERY"))
                     .font(displayFont(size: 28))
                     .tracking(AppLocalization.letterSpacing(1))
                     .foregroundColor(primaryTextColor)
 
-                Text(AppLocalization.text("from_the_roastery_detail", fallback: "A tighter selection of coffees, tools, and gifts shaped around the daily ritual of the roastery."))
+                Text(AppLocalization.text("from_the_roastery_detail", fallback: "Coffees, tools, and gifts for the daily ritual."))
                     .font(bodyFont(size: 15))
                     .foregroundColor(secondaryTextColor)
                     .fixedSize(horizontal: false, vertical: true)
@@ -512,11 +500,9 @@ extension ContentView {
             allProductsAreEmpty: products.isEmpty,
             isLoadingProducts: isLoadingProducts,
             loadingError: loadingError,
-            showsCoffeeClubIntroduction: remoteAppSettings?.coffeeClub?.enabled ?? false,
-            hasActiveCoffeeClubSubscription: hasActiveCoffeeClubSubscription,
-            coffeeClubShipmentCount: configuredCoffeeClubShipmentCount,
-            coffeeClubIntervalWeeks: configuredCoffeeClubIntervalWeeks,
-            coffeeClubDiscountPercent: configuredCoffeeClubDiscountPercent,
+            showsBeanBundlePromotion: remoteAppSettings?.beanBundle?.enabled ?? true,
+            beanBundleBagCount: beanBundleBagCount,
+            beanBundleDiscounts: beanBundleDiscounts,
             isCartOpen: cartOpen,
             activeCategory: $activeCategory,
             searchQuery: $shopSearchQuery,
@@ -562,7 +548,7 @@ extension ContentView {
             }
         )
         .padding(.horizontal, 18)
-        .padding(.top, 18)
+        .padding(.top, 0)
         .padding(.bottom, 22)
     }
 
@@ -576,6 +562,7 @@ extension ContentView {
     var quickSearches: [(title: String, query: String, categoryKey: String)] {
         [
             (AppLocalization.text("beans", fallback: "Beans"), "beans", "coffee-beans"),
+            (AppLocalization.text("bundle_offer", fallback: "Bundle offer"), "bundle", "coffee-beans"),
             (AppLocalization.text("summer_boxes", fallback: "Summer Boxes"), "box", "summer-drinks"),
             (AppLocalization.text("winter", fallback: "Winter"), "winter", "winter"),
             (AppLocalization.text("hot_chocolate", fallback: "Hot Chocolate"), "hot chocolate", "hot-chocolate"),

@@ -27,6 +27,9 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case mantabrew
         case timemore
         case variaAku
+        case felicita
+        case decent
+        case weightScaleService
     }
 
     @Published private(set) var connectionState: ConnectionState = .disconnected
@@ -43,6 +46,9 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
     private var mantabrewDevicesByID: [String: MantabrewScaleDriver.Device] = [:]
     private var timemoreDevicesByID: [String: TimemoreScaleDriver.Device] = [:]
     private var variaAkuDevicesByID: [String: VariaAkuScaleDriver.Device] = [:]
+    private var felicitaDevicesByID: [String: PublicProtocolScaleDriver.Device] = [:]
+    private var decentDevicesByID: [String: PublicProtocolScaleDriver.Device] = [:]
+    private var weightScaleServiceDevicesByID: [String: PublicProtocolScaleDriver.Device] = [:]
     private var activeBackend: Backend?
     private var lastWeightSample: (weight: Double, uptime: TimeInterval)?
 #if DEBUG
@@ -212,6 +218,38 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         return driver
     }()
 
+    private lazy var felicitaDriver: PublicProtocolScaleDriver = makePublicProtocolDriver(.felicita)
+    private lazy var decentDriver: PublicProtocolScaleDriver = makePublicProtocolDriver(.decent)
+    private lazy var weightScaleServiceDriver: PublicProtocolScaleDriver = makePublicProtocolDriver(.weightScaleService)
+
+    private func makePublicProtocolDriver(_ kind: PublicProtocolScaleDriver.Kind) -> PublicProtocolScaleDriver {
+        let driver = PublicProtocolScaleDriver(kind: kind)
+        let backend = backend(for: kind)
+        driver.onDevicesChanged = { [weak self] devices in
+            guard let self else { return }
+            switch kind {
+            case .felicita: self.felicitaDevicesByID = Dictionary(uniqueKeysWithValues: devices.map { ($0.id, $0) })
+            case .decent: self.decentDevicesByID = Dictionary(uniqueKeysWithValues: devices.map { ($0.id, $0) })
+            case .weightScaleService: self.weightScaleServiceDevicesByID = Dictionary(uniqueKeysWithValues: devices.map { ($0.id, $0) })
+            }
+            self.refreshDiscoveredScales()
+        }
+        driver.onConnecting = { [weak self] name in self?.handleConnecting(name, backend: backend) }
+        driver.onConnected = { [weak self] name in self?.handleConnected(name, backend: backend) }
+        driver.onDisconnected = { [weak self] in self?.handleDisconnected(backend: backend) }
+        driver.onError = { [weak self] message in self?.handleError(message, backend: backend) }
+        driver.onWeightChanged = { [weak self] weight in self?.handleWeight(weight, backend: backend) }
+        return driver
+    }
+
+    private func backend(for kind: PublicProtocolScaleDriver.Kind) -> Backend {
+        switch kind {
+        case .felicita: return .felicita
+        case .decent: return .decent
+        case .weightScaleService: return .weightScaleService
+        }
+    }
+
     var isConnected: Bool {
         if case .connected = connectionState { return true }
         return false
@@ -251,6 +289,9 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         mantabrewDevicesByID = [:]
         timemoreDevicesByID = [:]
         variaAkuDevicesByID = [:]
+        felicitaDevicesByID = [:]
+        decentDevicesByID = [:]
+        weightScaleServiceDevicesByID = [:]
         discoveredScales = []
         AcaiaManager.shared().startScan(0.5)
         acaiaUmbraDriver.scan()
@@ -260,6 +301,9 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         mantabrewDriver.scan()
         timemoreDriver.scan()
         variaAkuDriver.scan()
+        felicitaDriver.scan()
+        decentDriver.scan()
+        weightScaleServiceDriver.scan()
     }
 
     func stopScanning() {
@@ -271,6 +315,9 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         mantabrewDriver.stopScanning()
         timemoreDriver.stopScanning()
         variaAkuDriver.stopScanning()
+        felicitaDriver.stopScanning()
+        decentDriver.stopScanning()
+        weightScaleServiceDriver.stopScanning()
         if !isConnected, case .scanning = connectionState {
             connectionState = .disconnected
         }
@@ -352,6 +399,18 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
             mantabrewDriver.stopScanning()
             timemoreDriver.stopScanning()
             variaAkuDriver.connect(to: String(id.dropFirst("varia-aku:".count)))
+        } else if id.hasPrefix("felicita:") {
+            activeBackend = .felicita
+            stopOtherScans(except: .felicita)
+            felicitaDriver.connect(to: String(id.dropFirst("felicita:".count)))
+        } else if id.hasPrefix("decent:") {
+            activeBackend = .decent
+            stopOtherScans(except: .decent)
+            decentDriver.connect(to: String(id.dropFirst("decent:".count)))
+        } else if id.hasPrefix("wss:") {
+            activeBackend = .weightScaleService
+            stopOtherScans(except: .weightScaleService)
+            weightScaleServiceDriver.connect(to: String(id.dropFirst("wss:".count)))
         }
     }
 
@@ -372,6 +431,9 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .mantabrew: mantabrewDriver.disconnect()
         case .timemore: timemoreDriver.disconnect()
         case .variaAku: variaAkuDriver.disconnect()
+        case .felicita: felicitaDriver.disconnect()
+        case .decent: decentDriver.disconnect()
+        case .weightScaleService: weightScaleServiceDriver.disconnect()
         case nil: break
         }
         resetConnection()
@@ -396,6 +458,9 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .mantabrew: mantabrewDriver.tare()
         case .timemore: timemoreDriver.tare()
         case .variaAku: variaAkuDriver.tare()
+        case .felicita: felicitaDriver.tare()
+        case .decent: decentDriver.tare()
+        case .weightScaleService: weightScaleServiceDriver.tare()
         case nil: break
         }
         weightGrams = 0
@@ -413,6 +478,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .mantabrew: mantabrewDriver.startTimer()
         case .timemore: timemoreDriver.startTimer()
         case .variaAku: variaAkuDriver.startTimer()
+        case .felicita, .decent, .weightScaleService: break
         case nil: break
         }
     }
@@ -427,6 +493,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .mantabrew: mantabrewDriver.pauseTimer()
         case .timemore: timemoreDriver.pauseTimer()
         case .variaAku: variaAkuDriver.pauseTimer()
+        case .felicita, .decent, .weightScaleService: break
         case nil: break
         }
     }
@@ -441,6 +508,7 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         case .mantabrew: mantabrewDriver.stopTimer()
         case .timemore: timemoreDriver.stopTimer()
         case .variaAku: variaAkuDriver.stopTimer()
+        case .felicita, .decent, .weightScaleService: break
         case nil: break
         }
         scaleTimerSeconds = 0
@@ -491,7 +559,16 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         let variaAku = variaAkuDevicesByID.values.map { device in
             DiscoveredCoffeeScale(id: "varia-aku:\(device.id)", name: device.name, modelName: device.modelName)
         }
-        discoveredScales = (acaia + acaiaUmbra + bookoo + gina + hiroia + mantabrew + timemore + variaAku).sorted {
+        let felicita = felicitaDevicesByID.values.map { device in
+            DiscoveredCoffeeScale(id: "felicita:\(device.id)", name: device.name, modelName: device.modelName)
+        }
+        let decent = decentDevicesByID.values.map { device in
+            DiscoveredCoffeeScale(id: "decent:\(device.id)", name: device.name, modelName: device.modelName)
+        }
+        let weightScaleService = weightScaleServiceDevicesByID.values.map { device in
+            DiscoveredCoffeeScale(id: "wss:\(device.id)", name: device.name, modelName: device.modelName)
+        }
+        discoveredScales = (acaia + acaiaUmbra + bookoo + gina + hiroia + mantabrew + timemore + variaAku + felicita + decent + weightScaleService).sorted {
             $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
     }
@@ -545,8 +622,17 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
 
     private func handleTelemetry(weight: Double, flow: Double, timer: Int, backend: Backend) {
         guard activeBackend == backend, isConnected, weight.isFinite else { return }
-        weightGrams = weight
-        flowRateGramsPerSecond = flow.isFinite ? max(flow, 0) : 0
+        // Some scales, including Varia AKU, expose weight and timer frames but
+        // do not include a flow-rate value. Keep the same derived-flow
+        // behaviour as the weight-only drivers instead of advertising a
+        // permanently-zero flow stream.
+        if flow.isFinite, flow > 0 {
+            weightGrams = weight
+            flowRateGramsPerSecond = flow
+            lastWeightSample = (weight, ProcessInfo.processInfo.systemUptime)
+        } else {
+            updateComputedWeight(weight)
+        }
         scaleTimerSeconds = max(timer, 0)
     }
 
@@ -557,6 +643,20 @@ final class CoffeeScaleManager: NSObject, ObservableObject {
         lastWeightSample = nil
         activeBackend = nil
         connectionState = .disconnected
+    }
+
+    private func stopOtherScans(except backend: Backend) {
+        if backend != .acaia { AcaiaManager.shared().stopScan() }
+        if backend != .acaiaUmbra { acaiaUmbraDriver.stopScanning() }
+        if backend != .bookoo { bookooDriver.stopScanning() }
+        if backend != .gina { ginaDriver.stopScanning() }
+        if backend != .hiroia { hiroiaDriver.stopScanning() }
+        if backend != .mantabrew { mantabrewDriver.stopScanning() }
+        if backend != .timemore { timemoreDriver.stopScanning() }
+        if backend != .variaAku { variaAkuDriver.stopScanning() }
+        if backend != .felicita { felicitaDriver.stopScanning() }
+        if backend != .decent { decentDriver.stopScanning() }
+        if backend != .weightScaleService { weightScaleServiceDriver.stopScanning() }
     }
 
     private func updateComputedWeight(_ weight: Double) {

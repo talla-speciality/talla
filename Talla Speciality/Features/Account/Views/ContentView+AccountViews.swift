@@ -207,6 +207,7 @@ extension ContentView {
             isBrewingSectionExpanded: $isBrewingSectionExpanded,
             isSupportSectionExpanded: $isSupportSectionExpanded,
             ordersPresentationRequest: accountOrdersPresentationRequest,
+            isAccountActive: activeTab == .account,
             consumeOrdersPresentationRequest: {
                 accountOrdersPresentationRequest = 0
             },
@@ -270,7 +271,7 @@ extension ContentView {
                     }
                 }
             }
-            .navigationTitle("Account")
+            .navigationTitle(AppLocalization.text("account", fallback: "Account"))
             .navigationBarTitleDisplayMode(.large)
         }
     }
@@ -317,7 +318,7 @@ extension ContentView {
 
     var settingsAndHelpSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(AppLocalization.text("settings_and_help", fallback: "SETTINGS & HELP"))
+            Text(AppLocalization.text("settings_title", fallback: "Settings"))
                 .font(displayFont(size: 22))
                 .tracking(AppLocalization.letterSpacing(2))
                 .foregroundColor(primaryTextColor)
@@ -774,7 +775,7 @@ extension ContentView {
 
     var favoritesSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(AppLocalization.text("favorites", fallback: "FAVORITES"))
+            Text(AppLocalization.text("favorites", fallback: "Favorites"))
                 .font(displayFont(size: 22))
                 .tracking(AppLocalization.letterSpacing(2))
                 .foregroundColor(primaryTextColor)
@@ -798,7 +799,7 @@ extension ContentView {
 
     var recommendedSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(AppLocalization.text("recommended_for_you", fallback: "RECOMMENDED FOR YOU"))
+            Text(AppLocalization.text("recommended_for_you", fallback: "Recommended for you"))
                 .font(displayFont(size: 22))
                 .tracking(AppLocalization.letterSpacing(2))
                 .foregroundColor(primaryTextColor)
@@ -813,17 +814,29 @@ extension ContentView {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(AppLocalization.text("recommendations_detail", fallback: "Picked from the coffees, tools, and categories you keep coming back to."))
+                    Text(AppLocalization.text("recommendations_detail", fallback: "Picked from your activity and availability."))
                         .font(bodyFont(size: 14))
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(AppLocalization.text("recommendation_explanation", fallback: "Why these picks: Talla combines your taste profile, favorites, recent orders, coffee-library matches, and current availability. You can change this in Privacy & Explanations."))
-                        .font(bodyFont(size: 12))
-                        .foregroundColor(secondaryTextColor)
-                        .padding(12)
-                        .background(cardFillColor)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .accessibilityIdentifier("recommendations.explanation")
+                    DisclosureGroup(
+                        isExpanded: $isRecommendationExplanationExpanded,
+                        content: {
+                            Text(AppLocalization.text("recommendation_explanation", fallback: "Talla combines your taste profile, favorites, recent orders, coffee-library matches, and current availability. You can change this in Privacy & Explanations."))
+                                .font(bodyFont(size: 12))
+                                .foregroundColor(secondaryTextColor)
+                                .padding(.top, 4)
+                                .accessibilityIdentifier("recommendations.explanation")
+                        },
+                        label: {
+                            Text(AppLocalization.text("recommendation_explanation_title", fallback: "How recommendations work"))
+                                .font(labelFont(size: 11, weight: .semibold))
+                                .foregroundColor(primaryTextColor)
+                        }
+                    )
+                    .tint(readableBrandGoldColor)
+                    .padding(12)
+                    .background(cardFillColor)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                     LazyVGrid(columns: productGridColumns, spacing: 16) {
                         ForEach(recommendedProducts) { product in
@@ -838,14 +851,14 @@ extension ContentView {
 
     var alertsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(AppLocalization.text("back_in_stock_reminders", fallback: "BACK IN STOCK REMINDERS"))
+            Text(AppLocalization.text("back_in_stock_reminders", fallback: "Back in stock"))
                 .font(displayFont(size: 22))
                 .tracking(AppLocalization.letterSpacing(2))
                 .foregroundColor(primaryTextColor)
 
             if alertProducts.isEmpty {
                 actionEmptyState(
-                    message: AppLocalization.text("alerts_empty", fallback: "Tap Notify when available on a sold-out product and Talla will let you know when it returns."),
+                    message: AppLocalization.text("alerts_empty", fallback: "Tap Notify on a sold-out product."),
                     actionTitle: AppLocalization.text("browse_products", fallback: "Browse Products"),
                     systemImage: "bell.fill"
                 ) {
@@ -853,7 +866,7 @@ extension ContentView {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(AppLocalization.text("alerts_detail", fallback: "Talla checks real availability changes and notifies you when a saved product returns."))
+                    Text(AppLocalization.text("alerts_detail", fallback: "We’ll notify you when saved products return."))
                         .font(bodyFont(size: 14))
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -980,7 +993,7 @@ extension ContentView {
                             .foregroundColor(primaryTextColor)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text(AppLocalization.text("profile_onboarding_detail", fallback: "Add your phone number and preferred address once. Talla will use them automatically for faster checkout."))
+                        Text(AppLocalization.text("profile_onboarding_detail", fallback: "Add your phone and address for faster checkout."))
                             .font(bodyFont(size: 15))
                             .foregroundColor(secondaryTextColor)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1112,7 +1125,7 @@ extension ContentView {
     var addressesSection: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(AppLocalization.text("delivery_details", fallback: "DELIVERY DETAILS"))
+                    Text(AppLocalization.text("delivery_details", fallback: "Delivery details"))
                     .font(displayFont(size: 22))
                     .tracking(AppLocalization.letterSpacing(2))
                     .foregroundColor(primaryTextColor)
@@ -1130,7 +1143,7 @@ extension ContentView {
             if !addresses.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(AppLocalization.text("saved_addresses", fallback: "SAVED ADDRESSES"))
+                        Text(AppLocalization.text("saved_addresses", fallback: "Saved addresses"))
                             .font(labelFont(size: 11, weight: .bold))
                             .tracking(AppLocalization.letterSpacing(1.8))
                             .foregroundColor(primaryTextColor)
@@ -1214,7 +1227,7 @@ extension ContentView {
             }
             .foregroundColor(readableBrandGoldColor)
 
-            Text(AppLocalization.text("delivery_details_hint", fallback: "Save your preferred address here so checkout feels faster, even when Shopify opens on the web."))
+            Text(AppLocalization.text("delivery_details_hint", fallback: "Save an address for faster checkout."))
                 .font(bodyFont(size: 14))
                 .foregroundColor(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1457,7 +1470,7 @@ extension ContentView {
 
             if brewRecipes.isEmpty {
                 actionEmptyState(
-                    message: AppLocalization.text("saved_brew_recipes_empty", fallback: "Save your favorite coffee-to-water ratios from the brew tab and they will appear here."),
+                    message: AppLocalization.text("saved_brew_recipes_empty", fallback: "Save recipes from Brew to find them here."),
                     actionTitle: AppLocalization.text("open_brewing", fallback: "Open Brewing"),
                     systemImage: "book.closed.fill"
                 ) {
@@ -1466,7 +1479,7 @@ extension ContentView {
             } else {
                 VStack(spacing: 12) {
                     ForEach(brewRecipes) { recipe in
-                        HStack(alignment: .center, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 14) {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(recipe.name)
                                     .font(titleFont(size: 18))
@@ -1477,29 +1490,19 @@ extension ContentView {
                                     .foregroundColor(secondaryTextColor)
                                     .fixedSize(horizontal: false, vertical: true)
 
-                                HStack(spacing: 8) {
-                                    Label(
-                                        AppLocalization.text("saved_recipe_profile", fallback: "Brew profile"),
-                                        systemImage: "slider.horizontal.3"
-                                    )
-                                    Text(recipe.category)
+                                if let method = brewingMethods.first(where: { $0.id == recipe.methodID }) {
+                                    Text(method.name)
+                                        .font(bodyFont(size: 12))
+                                        .foregroundColor(secondaryTextColor)
                                 }
-                                .font(labelFont(size: 10, weight: .bold))
-                                .tracking(AppLocalization.letterSpacing(1.1))
-                                .textCase(.uppercase)
-                                .foregroundColor(readableBrandGoldColor)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
                             }
 
-                            Spacer(minLength: 0)
-
-                            VStack(spacing: 8) {
+                            HStack(spacing: 12) {
                                 Button {
                                     applyBrewRecipe(recipe)
                                 } label: {
                                     Label(
-                                        AppLocalization.text("start_guided_brew", fallback: "Start Guided Brew"),
+                                        AppLocalization.text("brew_recipe_short", fallback: "Brew"),
                                         systemImage: "play.fill"
                                     )
                                         .font(labelFont(size: 10, weight: .bold))
@@ -1508,11 +1511,13 @@ extension ContentView {
                                         .foregroundColor(.white)
                                         .padding(.horizontal, 14)
                                         .padding(.vertical, 10)
+                                        .frame(minWidth: 44, minHeight: 44)
                                         .background(TallaTheme.Colors.accent)
                                         .clipShape(Capsule())
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityHint(AppLocalization.text("recipe_apply_hint", fallback: "Loads this saved recipe in Guided Brew"))
+                                .accessibilityIdentifier("archive.brew.\(recipe.id.uuidString)")
 
                                 Button {
                                     editBrewRecipe(recipe)
@@ -1524,10 +1529,13 @@ extension ContentView {
                                         .foregroundColor(primaryTextColor)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
+                                        .frame(minWidth: 44, minHeight: 44)
                                         .background(cardFillColor)
                                         .clipShape(Capsule())
                                 }
                                 .buttonStyle(.plain)
+
+                                Spacer(minLength: 0)
 
                                 Button {
                                     deleteBrewRecipe(recipe)
@@ -1535,11 +1543,12 @@ extension ContentView {
                                     Image(systemName: "trash")
                                         .font(.system(size: 14, weight: .bold))
                                         .foregroundColor(primaryTextColor)
-                                        .frame(width: 34, height: 34)
+                                        .frame(width: 44, height: 44)
                                         .background(cardFillColor)
                                         .clipShape(Circle())
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel(String(format: AppLocalization.text("delete_named_recipe", fallback: "Delete %@"), recipe.name))
                             }
                         }
                         .padding(16)
@@ -1565,7 +1574,7 @@ extension ContentView {
 
             if savedCarts.isEmpty {
                 actionEmptyState(
-                    message: AppLocalization.text("saved_carts_empty", fallback: "Save a filled bag and come back to it whenever you are ready to check out."),
+                    message: AppLocalization.text("saved_carts_empty", fallback: "Save a bag to finish checkout later."),
                     actionTitle: AppLocalization.text("browse_products", fallback: "Browse Products"),
                     systemImage: "cart.fill"
                 ) {
@@ -1640,7 +1649,7 @@ extension ContentView {
 
             if recentlyViewedProducts.isEmpty {
                 actionEmptyState(
-                    message: AppLocalization.text("recently_viewed_empty", fallback: "Products you open, save, or add to bag will appear here for quick return visits."),
+                    message: AppLocalization.text("recently_viewed_empty", fallback: "Recently viewed products appear here."),
                     actionTitle: AppLocalization.text("browse_products", fallback: "Browse Products"),
                     systemImage: "clock.fill"
                 ) {

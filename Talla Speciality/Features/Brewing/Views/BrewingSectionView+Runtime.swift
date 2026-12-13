@@ -208,7 +208,13 @@ extension BrewingSectionView {
 #endif
     }
 
-    func applySavedRecipe(_ recipe: BrewRecipeRecord, start: Bool) {
+    @discardableResult
+    func applySavedRecipe(_ recipe: BrewRecipeRecord, start: Bool) -> Bool {
+        guard let method = displayedMethods.first(where: { $0.id == recipe.methodID })
+            ?? displayedMethods.first(where: { recipe.title.localizedCaseInsensitiveContains($0.name) || $0.name.localizedCaseInsensitiveContains(recipe.title) }) else {
+            openMethodSelection()
+            return false
+        }
         restoredBrewTotalSeconds = nil
         activeSmartRecipeID = nil
         generatedRecipeID = recipe.id
@@ -248,12 +254,8 @@ extension BrewingSectionView {
         restoredApproach = recipe.approach
         usePublishedRecipe(nil)
 
-        if let method = displayedMethods.first(where: { $0.id == recipe.methodID })
-            ?? displayedMethods.first(where: { recipe.title.localizedCaseInsensitiveContains($0.name) || $0.name.localizedCaseInsensitiveContains(recipe.title) }) {
-            selectBrewModeMethod(method, start: start, preserveRecipeIdentity: true)
-        } else if start {
-            restartBrewMode()
-        }
+        selectBrewModeMethod(method, start: start, preserveRecipeIdentity: true)
+        return true
     }
 
     @MainActor
@@ -1244,7 +1246,7 @@ extension BrewingSectionView {
 
     func handleBrewModePrimaryAction() {
         if !isBrewModeRunning, (brewModeElapsedSeconds >= brewModeTotalSeconds || didCompleteBrewFromScale) {
-            guidedBrewCompletedAction(selectedBrewModeMethod, validCoffeeAmount, validRatioValue, validWaterAmount, brewModeElapsedSeconds, selectedPurchasedCoffeeID, capturedBrewSamples, [], "")
+            guidedBrewCompletedAction(selectedBrewModeMethod, validCoffeeAmount, validRatioValue, validWaterAmount, brewModeElapsedSeconds, selectedPurchasedCoffeeID, capturedBrewSamples, [], "", currentRecipeRecord)
             clearPersistedBrewSession()
             isFocusedBrewPresented = false
             brewModeHapticTrigger += 1

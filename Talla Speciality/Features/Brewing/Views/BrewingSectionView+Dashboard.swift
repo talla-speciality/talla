@@ -21,10 +21,228 @@ extension BrewingSectionView {
     var brewingDashboardContent: some View {
         VStack(alignment: .leading, spacing: 24) {
             primaryBrewActionCard
+            tallaBrewPassportSection
+            dashboardSupportedDevicesSection
             dashboardContinueSection
             dashboardSavedRecipesSection
             dashboardQuickToolsSection
             dashboardBrowseMethodsSection
+        }
+    }
+
+    // A compact method passport: the three ways Talla helps a customer brew at home.
+    // Keep this action-led so the card feels like a destination, not another settings panel.
+    var tallaBrewPassportSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .bottom, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("TALLA PASSPORT")
+                        .font(Font.custom("AvenirNext-Bold", size: 10))
+                        .tracking(2.1)
+                        .foregroundColor(brewAccentColor)
+
+                    Text("Find your brew rhythm")
+                        .font(Font.custom("Georgia-Bold", size: isCompact ? 24 : 28))
+                        .foregroundColor(primaryTextColor)
+
+                    Text("Three clear ways to brew.")
+                        .font(.system(size: 12))
+                        .foregroundColor(secondaryTextColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 8)
+
+                ZStack {
+                    Circle()
+                        .fill(brewAccentColor.opacity(0.14))
+                    Image(systemName: "map.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(brewAccentColor)
+                }
+                .frame(width: 42, height: 42)
+                .accessibilityHidden(true)
+            }
+
+            HStack(spacing: 9) {
+                tallaBrewPassportCard(
+                    title: "V60",
+                    eyebrow: "POUR OVER",
+                    detail: "Clarity & control",
+                    metric: "15 g · 250 g",
+                    icon: "triangle",
+                    tint: Color(hex: 0x6F8B55)
+                ) {
+                    createRecipeBrewer = "v60"
+                    recipeBrewControlMode = "Manual"
+                    activeDashboardDestination = .createRecipe
+                }
+
+                tallaBrewPassportCard(
+                    title: "Espresso",
+                    eyebrow: "DIAL IN",
+                    detail: "Precise & repeatable",
+                    metric: "18 g · 36 g",
+                    icon: "dial.medium",
+                    tint: Color(hex: 0xA86B45),
+                    isDisabled: !espressoWorkspaceEnabled
+                ) {
+                    activeDashboardDestination = .espressoWorkspace
+                }
+
+                tallaBrewPassportCard(
+                    title: "xBloom",
+                    eyebrow: "AUTOMATED",
+                    detail: "Recipe to machine",
+                    metric: "Grind · pour · enjoy",
+                    icon: "wand.and.stars",
+                    tint: Color(hex: 0x6686A5)
+                ) {
+                    createRecipeBrewer = "v60"
+                    recipeBrewControlMode = "xBloom Studio"
+                    activeDashboardDestination = .createRecipe
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(
+                colors: [cardFillColor, brewAccentColor.opacity(isOLEDAppearance ? 0.08 : 0.045)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(brewAccentColor.opacity(0.20), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    func tallaBrewPassportCard(
+        title: String,
+        eyebrow: String,
+        detail: String,
+        metric: String,
+        icon: String,
+        tint: Color,
+        isDisabled: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 34, height: 34)
+                    .background(tint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(eyebrow)
+                        .font(.system(size: 8, weight: .black))
+                        .tracking(1.1)
+                        .foregroundColor(tint)
+                        .lineLimit(1)
+
+                    Text(title)
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundColor(primaryTextColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+
+                    Text(detail)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(secondaryTextColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: 4) {
+                    Text(metric)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(secondaryTextColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                    Spacer(minLength: 2)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(tint)
+                }
+            }
+            .padding(11)
+            .frame(maxWidth: .infinity, minHeight: 154, alignment: .topLeading)
+            .background(cardFillColor.opacity(isDisabled ? 0.55 : 1))
+            .overlay(
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .stroke(tint.opacity(isDisabled ? 0.10 : 0.24), lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .opacity(isDisabled ? 0.52 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .accessibilityLabel("\(title), \(detail)")
+    }
+
+    var dashboardSupportedDevicesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            dashboardSectionTitle(AppLocalization.text("supported_devices", fallback: "Supported devices"))
+
+            VStack(alignment: .leading, spacing: 13) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(brewAccentColor)
+                        .frame(width: 40, height: 40)
+                        .background(brewAccentColor.opacity(0.12))
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(AppLocalization.text("supported_devices_title", fallback: "Connect your brew setup"))
+                            .font(Font.custom("Georgia-Bold", size: 19))
+                            .foregroundColor(primaryTextColor)
+                        Text(AppLocalization.text("supported_devices_detail", fallback: "Talla reads live weight and flow from supported Bluetooth coffee scales."))
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundColor(secondaryTextColor)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Text(AppLocalization.text("supported_scales_list", fallback: "Acaia · Varia AKU Pro / Mini / Micro · BOOKOO · GINA · HIROIA JIMMY · MANTABREW · TIMEMORE"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(primaryTextColor)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(AppLocalization.text("supported_equipment_list", fallback: "Recipe equipment: Varia ORBI, VS4, and VS6. Device control stays in the manufacturer app."))
+                    .font(.system(size: 11, weight: .regular))
+                    .foregroundColor(secondaryTextColor)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    isScalePickerPresented = true
+                } label: {
+                    Label(AppLocalization.text("connect_supported_scale", fallback: "Connect a supported scale"), systemImage: "link")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(brewAccentForegroundColor)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(brewAccentColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(cardFillColor)
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(TallaTheme.Colors.ink.opacity(0.16), lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
     }
 
@@ -45,7 +263,7 @@ extension BrewingSectionView {
                         .foregroundColor(primaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text(AppLocalization.text("brew_coach_default_detail", fallback: "A calm, guided start for today’s coffee. Talla uses your last brews, taste feedback, and equipment to make the next cup easier."))
+                Text(AppLocalization.text("brew_coach_default_detail", fallback: "A guided start using your recent brews and setup."))
                         .font(bodyFont)
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)

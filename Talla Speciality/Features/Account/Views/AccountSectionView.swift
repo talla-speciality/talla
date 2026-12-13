@@ -74,6 +74,7 @@ struct AccountSectionView: View {
     @Binding var isBrewingSectionExpanded: Bool
     @Binding var isSupportSectionExpanded: Bool
     let ordersPresentationRequest: Int
+    let isAccountActive: Bool
     let consumeOrdersPresentationRequest: () -> Void
     let openOrdersAction: () -> Void
     let signOutAction: () -> Void
@@ -105,6 +106,9 @@ struct AccountSectionView: View {
         }
         .onChange(of: ordersPresentationRequest) { _, request in
             handleOrdersPresentationRequest(request)
+        }
+        .onChange(of: isAccountActive) { _, active in
+            if !active { presentedDetail = nil }
         }
     }
 
@@ -156,7 +160,7 @@ struct AccountSectionView: View {
                             .minimumScaleFactor(0.78)
                     }
 
-                    Text(String(format: AppLocalization.text("membership_tier_format", fallback: "Membership: %@"), membershipTier))
+                    Text(membershipTier)
                         .font(Font.custom("AvenirNext-Bold", size: 12))
                         .tracking(AppLocalization.letterSpacing(1.2))
                         .textCase(.uppercase)
@@ -218,7 +222,7 @@ struct AccountSectionView: View {
                         .font(titleFont)
                         .foregroundColor(primaryTextColor)
 
-                    Text(AppLocalization.text("account_guest_summary", fallback: "Sign in or create an account to manage orders, addresses, and rewards."))
+                    Text(AppLocalization.text("account_guest_summary", fallback: "Sign in to manage orders and rewards."))
                         .font(quickActionBodyFont)
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)

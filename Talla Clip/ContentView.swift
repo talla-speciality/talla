@@ -9,9 +9,10 @@ struct ContentView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var selection = ProductSelection()
+    @State private var expandedBrewMethod: String?
 
     private var passport: CoffeePassport { CoffeePassport.forHandle(selection.productHandle) }
-    private let gold = Color(red: 0.78, green: 0.56, blue: 0.20)
+    private let gold = Color(red: 0.61, green: 0.40, blue: 0.22)
     private let espresso = Color(red: 0.08, green: 0.07, blue: 0.06)
 
     var body: some View {
@@ -21,11 +22,7 @@ struct ContentView: View {
                 hero
                 quickFacts
                 cupSection
-                brewSection
-                XBloomPassportCard(coffeeName: passport.name, method: passport.method,
-                                   dose: passport.dose, water: passport.water, temperature: passport.temperature)
-                    .padding(20)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 24))
+                brewPassportSection
                 actions
                 footer
             }
@@ -138,6 +135,113 @@ struct ContentView: View {
         }
         .padding(20)
         .background(gold.opacity(colorScheme == .dark ? 0.16 : 0.10), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private var brewPassportSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionHeader(
+                clipText("Brew passport", arabic: "جواز التحضير"),
+                detail: clipText("Tap a method for its recipe", arabic: "اضغط على الطريقة لرؤية الوصفة")
+            )
+
+            HStack(spacing: 8) {
+                brewMethodButton("V60", subtitle: clipText("Pour over", arabic: "ترشيح"), icon: "triangle", tint: Color(red: 0.44, green: 0.55, blue: 0.33))
+                brewMethodButton("Espresso", subtitle: clipText("Dial in", arabic: "ضبط الاستخلاص"), icon: "dial.medium", tint: Color(red: 0.66, green: 0.42, blue: 0.27))
+                brewMethodButton("xBloom", subtitle: clipText("Automated", arabic: "آلي"), icon: "wand.and.stars", tint: Color(red: 0.40, green: 0.53, blue: 0.65))
+            }
+
+            if let expandedBrewMethod {
+                brewPassportRecipePanel(for: expandedBrewMethod)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .padding(20)
+        .background(gold.opacity(colorScheme == .dark ? 0.14 : 0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .animation(.spring(response: 0.34, dampingFraction: 0.82), value: expandedBrewMethod)
+    }
+
+    private func brewMethodButton(_ title: String, subtitle: String, icon: String, tint: Color) -> some View {
+        let key = title.lowercased()
+        let isExpanded = expandedBrewMethod == key
+
+        return Button {
+            expandedBrewMethod = isExpanded ? nil : key
+        } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(isExpanded ? .white : tint)
+                    .frame(width: 30, height: 30)
+                    .background(isExpanded ? tint : tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                Text(title)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                Text(subtitle)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(isExpanded ? tint : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
+            .background(.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isExpanded ? tint.opacity(0.75) : tint.opacity(0.22), lineWidth: isExpanded ? 1.5 : 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(clipText("Show \(title) recipe", arabic: "عرض وصفة \(title)"))
+        .accessibilityValue(isExpanded ? clipText("Expanded", arabic: "مفتوحة") : clipText("Collapsed", arabic: "مغلقة"))
+    }
+
+    private func brewPassportRecipePanel(for method: String) -> some View {
+        let tint: Color
+        let title: String
+        let rows: [(String, String)]
+
+        switch method {
+        case "v60":
+            tint = Color(red: 0.44, green: 0.55, blue: 0.33)
+            title = clipText("V60 starting recipe", arabic: "وصفة V60 الأساسية")
+            rows = [
+                (clipText("Dose", arabic: "الجرعة"), passport.dose.replacingOccurrences(of: " coffee", with: "")),
+                (clipText("Water", arabic: "الماء"), passport.water),
+                (clipText("Temperature", arabic: "الحرارة"), passport.temperature),
+                (clipText("Grind", arabic: "الطحن"), passport.grind),
+                (clipText("Time", arabic: "الوقت"), passport.time)
+            ]
+        case "espresso":
+            tint = Color(red: 0.66, green: 0.42, blue: 0.27)
+            title = clipText("Espresso starting recipe", arabic: "وصفة الإسبريسو الأساسية")
+            rows = [(clipText("Dose", arabic: "الجرعة"), "18 g"), (clipText("Yield", arabic: "الناتج"), "36 g"), (clipText("Ratio", arabic: "النسبة"), "1:2"), (clipText("Time", arabic: "الوقت"), "25–32 s")]
+        default:
+            tint = Color(red: 0.40, green: 0.53, blue: 0.65)
+            title = clipText("xBloom starting recipe", arabic: "وصفة xBloom الأساسية")
+            rows = [(clipText("Dose", arabic: "الجرعة"), "15 g"), (clipText("Water", arabic: "الماء"), "250 ml"), (clipText("Grind", arabic: "الطحن"), "62"), (clipText("Pour", arabic: "الصب"), "Spiral · 3.0 ml/s"), (clipText("Temp", arabic: "الحرارة"), "93°C")]
+        }
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(title).font(.subheadline.weight(.bold))
+                Spacer()
+                Image(systemName: "checkmark.seal.fill").foregroundStyle(tint)
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(row.0.uppercased()).font(.caption2.weight(.bold)).tracking(0.7).foregroundStyle(.secondary)
+                        Text(row.1).font(.caption.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(9)
+                    .background(tint.opacity(colorScheme == .dark ? 0.14 : 0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+            }
+        }
+        .padding(12)
+        .background(.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(tint.opacity(0.22), lineWidth: 1))
+        .accessibilityIdentifier("clip.passport.\(method).recipe")
     }
 
     private func recipeRow(_ number: String, _ title: String, _ value: String, _ icon: String) -> some View {

@@ -20,6 +20,35 @@ struct AdminAPI {
         URL(string: path, relativeTo: baseURL)!.absoluteURL
     }
 
+    func orderEventStream() async throws -> URLSession.AsyncBytes {
+        var request = URLRequest(url: url("/admin/api/orders/stream"))
+        request.httpMethod = "GET"
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = .infinity
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        guard let http = response as? HTTPURLResponse else { throw AdminAPIError.invalidResponse }
+        if http.statusCode == 401 { throw AdminAPIError.unauthorized }
+        guard (200..<300).contains(http.statusCode) else { throw AdminAPIError.server("Live order updates are unavailable (" + String(http.statusCode) + ").") }
+        return bytes
+    }
+
+    func orderPushConfiguration() async throws -> Bool {
+        let data = try await request("/admin/api/notifications/order-push/config")
+        let value = try JSONDecoder().decode(AdminValue.self, from: data)
+        return value["configured"].flag
+    }
+
+    func webPushSubscriptions() async throws -> [AdminPushSubscription] {
+        let data = try await request("/admin/api/notifications/order-push/subscriptions")
+        struct Response: Decodable { let subscriptions: [AdminPushSubscription] }
+        return try JSONDecoder().decode(Response.self, from: data).subscriptions
+    }
+
+    func removeWebPushSubscription(_ endpoint: String) async throws {
+        _ = try await request("/admin/api/notifications/order-push/unsubscribe", method: "POST", body: ["endpoint": endpoint])
+    }
+
     func request(
         _ path: String,
         method: String = "GET",

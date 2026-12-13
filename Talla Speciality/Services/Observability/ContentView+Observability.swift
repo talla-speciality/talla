@@ -47,7 +47,7 @@ extension ContentView {
         showLaunchSplash = false
         loadingError = nil
         hasLoadedProducts = true
-        savedAppLanguage = scenario == "arabic" ? AppLanguage.arabic.rawValue : AppLanguage.english.rawValue
+        savedAppLanguage = scenario == "arabic" || scenario == "audit-arabic" ? AppLanguage.arabic.rawValue : AppLanguage.english.rawValue
 
         let testEmail = "release-test@talla.test"
         savedCustomerEmail = testEmail
@@ -58,7 +58,7 @@ extension ContentView {
         )
 
         switch scenario {
-        case "checkout", "arabic", "layout", "coffee-club-intro":
+        case "checkout", "arabic", "layout", "coffee-club-intro", "audit", "audit-dark", "audit-arabic":
             let variant = Product.Variant(
                 id: "gid://shopify/ProductVariant/release-test", title: "Default", price: "8.500",
                 isAvailableForSale: true, requiresShipping: false, weightGrams: 250
@@ -77,6 +77,13 @@ extension ContentView {
                 id: "release-test-customer", firstName: "Release", lastName: "Test", email: testEmail
             )
             isCheckoutPresented = scenario == "checkout" || scenario == "arabic"
+            if scenario.hasPrefix("audit") {
+                savedAppearanceMode = scenario == "audit-dark" ? "dark" : "light"
+                savedRecentlyViewedProductIDs = product.id
+                let orderJSON = #"[{"id":"audit-cancelled","title":"Cancelled coffee","total":"BHD 5.000","status":"Cancelled","createdAt":"2026-12-01T12:00:00Z","items":[{"name":"Ethiopia","quantity":1}]}]"#
+                orderHistory = (try? JSONDecoder().decode([AccountOrder].self, from: Data(orderJSON.utf8))) ?? []
+                DispatchQueue.main.async { activeTab = .shop }
+            }
             if scenario == "layout" {
                 // Apply navigation after the tab hierarchy mounts so persisted state
                 // cannot win the initial selection race.

@@ -201,12 +201,12 @@ private struct GulfCoffeeMapView: View {
                     .background(TallaTheme.Colors.brandSoft, in: Capsule())
             }
 
-            Text("Find your next\nTalla coffee stop.")
+            Text("Gulf coffee map")
                 .font(.system(size: 34, weight: .semibold, design: .serif))
                 .foregroundStyle(Color(hex: 0xFFF4DE))
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("A considered guide to cafés, beans and the people making coffee better across the Gulf.")
+            Text("Find cafés, roasters, and Talla beans.")
                 .font(.system(size: 16, weight: .regular, design: .rounded))
                 .foregroundStyle(colorScheme == .dark ? Color(hex: 0xD9BFA4) : Color(hex: 0x6F5B4E))
                 .fixedSize(horizontal: false, vertical: true)
@@ -274,12 +274,9 @@ private struct GulfCoffeeMapView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("The Gulf, one cup at a time")
+                    Text("Gulf picks")
                         .font(.system(size: 23, weight: .semibold, design: .serif))
                         .foregroundStyle(primaryText)
-                    Text("Start with the places Talla is watching closely.")
-                        .font(.system(size: 14, design: .rounded))
-                        .foregroundStyle(secondaryText)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
@@ -335,7 +332,7 @@ private struct GulfCoffeeMapView: View {
                 Text(verificationSummary)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(primaryText)
-                Text("Only verified or link-verified places appear as map pins. Other entries are pilots awaiting admin review.")
+                Text("Pins are verified or link-verified.")
                     .font(.system(size: 12, design: .rounded))
                     .foregroundStyle(secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -348,7 +345,7 @@ private struct GulfCoffeeMapView: View {
 
     private var categoryFilters: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Browse by what you need")
+            Text("Filter by need")
                 .font(.system(size: 13, weight: .bold, design: .rounded))
                 .foregroundStyle(secondaryText)
                 .textCase(.uppercase)

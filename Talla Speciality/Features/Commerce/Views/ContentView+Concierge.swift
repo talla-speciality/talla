@@ -189,7 +189,7 @@ extension ContentView {
                 }
             }
 
-            Text("Ask about beans, recipes, grinders, espresso, water, or your next cup.")
+            Text("Ask anything about coffee.")
                 .font(bodyFont(size: 12))
                 .foregroundColor(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)
@@ -212,7 +212,7 @@ extension ContentView {
                     Text("What are we brewing today?")
                         .font(displayFont(size: 25))
                         .foregroundColor(primaryTextColor)
-                    Text("Start with a question. You can keep talking naturally from there.")
+                    Text("Start with a question.")
                         .font(bodyFont(size: 13))
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -457,7 +457,7 @@ extension ContentView {
                         .textCase(.uppercase)
                         .foregroundColor(primaryTextColor)
 
-                    Text(AppLocalization.text("talla_ai_detail", fallback: "Ask about beans, grinders, scales, drippers, espresso, recipes, water, or any coffee problem."))
+                    Text(AppLocalization.text("talla_ai_detail", fallback: "Ask about coffee, gear, recipes, or brewing."))
                         .font(bodyFont(size: 12))
                         .foregroundColor(secondaryTextColor)
                         .lineLimit(2)
@@ -623,7 +623,7 @@ extension ContentView {
                     Text("Your coffee coach is here")
                         .font(labelFont(size: 10, weight: .bold))
                         .foregroundColor(readableBrandGoldColor)
-                    Text("Ask a question, then keep going with follow-ups like ‘why?’, ‘what should I change first?’, or ‘show me the Talla option.’")
+                    Text("Ask a question, then refine the answer with follow-ups.")
                         .font(bodyFont(size: 12))
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -640,19 +640,6 @@ extension ContentView {
 
             if let conciergeResult {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "cup.and.saucer.fill")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(readableBrandGoldColor)
-                        Text("TALLA AI")
-                            .font(labelFont(size: 9, weight: .bold))
-                            .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1.4)
-                            .textCase(.uppercase)
-                            .foregroundColor(readableBrandGoldColor)
-
-                        Spacer(minLength: 0)
-                    }
-
                     if conciergeMessages.isEmpty {
                         Text("Here’s the next step I’d try")
                             .font(labelFont(size: 10, weight: .semibold))

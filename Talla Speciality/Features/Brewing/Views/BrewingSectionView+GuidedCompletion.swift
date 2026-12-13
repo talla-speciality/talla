@@ -657,7 +657,6 @@ extension BrewingSectionView {
 
     func saveAfterBrewToJournal() {
         saveAfterBrewJournalEntryIfNeeded()
-        saveCurrentRecipe()
         clearPersistedBrewSession()
         brewModeRunID = UUID()
         isBrewModeRunning = false
@@ -755,7 +754,7 @@ extension BrewingSectionView {
     func saveAfterBrewJournalEntryIfNeeded() {
         guard !isAfterBrewSavedToJournal else { return }
         let feedbackTags = Array(afterBrewSelections.union(afterBrewMoreOfSelections)).sorted()
-        guidedBrewCompletedAction(selectedBrewModeMethod, validCoffeeAmount, validRatioValue, validWaterAmount, brewModeElapsedSeconds, selectedPurchasedCoffeeID, capturedBrewSamples, feedbackTags, afterBrewNotes)
+        guidedBrewCompletedAction(selectedBrewModeMethod, validCoffeeAmount, validRatioValue, validWaterAmount, brewModeElapsedSeconds, selectedPurchasedCoffeeID, capturedBrewSamples, feedbackTags, afterBrewNotes, currentRecipeRecord)
         isAfterBrewSavedToJournal = true
     }
 

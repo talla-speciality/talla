@@ -38,7 +38,7 @@ struct WelcomeOverlayView: View {
                         .foregroundColor(primaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text(AppLocalization.text("welcome_intro", fallback: "Choose a starting point and Talla will take you to the right shelf. You can still set up your account anytime."))
+                    Text(AppLocalization.text("welcome_intro", fallback: "Choose a path to get started."))
                         .font(bodyFont)
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -48,19 +48,19 @@ struct WelcomeOverlayView: View {
                     welcomeChoiceButton(
                         icon: "leaf.fill",
                         title: AppLocalization.text("welcome_choice_beans", fallback: "I want beans"),
-                        detail: AppLocalization.text("welcome_choice_beans_detail", fallback: "Browse whole bean and Arabic coffee."),
+                        detail: AppLocalization.text("welcome_choice_beans_detail", fallback: "Whole bean and Arabic coffee."),
                         choice: .beans
                     )
                     welcomeChoiceButton(
                         icon: "cup.and.saucer.fill",
                         title: AppLocalization.text("welcome_choice_drinks", fallback: "I want ready drinks"),
-                        detail: AppLocalization.text("welcome_choice_drinks_detail", fallback: "Go to cups, bottles, and daily pours."),
+                        detail: AppLocalization.text("welcome_choice_drinks_detail", fallback: "Cups, bottles, and daily pours."),
                         choice: .drinks
                     )
                     welcomeChoiceButton(
                         icon: "gift.fill",
                         title: AppLocalization.text("welcome_choice_gifts", fallback: "I want gifts"),
-                        detail: AppLocalization.text("welcome_choice_gifts_detail", fallback: "Find boxes and thoughtful coffee gifts."),
+                        detail: AppLocalization.text("welcome_choice_gifts_detail", fallback: "Boxes and coffee gifts."),
                         choice: .gifts
                     )
                 }
@@ -368,6 +368,8 @@ struct DetailStatusCardView: View {
 }
 
 struct CoffeeBeansBurstView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var expanded = false
     let accentColor: Color
     let id: Int
 
@@ -385,16 +387,22 @@ struct CoffeeBeansBurstView: View {
             ForEach(beans.indices, id: \.self) { index in
                 CoffeeBeanParticle(color: accentColor)
                     .rotationEffect(.degrees(beans[index].rotation))
-                    .offset(x: beans[index].x, y: beans[index].y)
+                    .offset(x: expanded ? beans[index].x : 0, y: expanded ? beans[index].y : 0)
                     .opacity(0.88)
-                    .scaleEffect(index.isMultiple(of: 2) ? 1.05 : 0.9)
+                    .scaleEffect(expanded ? (index.isMultiple(of: 2) ? 1.05 : 0.9) : 0.2)
                     .animation(
                         .spring(response: 0.42, dampingFraction: 0.7).delay(beans[index].delay),
-                        value: id
+                        value: expanded
                     )
             }
         }
         .frame(width: 150, height: 130)
+        .task(id: id) {
+            expanded = false
+            withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.7)) {
+                expanded = true
+            }
+        }
         .accessibilityHidden(true)
     }
 }

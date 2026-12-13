@@ -163,7 +163,6 @@ struct SocialCoffeeView: View {
         switch selectedSocialArea {
         case .gifting:
             VStack(alignment: .leading, spacing: 22) {
-                quickActions
                 giftingSection
             }
         case .groupOrders:
@@ -185,7 +184,7 @@ struct SocialCoffeeView: View {
             Text(AppLocalization.text("social_coffee_hero_title", fallback: "Send a little warmth."))
                 .font(.system(size: 31, weight: .semibold, design: .serif))
                 .foregroundStyle(primary)
-            Text(AppLocalization.text("social_coffee_hero_detail", fallback: "Gift a cup, gather your people, and keep the coffees worth remembering close."))
+            Text(AppLocalization.text("social_coffee_hero_detail", fallback: "Gift coffee, gather your people, and save the moments worth remembering."))
                 .font(.subheadline)
                 .foregroundStyle(secondary)
         }
@@ -217,30 +216,9 @@ struct SocialCoffeeView: View {
         .accessibilityLabel("Open bag, \(cartCount) item\(cartCount == 1 ? "" : "s")")
     }
 
-    private var quickActions: some View {
-        HStack(spacing: 10) {
-            socialAction(AppLocalization.text("social_coffee_send", fallback: "Send coffee"), systemImage: "paperplane.fill", flow: .sendCoffee)
-            socialAction(AppLocalization.text("social_coffee_gift_card", fallback: "Gift card"), systemImage: "gift.fill", flow: .giftCard)
-            socialAction(AppLocalization.text("social_coffee_group_order", fallback: "Group order"), systemImage: "person.3.fill", flow: .groupOrder)
-        }
-    }
-
-    private func socialAction(_ title: String, systemImage: String, flow: SocialCoffeeFlow) -> some View {
-        Button { presentedFlow = flow } label: {
-            VStack(spacing: 9) {
-                Image(systemName: systemImage).font(.system(size: 18, weight: .semibold)).foregroundStyle(TallaTheme.Colors.ink)
-                Text(title).font(.caption.weight(.semibold)).foregroundStyle(primary).multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity, minHeight: 78)
-            .padding(.horizontal, 4)
-            .background(surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
-
     private var giftingSection: some View {
         socialCard(title: AppLocalization.text("social_coffee_gifting_title", fallback: "Gifting that feels personal"), eyebrow: AppLocalization.text("social_coffee_gifting_eyebrow", fallback: "SEND WITH INTENTION"), icon: "gift") {
-            Text(AppLocalization.text("social_coffee_gifting_detail", fallback: "Send a coffee by link or WhatsApp, gift beans or a brew kit, or leave a suspended coffee for whoever needs a good moment."))
+            Text(AppLocalization.text("social_coffee_gifting_detail", fallback: "Send coffee, beans, or a brew kit."))
                 .font(.subheadline).foregroundStyle(secondary)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 giftingAction("Send by link", systemImage: "link", highlighted: true) { presentedFlow = .sendCoffee }
@@ -460,7 +438,7 @@ struct SocialCoffeeView: View {
 
     private var peopleSection: some View {
         socialCard(title: AppLocalization.text("social_coffee_people_title", fallback: "Your coffee people"), eyebrow: AppLocalization.text("social_coffee_people_eyebrow", fallback: "FOLLOW THE CRAFT"), icon: "heart") {
-            Text("Find public coffee profiles and follow their tasting notes. Friend, barista, and roaster labels are self-described, not verified by Talla.")
+            Text("Follow public coffee profiles and tasting notes. Labels are self-described.")
                 .font(.caption).foregroundStyle(secondary)
             if isSignedIn {
                 Label(syncStatus, systemImage: hasLoadedCloudProfile ? "checkmark.icloud.fill" : "icloud")
@@ -1038,7 +1016,7 @@ private struct SocialCoffeeFlowSheet: View {
                                     }
                                 } label: { Label("Add prepaid coffee gift to bag", systemImage: "gift.fill") }
                                 .disabled(recipient.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || selectedSuspendedVariant == nil)
-                                Text("After online payment, share the redeemable gift link or send it on WhatsApp from your order. Staff redeem it once at the counter.")
+                Text("After payment, share the gift link. Staff redeem it once at the counter.")
                                     .font(.caption).foregroundStyle(secondary)
                             }
                         } else {
@@ -1071,7 +1049,7 @@ private struct SocialCoffeeFlowSheet: View {
                             TextField("Recipient email", text: $recipientEmail)
                                 .textInputAutocapitalization(.never).keyboardType(.emailAddress).textContentType(.emailAddress)
                             TextField("Gift message (optional)", text: $message, axis: .vertical).lineLimit(2...4)
-                            Text("Shopify sends the digital card and redemption code to the recipient when the order is fulfilled.").font(.caption).foregroundStyle(secondary)
+                            Text("Shopify sends the card and code when the order is fulfilled.").font(.caption).foregroundStyle(secondary)
                         }
                         Section {
                             Button {
@@ -1097,7 +1075,7 @@ private struct SocialCoffeeFlowSheet: View {
                     if isSignedIn {
                         if let createdGroup, let inviteCode = createdGroup.inviteCode, let inviteURL = groupInviteURL(createdGroup.id, inviteCode) {
                             Section("Invite your people") {
-                                Text("\(createdGroup.name) is open for 48 hours. Friends sign in before they can see or add to this order.").font(.subheadline).foregroundStyle(secondary)
+                                Text("\(createdGroup.name) is open for 48 hours. Friends sign in to join.").font(.subheadline).foregroundStyle(secondary)
                                 ShareLink(item: inviteURL, subject: Text("Join our Talla coffee order"), message: Text("Add your coffee to \(createdGroup.name) ☕️")) { Label("Share group invite", systemImage: "square.and.arrow.up") }
                                 Text(inviteURL.absoluteString).font(.caption2).foregroundStyle(secondary).textSelection(.enabled)
                             }
@@ -1129,7 +1107,7 @@ private struct SocialCoffeeFlowSheet: View {
                                 }
                             }
                             Section {
-                                Text("Each sponsored coffee becomes a 30-day counter credit. Show the shareable QR from your order; Talla staff redeem each drink once and can see the remaining balance.")
+                                Text("Each sponsored coffee is a 30-day counter credit. Show the QR to redeem.")
                                     .font(.caption).foregroundStyle(secondary)
                                 Button {
                                     guard let product = selectedSuspendedProduct, let variant = selectedSuspendedVariant else { return }

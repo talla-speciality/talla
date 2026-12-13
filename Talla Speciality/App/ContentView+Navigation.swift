@@ -331,6 +331,7 @@ extension ContentView {
         }
 
         let searchQuery = queryItems.first(where: { $0.name == "q" || $0.name == "search" })?.value ?? ""
+        let categoryQuery = queryItems.first(where: { $0.name == "category" })?.value ?? "all"
 
         if let orderLink = TallaOrderDeepLink.parse(url) {
             hasSeenWelcome = true
@@ -369,6 +370,11 @@ extension ContentView {
 
         if isUniversalLink, pathTokens.first == "collections", let handle = pathTokens.dropFirst().first {
             openShop(category: appCategoryKey(forCollectionHandle: handle), searchQuery: searchQuery)
+            return
+        }
+
+        if destination == "shop" {
+            openShop(category: categoryQuery, searchQuery: searchQuery)
             return
         }
 

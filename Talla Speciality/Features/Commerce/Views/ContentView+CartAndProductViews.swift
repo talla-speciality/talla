@@ -334,7 +334,7 @@ extension ContentView {
                 .font(titleFont(size: 22))
                 .foregroundColor(primaryTextColor)
 
-            Text(AppLocalization.text("cart_empty_guidance", fallback: "Start with coffee, tools, or gifts. Your selected items will appear here before checkout."))
+            Text(AppLocalization.text("cart_empty_guidance", fallback: "Add coffee, tools, or gifts to get started."))
                 .font(bodyFont(size: 14))
                 .foregroundColor(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)
@@ -361,6 +361,10 @@ extension ContentView {
     var cartReviewContent: some View {
         VStack(alignment: .leading, spacing: 18) {
             cartItemsListSection
+            if remoteAppSettings?.beanBundle?.enabled ?? true,
+               !isCoffeeClubActive && !isCafePassActive && beanBundleBagCount > 0 {
+                beanBundleOfferSection
+            }
             if isCafePassEligible { cafePassOfferSection }
             if isCoffeeClubEligible {
                 coffeeClubOfferSection
@@ -375,6 +379,53 @@ extension ContentView {
         }
     }
 
+    var beanBundleOfferSection: some View {
+        Button {
+            TallaTelemetry.shared.track("bean_bundle_cart_cta_tapped", properties: ["bag_count": String(beanBundleBagCount)])
+            openShop(category: "coffee-beans", searchQuery: "bundle")
+        } label: {
+        HStack(spacing: 10) {
+            Text("+1")
+                .font(.system(size: 26, weight: .black, design: .rounded))
+                .foregroundColor(TallaTheme.Colors.brandSoft)
+                .frame(width: 34)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Label("Bean bundle offer", systemImage: "shippingbox.fill")
+                    .font(labelFont(size: 11, weight: .bold))
+                    .foregroundColor(TallaTheme.Colors.brandSoft)
+                Text(beanBundleNextTierText ?? "Add more coffee bags to unlock a bundle saving.")
+                    .font(bodyFont(size: 11))
+                    .foregroundColor(.white.opacity(0.82))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                HStack(spacing: 7) {
+                    ProgressView(value: min(Double(beanBundleBagCount) / 5.0, 1.0))
+                        .tint(TallaTheme.Colors.brandSoft)
+                        .frame(maxWidth: 110)
+                    if beanBundleDiscount > 0 {
+                        Text("Save \(formattedCustomerCurrency(beanBundleDiscount))")
+                            .font(labelFont(size: 9, weight: .semibold))
+                            .foregroundColor(TallaTheme.Colors.brandSoft)
+                            .lineLimit(1)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(.white.opacity(0.82))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Color(hex: 0x151515), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(TallaTheme.Colors.brandSoft.opacity(0.3), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("cart.beanBundleOffer")
+        .accessibilityHint("Opens eligible coffee beans")
+    }
+
     var cafePassOfferSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Toggle(isOn: $isCafePassPrepaid) {
@@ -382,7 +433,7 @@ extension ContentView {
                     Text(suspendedCoffeePass && isGiftOrder ? "A prepaid coffee gift" : suspendedCoffeePass ? "Suspended coffees for the community" : "Daily cup café pass")
                         .font(labelFont(size: 14, weight: .bold))
                         .foregroundColor(primaryTextColor)
-                    Text("Prepay \(cafePassCreditCount) of this drink at its current menu price. Valid for 30 days after payment; no discount.")
+                    Text("Prepay \(cafePassCreditCount) drinks. Valid for 30 days; no discount.")
                         .font(bodyFont(size: 12))
                         .foregroundColor(secondaryTextColor)
                 }
@@ -478,22 +529,22 @@ extension ContentView {
     var coffeeClubOfferDetail: String {
         switch coffeeClubPlanType {
         case "drip-bags":
-            return "Prepaid plan: save \(configuredCoffeeClubDiscountPercent)% on every shipment. Delivery is charged for all \(configuredCoffeeClubShipmentCount) shipments."
+            return "Save \(configuredCoffeeClubDiscountPercent)% per shipment. Delivery is charged for all \(configuredCoffeeClubShipmentCount)."
         case "filters":
-            return "Prepaid filter plan: one shipment every 12 weeks. Delivery is charged for all \(configuredCoffeeClubShipmentCount) shipments."
+            return "One shipment every 12 weeks. Delivery is charged for all \(configuredCoffeeClubShipmentCount)."
         case "equipment":
-            return "Prepaid consumables plan: one shipment every 12 weeks. Delivery is charged for all shipments."
+            return "Consumables every 12 weeks. Delivery is charged for all shipments."
         case "office":
-            return "Prepaid office supply every \(coffeeClubIntervalWeeks) weeks; choose at least two bags per shipment for your team. Start a new plan when this one is complete."
+            return "Office supply every \(coffeeClubIntervalWeeks) weeks; minimum two bags per shipment."
         case "arabic-coffee":
-            return "Prepaid plan: \(configuredCoffeeClubShipmentCount) deliveries every \(coffeeClubIntervalWeeks) weeks. Start a new plan when this one is complete."
+            return "\(configuredCoffeeClubShipmentCount) deliveries every \(coffeeClubIntervalWeeks) weeks."
         case "seasonal-box":
-            return "Prepaid discovery plan: one box every season. Delivery is charged for all \(configuredCoffeeClubShipmentCount) shipments."
+            return "One discovery box each season. Delivery is charged for all \(configuredCoffeeClubShipmentCount)."
         default:
             return String(
                 format: AppLocalization.text(
                     "coffee_club_prepaid_detail",
-                    fallback: "Prepaid plan: save %d%% on every bag. One shipment every %d weeks; delivery is charged for all %d shipments."
+                    fallback: "Save %d%% per bag. Ships every %d weeks; delivery is charged for all %d shipments."
                 ),
                 configuredCoffeeClubDiscountPercent,
                 coffeeClubIntervalWeeks,
@@ -807,7 +858,7 @@ extension ContentView {
             Label("Business order details", systemImage: "building.2.fill")
                 .font(labelFont(size: 14, weight: .bold))
                 .foregroundColor(primaryTextColor)
-            Text("Prepaid now for all plan shipments. These details will be attached to your order for business records; this plan does not renew automatically.")
+                Text("Add business details for this prepaid plan. It does not renew automatically.")
                 .font(bodyFont(size: 12))
                 .foregroundColor(secondaryTextColor)
             TextField("Company legal name (required)", text: $officeCompanyName)
@@ -1531,7 +1582,7 @@ extension ContentView {
             .buttonStyle(.plain)
 
             if isCheckoutNoteExpanded {
-                Text(AppLocalization.text("checkout_note_detail", fallback: "Payment is completed securely through Shopify. Return to Talla afterwards to track your order and receive Beans."))
+                Text(AppLocalization.text("checkout_note_detail", fallback: "Secure payment opens in Shopify. Return here to track your order and earn Beans."))
                     .font(bodyFont(size: 13))
                     .foregroundColor(secondaryTextColor)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1570,6 +1621,19 @@ extension ContentView {
                         .foregroundColor(secondaryTextColor)
                     Spacer()
                         Text("-\(formattedCustomerCurrency(coffeeClubDiscount))")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(readableBrandGoldColor)
+                        .monospacedDigit()
+                }
+            }
+
+            if beanBundleDiscount > 0 && !isCoffeeClubActive && !isCafePassActive {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Bean bundle saving")
+                        .font(.footnote)
+                        .foregroundColor(secondaryTextColor)
+                    Spacer()
+                    Text("-\(formattedCustomerCurrency(beanBundleDiscount))")
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(readableBrandGoldColor)
                         .monospacedDigit()
@@ -1702,7 +1766,7 @@ extension ContentView {
             if usesShopifyCalculatedShipping {
                 Text(AppLocalization.text(
                     "international_checkout_payment_hint",
-                    fallback: "For destinations outside the GCC, choose Cash on Delivery to continue to Shopify Checkout. Shopify will show the shipping rate and payment methods available for your country."
+                    fallback: "For destinations outside the GCC, continue with Cash on Delivery. Shopify will show shipping and payment options."
                 ))
                 .font(bodyFont(size: 12))
                 .foregroundColor(secondaryTextColor)
@@ -1713,7 +1777,7 @@ extension ContentView {
                 Label(
                     AppLocalization.text(
                         "coffee_club_payment_note",
-                        fallback: "This is one prepaid purchase, not an automatic renewal. Cash on Delivery is unavailable."
+                        fallback: "One prepaid purchase; no automatic renewal. Cash on Delivery is unavailable."
                     ),
                     systemImage: "checkmark.shield.fill"
                 )
@@ -1835,7 +1899,7 @@ extension ContentView {
                 .textCase(.uppercase)
                 .foregroundColor(readableBrandGoldColor)
 
-            Text(AppLocalization.text("rewards_voucher_detail", fallback: "Apply a reward before opening checkout, or continue without one. Promo codes can be used once per customer."))
+            Text(AppLocalization.text("rewards_voucher_detail", fallback: "Apply a reward before checkout, or continue without one."))
                 .font(bodyFont(size: 12))
                 .foregroundColor(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)

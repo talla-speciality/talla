@@ -289,7 +289,7 @@ struct CoffeeEducationView: View {
                 let diameter = min(220, max(150, geometry.size.width - 110))
                 let labelRadius = diameter / 2 + 25
                 ZStack {
-                    Circle().fill(Color(hex: 0xF3E7D6)).frame(width: diameter, height: diameter)
+                    Circle().fill(TallaTheme.Colors.lightElevatedSurface).frame(width: diameter, height: diameter)
                     Circle().stroke(TallaTheme.Colors.ink.opacity(0.30), lineWidth: 1).frame(width: diameter * 0.67, height: diameter * 0.67)
                     Circle().fill(TallaTheme.Colors.ink.opacity(0.22)).frame(width: diameter * 0.43, height: diameter * 0.43)
                     Text(selectedFamily).font(.headline).foregroundStyle(TallaTheme.Colors.ink).multilineTextAlignment(.center).frame(width: 78)

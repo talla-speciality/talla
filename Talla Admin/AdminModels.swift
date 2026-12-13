@@ -380,6 +380,12 @@ struct AdminPushRegistrationResponse: Codable {
     let configured: Bool?
 }
 
+struct AdminPushSubscription: Codable, Identifiable, Hashable {
+    let endpoint: String
+    let host: String
+    var id: String { endpoint }
+}
+
 enum AdminOrderStatus {
     static let all = [
         "Pending", "Confirmed", "Preparing", "Roasting", "Resting", "Packed",

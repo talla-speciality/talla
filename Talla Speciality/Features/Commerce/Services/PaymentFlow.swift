@@ -1532,11 +1532,16 @@ struct MastercardPaymentSheet: View {
 
     private func succeed() {
         flow.transition(to: .succeeded)
-        TallaTelemetry.shared.track("purchase_completed", properties: [
+        var purchaseProperties = [
             "method": context.kind == .applePay ? "apple_pay" : "card",
             "amount": context.session.amount,
             "currency": context.session.currency
-        ])
+        ]
+        if UserDefaults.standard.bool(forKey: "talla.metrics.beanBundleCheckoutStarted") {
+            purchaseProperties["bean_bundle"] = "true"
+            UserDefaults.standard.removeObject(forKey: "talla.metrics.beanBundleCheckoutStarted")
+        }
+        TallaTelemetry.shared.track("purchase_completed", properties: purchaseProperties)
         UserDefaults.standard.set(true, forKey: "talla.metrics.purchaseCompleted.v1")
         dismiss()
     }

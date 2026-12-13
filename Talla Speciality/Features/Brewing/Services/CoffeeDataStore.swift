@@ -100,6 +100,17 @@ final class CoffeeDataStore: ObservableObject {
         return (try? context.fetch(descriptor))?.compactMap { try? JSONSerialization.jsonObject(with: $0.payload) as? [String: Any] } ?? []
     }
 
+    func isDeleted(entityType: String, id: UUID) -> Bool {
+        let key = "\(entityType):\(id.uuidString.lowercased())"
+        let descriptor = FetchDescriptor<CoffeeSyncEnvelope>(predicate: #Predicate { $0.compoundID == key })
+        return (try? context.fetch(descriptor).first)?.deletedAt != nil
+    }
+
+    func containsRecipe(matching object: [String: Any]) -> Bool {
+        guard let fingerprint = recipeFingerprint(object) else { return false }
+        return legacyObjects(entityType: "recipe").contains { recipeFingerprint($0) == fingerprint }
+    }
+
     func replaceLegacyRecords(entityType: String, objects: [[String: Any]]) throws {
         if entityType == "recipe" {
             try replaceRecipeRecords(objects, tombstoneMissing: true)
@@ -265,6 +276,7 @@ final class CoffeeDataStore: ObservableObject {
         }
         do {
             let cursor = try syncCursor(for: normalizedOwner)
+            try reconcileCartConflicts()
             let dirty = try context.fetch(FetchDescriptor<CoffeeSyncEnvelope>(predicate: #Predicate { $0.dirty }))
             let allChanges = dirty.compactMap(syncChange(from:))
             var batches = allChanges.chunked(into: Self.maximumChangesPerRequest)
@@ -412,17 +424,59 @@ final class CoffeeDataStore: ObservableObject {
         if envelope.modelContext == nil { context.insert(envelope) }
         let submitted = submittedChanges.first { ($0["entityType"] as? String) == type && ($0["id"] as? String)?.lowercased() == idString.lowercased() }
         let submittedData = (submitted?["payload"] as? [String: Any]).flatMap { try? JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys]) }
-        if envelope.dirty && !conflicts.contains(key) && envelope.payload != submittedData {
-            // A local edit made while the request was in flight must be pushed next.
-            envelope.baseRevision = (record["revision"] as? NSNumber)?.int64Value ?? envelope.baseRevision
+        let remoteDeletedAt = (record["deletedAt"] as? String).flatMap(Self.iso.date(from:))
+        let submittedDeletedAt = (submitted?["deletedAt"] as? String).flatMap(Self.iso.date(from:))
+        let revision = (record["revision"] as? NSNumber)?.int64Value ?? envelope.baseRevision
+        if envelope.dirty && envelope.deletedAt != nil && remoteDeletedAt == nil {
+            // Rebase deletions instead of replacing them with a stale live copy.
+            envelope.baseRevision = revision
+            envelope.conflictedPayload = nil
             return
         }
-        if conflicts.contains(key) { envelope.conflictedPayload = envelope.payload }
+        if envelope.dirty && remoteDeletedAt == nil
+            && (!conflicts.contains(key) || submitted != nil)
+            && (envelope.payload != submittedData || envelope.deletedAt != submittedDeletedAt) {
+            // A local edit made while the request was in flight must be pushed next.
+            envelope.baseRevision = revision
+            return
+        }
+        if type == "activeCart", conflicts.contains(key), remoteDeletedAt == nil,
+           cartTimestamp(envelope.payload) > cartTimestamp(data) {
+            envelope.baseRevision = revision
+            envelope.conflictedPayload = nil
+            envelope.dirty = true
+            return
+        }
+        if conflicts.contains(key) && type != "activeCart" && remoteDeletedAt == nil && envelope.payload != data {
+            envelope.conflictedPayload = envelope.payload
+        } else {
+            envelope.conflictedPayload = nil
+        }
         envelope.payload = data
         envelope.updatedAt = Self.iso.date(from: record["updatedAt"] as? String ?? "") ?? .now
-        envelope.deletedAt = (record["deletedAt"] as? String).flatMap(Self.iso.date(from:))
-        envelope.baseRevision = (record["revision"] as? NSNumber)?.int64Value ?? envelope.baseRevision
+        envelope.deletedAt = remoteDeletedAt
+        envelope.baseRevision = revision
         envelope.dirty = false
+    }
+
+    private func cartTimestamp(_ data: Data) -> Date {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let value = object["updatedAt"] as? String else { return .distantPast }
+        return Self.iso.date(from: value) ?? ISO8601DateFormatter().date(from: value) ?? .distantPast
+    }
+
+    private func reconcileCartConflicts() throws {
+        let descriptor = FetchDescriptor<CoffeeSyncEnvelope>(predicate: #Predicate {
+            $0.entityType == "activeCart" && $0.conflictedPayload != nil
+        })
+        for envelope in try context.fetch(descriptor) {
+            if let local = envelope.conflictedPayload, cartTimestamp(local) > cartTimestamp(envelope.payload) {
+                envelope.payload = local
+                envelope.dirty = true
+            }
+            envelope.conflictedPayload = nil
+        }
+        try context.save()
     }
 
     private func migrateRecipes(_ json: String?) throws {

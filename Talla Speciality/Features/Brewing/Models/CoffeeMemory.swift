@@ -20,7 +20,7 @@ extension ContentView {
     }
 
     struct SyncedActiveCart: Codable, Identifiable {
-        struct Item: Codable {
+        struct Item: Codable, Equatable {
             let productID: String
             let variantID: String
             let quantity: Int

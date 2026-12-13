@@ -125,10 +125,10 @@ extension ContentView {
     var homeDynamicSectionOrder: [String] {
         // Announcements are shown as a launch popup so the Home feed stays
         // focused and the same message is not repeated on the page.
-        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "quickDrinks", "signatureRoasts", "seasonalEvents", "more"]
+        let fallback = ["coffeeShelf", "orderTracking", "brewAgain", "winter", "quickDrinks", "signatureRoasts", "more"]
         let configured = remoteAppSettings?.ui?.homeSectionOrder ?? fallback
         let hidden = Set(remoteAppSettings?.ui?.hiddenHomeSections ?? [])
-        let known = Set(fallback)
+        let known = Set(fallback + ["seasonalEvents"])
         let configuredOrder = configured.filter { known.contains($0) && !hidden.contains($0) }
         var prioritized: [String] = []
         if !hidden.contains("coffeeShelf") {
@@ -245,6 +245,7 @@ extension ContentView {
         }
     }
 
+
     var homeSectionOrder: [String] {
         homeDynamicSectionOrder
     }
@@ -252,7 +253,8 @@ extension ContentView {
     @ViewBuilder
     func homeSectionView(_ section: String) -> some View {
         switch section {
-        case "coffeeShelf": homePurchasedCoffeeShelf
+        case "coffeeShelf":
+            homePurchasedCoffeeShelf
         case "orderTracking": homeActiveOrderCard
         case "brewAgain": homeBrewAgainCard
         case "winter": winterCollection
@@ -263,7 +265,7 @@ extension ContentView {
         case "seasonalEvents": seasonalEventsSection
         case "announcement": appAnnouncementCard
         case "more":
-            appMoreHomeSections
+            EmptyView()
         default: EmptyView()
         }
     }
@@ -308,7 +310,10 @@ extension ContentView {
     @ViewBuilder
     var homeBrewAgainCard: some View {
         if let recipe = brewAgainHistoryItems.first {
-            Button { openBrewing() } label: {
+            Button {
+                pendingHomeBrewRecipe = recipe
+                openBrewing()
+            } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "drop.fill")
                         .foregroundColor(readableBrandGoldColor)
@@ -338,17 +343,6 @@ extension ContentView {
         }
     }
 
-    @ViewBuilder
-    var appMoreHomeSections: some View {
-        homeMoreSectionsToggle
-        if isHomeMoreExpanded {
-            Group {
-                if remoteAppSettings?.homeSections.showPassport != false { tallaPassportSection }
-                homeRecentlyViewedShelf
-            }
-            .transition(.opacity.combined(with: .move(edge: .top)))
-        }
-    }
 
     @ViewBuilder
     var winterCollection: some View {
@@ -357,20 +351,15 @@ extension ContentView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(AppLocalization.text("winter_collection_eyebrow", fallback: "Seasonal at Talla"))
-                            .font(labelFont(size: 10, weight: .semibold))
-                            .tracking(AppLocalization.letterSpacing(3))
-                            .textCase(.uppercase)
-                            .foregroundColor(readableBrandGoldColor)
                         Text(AppLocalization.text("winter_collection_title", fallback: "Winter favorites"))
-                            .font(displayFont(size: 24))
+                            .font(displayFont(size: 22))
                             .foregroundColor(primaryTextColor)
                     }
                     Spacer(minLength: 12)
                     Button {
                         openShop(category: "winter")
                     } label: {
-                        Label(AppLocalization.text("browse_winter", fallback: "Browse winter"), systemImage: "arrow.forward")
+                        Label(AppLocalization.text("browse_winter", fallback: "Shop winter"), systemImage: "arrow.forward")
                             .font(labelFont(size: 11, weight: .bold))
                             .textCase(.uppercase)
                             .foregroundColor(readableBrandGoldColor)
@@ -426,7 +415,7 @@ extension ContentView {
 
                     VStack(spacing: 0) {
                         Rectangle()
-                            .fill(Color(hex: 0xD9B181))
+                            .fill(TallaTheme.Colors.brandSoft)
                             .frame(height: 6)
                             .overlay(Rectangle().fill(Color.white.opacity(0.20)).frame(height: 1), alignment: .top)
                             .shadow(color: .black.opacity(0.38), radius: 5, y: -3)
@@ -438,7 +427,7 @@ extension ContentView {
                 .background(walnutShelfSurface(tint: TallaTheme.Colors.ink, tintOpacity: 0.10))
             }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color(hex: 0xD8AE7C).opacity(0.55), lineWidth: 0.8))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(TallaTheme.Colors.brandSoft.opacity(0.45), lineWidth: 0.8))
             .shadow(color: .black.opacity(isLightAppearance ? 0.16 : 0.32), radius: 10, y: 5)
             .padding(.horizontal, 18)
             .padding(.bottom, 14)
@@ -804,47 +793,6 @@ extension ContentView {
         .background(elevatedSurfaceColor.opacity(0.72), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    var homeMoreSectionsToggle: some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.22)) {
-                isHomeMoreExpanded.toggle()
-            }
-        } label: {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(AppLocalization.text("more_from_talla", fallback: "More from Talla"))
-                        .font(titleFont(size: 17))
-                        .foregroundColor(primaryTextColor)
-                    Text(AppLocalization.text("more_from_talla_summary", fallback: "Passport and recent discoveries"))
-                        .font(bodyFont(size: 12))
-                        .foregroundColor(secondaryTextColor)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: isHomeMoreExpanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(readableBrandGoldColor)
-            }
-            .padding(15)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardFillColor)
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.18 : 0.12), lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 18)
-        .padding(.bottom, 18)
-        .accessibilityIdentifier("home.more")
-        .accessibilityValue(isHomeMoreExpanded
-            ? AppLocalization.text("expanded", fallback: "Expanded")
-            : AppLocalization.text("collapsed", fallback: "Collapsed"))
-    }
 
     @ViewBuilder
     var appAnnouncementCard: some View {
@@ -1131,7 +1079,7 @@ extension ContentView {
                 .foregroundColor(readableBrandGoldColor)
 
                 Text((preferredAddress?.city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-                    ? AppLocalization.text("quick_drinks_title", fallback: "Drinks, one tap away")
+                    ? AppLocalization.text("home_drinks_title", fallback: "Drinks")
                     : homeNearYouDetail)
                     .font(titleFont(size: isCompact ? 21 : 23))
                     .foregroundColor(primaryTextColor)
@@ -1337,6 +1285,8 @@ extension ContentView {
                     Text(detail)
                         .font(bodyFont(size: 12))
                         .foregroundColor(secondaryTextColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
 
                 Spacer(minLength: 8)
@@ -1743,11 +1693,12 @@ extension ContentView {
                         Text("\(stampedCoffeePassportOriginKeys.count) / \(coffeePassportOrigins.count) \(AppLocalization.text("passport_origins", fallback: "origins"))")
                             .font(labelFont(size: 10, weight: .bold))
                             .foregroundColor(secondaryTextColor)
+                            .contentTransition(.numericText())
                     }
 
                     Text(isCoffeePassportComplete
-                        ? AppLocalization.text("talla_passport_complete_short", fallback: "Passport complete. Your reward is ready.")
-                        : AppLocalization.text("talla_passport_reward_hint_short", fallback: "Complete your passport to unlock a reward."))
+                        ? (isArabicInterface ? "اكتملت مجموعة أصول القهوة." : "You’ve collected every coffee origin.")
+                        : (isArabicInterface ? "اكتشف القهوة واجمع أصولها." : "Explore coffees and collect their origins."))
                         .font(bodyFont(size: 11))
                         .foregroundColor(isCoffeePassportComplete ? Color(hex: 0x6F8B55) : secondaryTextColor)
                         .lineLimit(1)
@@ -1793,7 +1744,7 @@ extension ContentView {
                     openAccountSection(AccountSectionView.ScrollTarget.loyalty)
                 } label: {
                     Label(
-                        remotePassportSettings?.completionRewardTitle ?? AppLocalization.text("view_available_rewards", fallback: "View available rewards"),
+                        AppLocalization.text("view_available_rewards", fallback: "View available rewards"),
                         systemImage: "gift.fill"
                     )
                     .font(labelFont(size: 10, weight: .bold))
@@ -1841,6 +1792,7 @@ extension ContentView {
                 .offset(y: 1)
         }
         .frame(width: 38, height: 38)
+        .symbolEffect(.bounce, value: stampedCoffeePassportOriginKeys.count)
         .accessibilityHidden(true)
     }
 
@@ -2073,125 +2025,6 @@ extension ContentView {
         }
     }
 
-    var heroSection: some View {
-        heroIntroduction
-        .padding(isCompact ? 16 : 20)
-        .background(
-            LinearGradient(
-                colors: isLightAppearance
-                    ? [Color(hex: 0xFFF7ED), Color(hex: 0xEAD9C3)]
-                    : (isOLEDAppearance ? [.black, .black] : [Color(hex: 0x22170F), elevatedSurfaceColor]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 28, style: .continuous)
-        )
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 14)
-        .accessibilityIdentifier("home.hero")
-    }
-
-    var heroIntroduction: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            (dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(alignment: .top, spacing: 12))) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(homeSettingText(remoteHomeSettings?.heroEyebrow, arabicValue: remoteHomeSettings?.heroEyebrowAR, localizationKey: "roastery", fallback: "Welcome"))
-                        .font(labelFont(size: 10, weight: .bold))
-                        .tracking(AppLocalization.letterSpacing(3))
-                        .textCase(.uppercase)
-                        .foregroundColor(readableBrandGoldColor)
-
-                }
-
-                Spacer(minLength: 12)
-
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(homeSettingText(remoteHomeSettings?.heroBadge, arabicValue: remoteHomeSettings?.heroBadgeAR, localizationKey: "fresh_roast", fallback: "Fresh Roast"))
-                        .font(labelFont(size: 9, weight: .bold))
-                        .tracking(AppLocalization.letterSpacing(1.5))
-                        .textCase(.uppercase)
-                }
-                .foregroundColor(readableBrandGoldColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(Color(hex: 0xF3DFC2).opacity(isLightAppearance ? 0.95 : 0.12))
-                )
-                .overlay(
-                    Capsule(style: .continuous)
-                        .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.22 : 0.08), lineWidth: 1)
-                )
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(homeSettingText(remoteHomeSettings?.heroTitle, arabicValue: remoteHomeSettings?.heroTitleAR, localizationKey: "hero_title", fallback: "Better coffee starts here"))
-                    .font(displayFont(size: isCompact ? 26 : 32))
-                    .lineSpacing(1)
-                    .foregroundColor(primaryTextColor)
-
-                    Text(homeSettingText(remoteHomeSettings?.heroSubtitle, arabicValue: remoteHomeSettings?.heroSubtitleAR, localizationKey: "hero_subtitle", fallback: "Freshly roasted specialty coffee, brewing essentials, and guided recipes—all in one place."))
-                    .font(bodyFont(size: 13))
-                    .foregroundColor(secondaryTextColor)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            (dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 10))) {
-                heroActions
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    var heroActions: some View {
-        Button {
-            openShop()
-        } label: {
-            Text(homeSettingText(remoteHomeSettings?.primaryButtonTitle, arabicValue: remoteHomeSettings?.primaryButtonTitleAR, localizationKey: "explore_coffees", fallback: "SHOP").uppercased())
-                .font(labelFont(size: 11, weight: .bold))
-                .accessibilityIdentifier("home.explore")
-                .tracking(AppLocalization.letterSpacing(2))
-                .foregroundColor(.white)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 48)
-                .background(TallaTheme.Colors.accent)
-                .clipShape(RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.control, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("home.explore")
-
-        Button {
-            openBrewing()
-        } label: {
-            Text(homeSettingText(remoteHomeSettings?.secondaryButtonTitle, arabicValue: remoteHomeSettings?.secondaryButtonTitleAR, localizationKey: "brewing_guide", fallback: "GUIDED BREW").uppercased())
-                .font(labelFont(size: 11, weight: .bold))
-                .accessibilityIdentifier("home.brew")
-                .tracking(AppLocalization.letterSpacing(2))
-                .foregroundColor(primaryTextColor)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 48)
-                .background(cardFillColor)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.18 : 0.08), lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.control, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("home.brew")
-    }
 
     var featureStrip: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
@@ -2291,20 +2124,67 @@ extension ContentView {
                     .foregroundStyle(TallaTheme.Colors.ink)
                 Spacer()
             }
-            Text("Birthday rewards, monthly missions, method achievements, and useful reviews turn your coffee habits into Beans.")
+                    Text("Earn Beans from birthdays, missions, achievements, and reviews.")
                 .font(bodyFont(size: 15)).foregroundStyle(secondaryTextColor)
             ForEach(activities, id: \.0) { id, title, detail in
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: completed.contains(id) ? "checkmark.seal.fill" : "circle.dotted")
                         .foregroundStyle(completed.contains(id) ? TallaTheme.Colors.ink : secondaryTextColor)
+                        .symbolEffect(.bounce, value: completed.contains(id))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(primaryTextColor)
                         Text(detail).font(.caption).foregroundStyle(secondaryTextColor)
                     }
                     Spacer()
-                    Text(completed.contains(id) ? "Reward added" : "Automatic")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(completed.contains(id) ? TallaTheme.Colors.ink : secondaryTextColor)
+                    if id == "mission" {
+                        Button {
+                            isMonthlyMissionPresented = true
+                        } label: {
+                            Label(isArabicInterface ? "التقدم" : "View progress", systemImage: "chart.bar.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(TallaTheme.Colors.ink)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("mission.progress")
+                        .sheet(isPresented: $isMonthlyMissionPresented) {
+                            NavigationStack {
+                                VStack(alignment: .leading, spacing: 20) {
+                                    Text(isArabicInterface ? "حضّر بثلاث طرق هذا الشهر" : "Brew three methods this month")
+                                        .font(.title2.bold())
+                                    ProgressView(value: Double(min(monthlyMissionMethods.count, 3)), total: 3)
+                                    Text("\(min(monthlyMissionMethods.count, 3)) / 3")
+                                        .font(.title.bold()).monospacedDigit()
+                                        .accessibilityIdentifier("mission.count")
+                                    Text(isArabicInterface ? "احفظ تحضيرك في اليوميات ليُحتسب. تُضاف ٤٠ حبة عند مزامنة الإنجاز مع حسابك." : "Save each brew to your journal to count it. Completing and syncing the mission adds 40 Beans to your account.")
+                                        .foregroundStyle(.secondary)
+                                    ForEach(monthlyMissionMethods.sorted(), id: \.self) { method in
+                                        Label(method, systemImage: "checkmark.circle.fill")
+                                    }
+                                    Button(isArabicInterface ? "اختر طريقة تحضير" : "Choose a brew method") {
+                                        isMonthlyMissionPresented = false
+                                        openBrewing()
+                                        activeBrewingDashboardDestination = .createRecipe
+                                    }
+                                    .buttonStyle(.tallaPrimary)
+                                    .accessibilityIdentifier("mission.chooseMethod")
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(20)
+                                .navigationTitle(isArabicInterface ? "تحدي الشهر" : "Monthly mission")
+                                .navigationBarTitleDisplayMode(.inline)
+                                .toolbar {
+                                    ToolbarItem(placement: .confirmationAction) {
+                                        Button(AppLocalization.text("done", fallback: "Done")) { isMonthlyMissionPresented = false }
+                                    }
+                                }
+                            }
+                            .presentationDetents([.medium, .large])
+                        }
+                    } else {
+                        Text(completed.contains(id) ? "Reward added" : "Automatic")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(completed.contains(id) ? TallaTheme.Colors.ink : secondaryTextColor)
+                    }
                 }
             }
             if !phaseSixPersonalizedOfferTitles.isEmpty {
@@ -2323,28 +2203,35 @@ extension ContentView {
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
+    var monthlyMissionMethods: Set<String> {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM"
+        let month = formatter.string(from: .now)
+        return Set(brewJournalEntries.filter { $0.createdAt.hasPrefix(month) }
+            .map { $0.method.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty })
+    }
+
     var phaseSixCompletedActivityIDs: Set<String> {
         guard let loyaltyAccount else { return [] }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM"
+        let missionID = "phase6:mission:\(formatter.string(from: .now))"
         var completed = Set<String>()
         for transaction in loyaltyAccount.transactions where transaction.type == "earn" {
             if transaction.id.hasPrefix("phase6:birthday:") { completed.insert("birthday") }
-            if transaction.id.hasPrefix("phase6:mission:") { completed.insert("mission") }
+            if transaction.id == missionID { completed.insert("mission") }
             if transaction.id == "phase6:achievement" { completed.insert("achievement") }
             if transaction.id.hasPrefix("review:") || transaction.id == "phase6:education" { completed.insert("review") }
         }
         return completed
     }
 
-    var phaseSixPersonalizedOfferTitles: [String] {
-        let taste = tasteMemoryRecords.first.map { ([$0.reaction] + $0.tags).joined(separator: " ").lowercased() } ?? ""
-        if taste.contains("bright") || taste.contains("acid") {
-            return ["10% off a bright washed lot", "Try the V60 mission for bonus Beans"]
-        }
-        if orderHistory.contains(where: { $0.items?.contains(where: { $0.name.localizedCaseInsensitiveContains("espresso") }) == true }) {
-            return ["Early access to the next espresso lot", "A milk-base recipe matched to your recent order"]
-        }
-        return ["A curated starter offer based on your coffee history", "Complete a brewing lesson for bonus Beans"]
-    }
+    var phaseSixPersonalizedOfferTitles: [String] { [] }
 
     var phaseSixLimitedLotTitles: [String] {
         activeSeasonalEvents.filter { $0.enabled }.map { "\($0.name) · \($0.subtitleEN)" }

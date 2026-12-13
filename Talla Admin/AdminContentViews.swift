@@ -286,6 +286,9 @@ struct AdminContentView: View {
                 guard (2...12).contains(Int(body.at("coffeeClub.shipmentCount").number)) else { throw AdminAPIError.server("Coffee Club shipments must be between 2 and 12.") }
                 guard (1...12).contains(Int(body.at("coffeeClub.intervalWeeks").number)) else { throw AdminAPIError.server("Coffee Club interval must be between 1 and 12 weeks.") }
                 guard (0...30).contains(Int(body.at("coffeeClub.discountPercent").number)) else { throw AdminAPIError.server("Coffee Club discount must be between 0% and 30%.") }
+                for path in ["beanBundle.discount2Plus1", "beanBundle.discount3Plus1", "beanBundle.discount4Plus1", "beanBundle.discount5Plus1"] {
+                    guard (0...100).contains(Int(body.at(path).number)) else { throw AdminAPIError.server("Bean bundle discounts must be between 0% and 100%.") }
+                }
             }
             if area == .controls {
                 let tiers = body.at("fulfillment.khaleejiTiers").array
@@ -466,6 +469,16 @@ extension AdminContentArea {
             .init("appFeatures.showEspressoWorkspace", "Espresso workspace", .toggle),
             .init("appFeatures.showGulfCoffeeMap", "Gulf Coffee Map", .toggle)
         ]),
+        .init("Espresso defaults", [
+            .init("espresso.defaultDoseGrams", "Default dose (g)", .number),
+            .init("espresso.defaultYieldGrams", "Default yield (g)", .number),
+            .init("espresso.defaultTemperatureC", "Default temperature (°C)", .integer),
+            .init("espresso.targetTimeMinSeconds", "Minimum target time (s)", .integer),
+            .init("espresso.targetTimeMaxSeconds", "Maximum target time (s)", .integer),
+            .init("espresso.targetFirstDripSeconds", "Target first drip (s)", .integer),
+            .init("espresso.waterHardnessPPM", "Default water hardness (ppm)", .number),
+            .init("espresso.burrRevision", "Default burr revision", .integer)
+        ]),
         .init("Payment methods", [
             .init("payments.applePayEnabled", "Apple Pay", .toggle),
             .init("payments.benefitPayEnabled", "BenefitPay", .toggle),
@@ -482,6 +495,13 @@ extension AdminContentArea {
             .init("coffeeClub.intervalWeeks", "Weeks between shipments", .integer),
             .init("coffeeClub.discountPercent", "Coffee discount (%)", .integer),
             .init("coffeeClub.productIDs", "Coffee Club products", .products(100, false))
+        ]),
+        .init("Bean bundle promotion", [
+            .init("beanBundle.enabled", "Show bean bundle promotion", .toggle),
+            .init("beanBundle.discount2Plus1", "Buy 2 + 1 discount (%)", .integer),
+            .init("beanBundle.discount3Plus1", "Buy 3 + 1 discount (%)", .integer),
+            .init("beanBundle.discount4Plus1", "Buy 4 + 1 discount (%)", .integer),
+            .init("beanBundle.discount5Plus1", "Buy 5 + 1 discount (%)", .integer)
         ]),
         .init("Coffee memory", [
             .init("coffeeMemory.enabled", "Coffee memory enabled", .toggle),

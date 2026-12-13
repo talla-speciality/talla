@@ -105,7 +105,39 @@ private struct AdminSettingsView: View {
                             Task { await session.enableNotifications() }
                         }
                     }
+                    LabeledContent("Backend APNs", value: session.pushServerConfigured ? "Configured" : "Not confirmed")
+                    LabeledContent("Web Push service", value: session.webPushConfigured ? "Configured" : "Not configured")
                     Text("Each admin iPhone registers separately. New orders use the Talla Admin bundle and do not affect customer notifications.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Live order updates") {
+                    Label(session.liveOrderUpdatesEnabled ? "Connected to live order events" : "Live events reconnecting",
+                          systemImage: session.liveOrderUpdatesEnabled ? "bolt.horizontal.circle.fill" : "arrow.clockwise.circle")
+                        .foregroundStyle(session.liveOrderUpdatesEnabled ? TallaAdminStyle.success : TallaAdminStyle.warning)
+                    Text("The Orders tab listens for new orders over the authenticated live stream and keeps refresh as a fallback.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Web Push subscriptions") {
+                    if session.webPushSubscriptions.isEmpty {
+                        Text("No browser subscriptions are registered.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(session.webPushSubscriptions) { subscription in
+                            HStack {
+                                Label(subscription.host, systemImage: "globe")
+                                Spacer()
+                                Button("Remove", role: .destructive) {
+                                    Task { await session.removeWebPushSubscription(subscription) }
+                                }
+                                .font(.caption.weight(.semibold))
+                            }
+                        }
+                    }
+                    Text("Native iPhones use APNs. Browser subscriptions are created by the web admin console; this screen can remove stale subscriptions.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

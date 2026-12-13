@@ -104,6 +104,62 @@ test("verified checkout uses Shopify prices and backend Bahrain delivery", async
     }]);
 });
 
+test("coffee bean bundle discounts the added bag by reached tier", async () => {
+    const verify = service({ nodes: [node(coffeeID, "4.000")] });
+    const result = await verify(body([{ variantId: coffeeID, quantity: 3 }], 12 - 0.4, { fulfillmentMethod: "pickup" }));
+    assert.equal(result.subtotal, 12);
+    assert.equal(result.discount, 0.4);
+    assert.equal(result.total, 11.6);
+});
+
+test("coffee bean bundle does not stack with a voucher or prepaid plan", async () => {
+    const voucher = { code: "BAG10", discountType: "percentage", discountValue: 10, productSelectors: [] };
+    const verify = service({ nodes: [node(coffeeID, "4.000")], voucher });
+    const voucherResult = await verify(body([{ variantId: coffeeID, quantity: 3 }], 10.8, {
+        fulfillmentMethod: "pickup",
+        voucherCode: voucher.code
+    }));
+    assert.equal(voucherResult.discount, 1.2);
+
+    const clubResult = await service({ nodes: [node(coffeeID, "4.000")] })(body(
+        [{ variantId: coffeeID, quantity: 3 }],
+        32.4,
+        { fulfillmentMethod: "pickup", coffeeClub: { shipmentCount: 3, intervalWeeks: 4, termsAccepted: true } }
+    ));
+    assert.equal(clubResult.discount, 3.6);
+});
+
+test("coffee bean bundle excludes capsules and equipment", async () => {
+    const capsules = node(coffeeID, "4.000", {
+        displayName: "Coffee Capsules",
+        product: { title: "Coffee Capsules", productType: "Coffee capsules", collections: { nodes: [{ handle: "coffee-capsules" }] } }
+    });
+    const result = await service({ nodes: [capsules] })(body(
+        [{ variantId: coffeeID, quantity: 3 }],
+        12,
+        { fulfillmentMethod: "pickup" }
+    ));
+    assert.equal(result.discount, 0);
+    assert.equal(result.total, 12);
+});
+
+test("coffee bean bundle uses admin-configured tier percentages", async () => {
+    const configuredSettings = { ...settings(), beanBundle: {
+        enabled: true,
+        discount2Plus1: 5,
+        discount3Plus1: 12,
+        discount4Plus1: 18,
+        discount5Plus1: 30
+    } };
+    const result = await service({ nodes: [node(coffeeID, "4.000")], configuredSettings })(body(
+        [{ variantId: coffeeID, quantity: 5 }],
+        19.28,
+        { fulfillmentMethod: "pickup" }
+    ));
+    assert.equal(result.discount, 0.72);
+    assert.equal(result.total, 19.28);
+});
+
 test("product-scoped promo discounts only matching products", async () => {
     const coffee = node(coffeeID, "4.000", {
         product: { id: "gid://shopify/Product/coffee", handle: "house-blend", productType: "Coffee Beans", collections: { nodes: [] } }
@@ -532,13 +588,14 @@ test("GCC delivery uses verified Shopify weights and the configured tier", async
     const verify = service({ nodes: [node(coffeeID, "4.500")] });
     const result = await verify(body(
         [{ variantId: coffeeID, quantity: 3 }],
-        21.35,
+        20.855,
         { fulfillment: { countryCode: "SA" } }
     ), "customer@example.com");
 
     assert.equal(result.subtotal, 14.85);
+    assert.equal(result.discount, 0.495);
     assert.equal(result.shipping, 6.5);
-    assert.equal(result.total, 21.35);
+    assert.equal(result.total, 20.855);
 });
 
 test("unavailable inventory is rejected", async () => {

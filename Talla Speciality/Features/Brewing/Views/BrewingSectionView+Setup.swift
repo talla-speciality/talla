@@ -19,20 +19,9 @@ import UIKit
 extension BrewingSectionView {
     var brewingEditorialHeader: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(AppLocalization.text("the_craft", fallback: "THE CRAFT"))
-                .font(brewEyebrowFont)
-                .tracking(AppLocalization.letterSpacing(3))
-                .textCase(.uppercase)
-                .foregroundColor(brewAccentColor)
-
-            Text(AppLocalization.text("brewing_methods", fallback: "Brewing Methods"))
+            Text(AppLocalization.text("brew_title", fallback: "Brew"))
                 .font(brewSerifTitleFont)
                 .foregroundColor(brewPrimaryTextColor)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(AppLocalization.text("brewing_intro_dashboard", fallback: "Build, brew, and refine your perfect cup."))
-                .font(brewReadingFont)
-                .foregroundColor(brewSecondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -67,7 +56,7 @@ extension BrewingSectionView {
                         Text(AppLocalization.text("brew_profile_equipment_question", fallback: "What equipment do you use?"))
                             .font(brewQuestionFont)
                             .foregroundColor(brewPrimaryTextColor)
-                        Text(AppLocalization.text("brew_profile_equipment_detail", fallback: "Save your grinder and filter so Talla can make recipes that fit your setup."))
+                        Text(AppLocalization.text("brew_profile_equipment_detail", fallback: "Save your grinder and filter for better recipes."))
                             .font(brewReadingFont)
                             .foregroundColor(brewSecondaryTextColor)
                         catalogPicker(title: AppLocalization.text("grinder", fallback: "Grinder"), selection: $recipeGrinder, options: grinderCatalog, customPlaceholder: AppLocalization.text("other_grinder", fallback: "Other grinder"))
@@ -134,7 +123,6 @@ extension BrewingSectionView {
 
             primaryBrewEntrySection
             espressoWorkspaceEntry
-            brewingQuickActions
             brewScaleConnectionSection
             brewNavigationCluster
             brewingMinimalRecentRecipes
@@ -264,45 +252,6 @@ extension BrewingSectionView {
         .buttonStyle(.plain)
         .accessibilityLabel("Open Espresso Workspace")
         .accessibilityHint("Dial in espresso shots and review your shot history")
-    }
-
-    var brewingQuickActions: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            brewSectionLabel("YOUR WORKSPACE")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                brewingQuickAction(title: "Coffee Inventory", detail: "Your beans and recipes", icon: "books.vertical.fill", destination: .coffeeLibrary)
-                brewingQuickAction(title: "Coffee Journal", detail: "Save taste notes", icon: "book.pages.fill", destination: .coffeeJournal)
-            }
-        }
-    }
-
-    func brewingQuickAction(title: String, detail: String, icon: String, destination: BrewingDashboardDestination) -> some View {
-        Button { activeDashboardDestination = destination } label: {
-            VStack(alignment: .leading, spacing: 9) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(brewAccentColor)
-                Text(title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(brewPrimaryTextColor)
-                Text(detail)
-                    .font(.system(size: 11))
-                    .foregroundColor(brewSecondaryTextColor)
-                    .lineLimit(2)
-                Spacer(minLength: 0)
-                HStack {
-                    Spacer()
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(brewSecondaryTextColor)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
-            .padding(14)
-            .background(brewSurfaceColor.opacity(0.58), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Open \(title)")
     }
 
     var primaryBrewEntrySection: some View {
@@ -461,7 +410,7 @@ extension BrewingSectionView {
 
         return AppLocalization.text(
             "start_brew_description",
-            fallback: "Choose your brewing method, add your coffee, and build a recipe around it."
+            fallback: "Choose a method and start brewing."
         )
     }
 

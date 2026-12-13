@@ -19,8 +19,8 @@ import UIKit
 import AVFoundation
 #endif
 
-struct BrewRecipeRecord: Identifiable {
-    let id: UUID
+struct BrewRecipeRecord: Codable, Identifiable {
+    var id: UUID
     let coffeeID: UUID?
     let title: String
     let detail: String
@@ -369,6 +369,7 @@ struct BrewingSectionView: View {
     let ratioCoffeeAmount: Double
     let ratioValue: Double
     let brewHistoryItems: [BrewRecipeRecord]
+    @Binding var pendingHomeRecipe: BrewRecipeRecord?
     let titleFont: Font
     let sectionTitleFont: Font
     let bodyFont: Font
@@ -378,7 +379,7 @@ struct BrewingSectionView: View {
     let canReorderCoffee: (String, String) -> Bool
     let reorderCoffeeAction: (String, String?) -> Void
     let guidedBrewFinishedAction: (ContentView.BrewingMethod?, Double, Double, Double, Int, UUID?, [CoffeeSampleInput]) -> Void
-    let guidedBrewCompletedAction: (ContentView.BrewingMethod?, Double, Double, Double, Int, UUID?, [CoffeeSampleInput], [String], String) -> Void
+    let guidedBrewCompletedAction: (ContentView.BrewingMethod?, Double, Double, Double, Int, UUID?, [CoffeeSampleInput], [String], String, BrewRecipeRecord) -> Void
     let brewTimerSection: AnyView
     let coffeeJournalSection: AnyView
     let loadingView: AnyView
@@ -522,8 +523,6 @@ struct BrewingSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
-            brewingEditorialHeader
-
             if !isBrewProfileComplete {
                 brewProfileSetupContent
             } else if isLoadingMethods && methodsAreEmpty {
@@ -550,6 +549,12 @@ struct BrewingSectionView: View {
         .sheet(isPresented: $isToolsMenuPresented) {
             brewingToolsMenu
                 .presentationDetents([.medium, .large])
+        }
+        .task(id: pendingHomeRecipe?.id) {
+            guard let recipe = pendingHomeRecipe else { return }
+            let restored = applySavedRecipe(recipe, start: false)
+            pendingHomeRecipe = nil
+            if restored { activeDashboardDestination = .brewTimer }
         }
         .sheet(isPresented: $isMethodSelectionPresented) {
             brewingMethodSelectionView

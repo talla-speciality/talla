@@ -32,6 +32,7 @@ const { normalizeTelemetryBatch, normalizeTelemetryEvent, persistTelemetryEvent 
 const { adminRatings: adminGulfCoffeeRatings, aggregateRatings: aggregateGulfCoffeeRatings, directoryFor: gulfCoffeeDirectoryFor, eventRSVPSummary: gulfCoffeeEventRSVPSummary, eventRSVPsFor: gulfCoffeeEventRSVPsFor, moderateRating: moderateGulfCoffeeRating, normalizeStore: normalizeGulfCoffeeMapStore, publicReviews: publicGulfCoffeeReviews, ratingsFor: gulfCoffeeRatingsFor, replaceDirectory: replaceGulfCoffeeDirectory, saveEventRSVP: saveGulfCoffeeEventRSVP, saveRating: saveGulfCoffeeRating } = require("./modules/discovery/gulf-coffee-map");
 const { createAdminOrderDetailService } = require("./modules/commerce/admin-order-detail"); const { createCoffeeClubShipmentService } = require("./modules/commerce/coffee-club-shipments"); const { createCoffeeClubNotificationService } = require("./modules/commerce/coffee-club-notifications");
 const { orderItemOptions } = require("./modules/commerce/order-item-options"); const { createCheckoutPricingService } = require("./modules/commerce/checkout-pricing");
+const { beanBundleAnalytics, defaultBeanBundlePromotion, normalizeBeanBundlePromotion } = require("./modules/commerce/bean-bundle");
 const { createServerRuntime } = require("./modules/application/server-runtime");
 const { buildCustomerExportCSV, createCustomerDirectoryService } = require("./modules/account/customer-directory");
 const { giftPassFields } = require("./modules/commerce/social-coffee-gifts");
@@ -322,6 +323,16 @@ function defaultAppSettings() {
             showEspressoWorkspace: true,
             showGulfCoffeeMap: true
         },
+        espresso: {
+            defaultDoseGrams: 18,
+            defaultYieldGrams: 36,
+            defaultTemperatureC: 93,
+            targetTimeMinSeconds: 25,
+            targetTimeMaxSeconds: 32,
+            targetFirstDripSeconds: 8,
+            waterHardnessPPM: 90,
+            burrRevision: 1
+        },
         payments: {
             applePayEnabled: true,
             benefitPayEnabled: true,
@@ -348,6 +359,7 @@ function defaultAppSettings() {
                 { id: "office", enabled: true, group: "day", icon: "building.2", titleEN: "Office coffee", titleAR: "قهوة المكتب", detailEN: "Multi-bag supply · pickup or Bahrain delivery.", detailAR: "توفير عدة أكياس · استلام أو توصيل داخل البحرين.", categoryKey: "coffee-beans" }
             ]
         },
+        beanBundle: { ...defaultBeanBundlePromotion },
         coffeeMemory: { ...defaultCoffeeMemorySettings },
         fulfillment: {
             deliveryEnabled: true,
@@ -481,6 +493,7 @@ function normalizeAppSettings(value = {}) {
     const homeSections = value.homeSections || {};
     const ui = value.ui || {};
     const appFeatures = value.appFeatures || {};
+    const espresso = value.espresso || {};
     const payments = value.payments || {};
     const coffeeClub = value.coffeeClub || {};
     const fulfillment = value.fulfillment || {};
@@ -610,6 +623,16 @@ function normalizeAppSettings(value = {}) {
             showEspressoWorkspace: appFeatures.showEspressoWorkspace === undefined ? true : Boolean(appFeatures.showEspressoWorkspace),
             showGulfCoffeeMap: appFeatures.showGulfCoffeeMap === undefined ? true : Boolean(appFeatures.showGulfCoffeeMap)
         },
+        espresso: {
+            defaultDoseGrams: boundedNumber(espresso.defaultDoseGrams, fallback.espresso.defaultDoseGrams, 1, 100),
+            defaultYieldGrams: boundedNumber(espresso.defaultYieldGrams, fallback.espresso.defaultYieldGrams, 1, 300),
+            defaultTemperatureC: Math.round(boundedNumber(espresso.defaultTemperatureC, fallback.espresso.defaultTemperatureC, 70, 110)),
+            targetTimeMinSeconds: Math.round(boundedNumber(espresso.targetTimeMinSeconds, fallback.espresso.targetTimeMinSeconds, 1, 120)),
+            targetTimeMaxSeconds: Math.round(boundedNumber(espresso.targetTimeMaxSeconds, fallback.espresso.targetTimeMaxSeconds, 1, 180)),
+            targetFirstDripSeconds: Math.round(boundedNumber(espresso.targetFirstDripSeconds, fallback.espresso.targetFirstDripSeconds, 0, 60)),
+            waterHardnessPPM: Math.round(boundedNumber(espresso.waterHardnessPPM, fallback.espresso.waterHardnessPPM, 0, 500)),
+            burrRevision: Math.round(boundedNumber(espresso.burrRevision, fallback.espresso.burrRevision, 1, 100))
+        },
         payments: {
             applePayEnabled: payments.applePayEnabled === undefined ? fallback.payments.applePayEnabled : Boolean(payments.applePayEnabled),
             benefitPayEnabled: payments.benefitPayEnabled === undefined ? fallback.payments.benefitPayEnabled : Boolean(payments.benefitPayEnabled),
@@ -632,6 +655,7 @@ function normalizeAppSettings(value = {}) {
                 : fallback.coffeeClub.productIDs,
             plans: normalizedPlans.length ? normalizedPlans : defaultPlans
         },
+        beanBundle: normalizeBeanBundlePromotion(value.beanBundle, fallback.beanBundle),
         coffeeMemory: normalizeCoffeeMemorySettings(value.coffeeMemory),
         fulfillment: {
             deliveryEnabled: hasFulfillmentMethod ? requestedDeliveryEnabled : fallback.fulfillment.deliveryEnabled,
@@ -8963,6 +8987,7 @@ async function adminAnalyticsSummary(days = 30) {
     const eventCount = (name) => telemetryEvents.filter((event) => event.eventName === name).length;
     const eventCountWhere = (name, key, value) => telemetryEvents.filter((event) => event.eventName === name && String(event.properties?.[key]) === String(value)).length;
     const checkoutStarted = eventCount("payment_method_selected"), purchasesCompleted = eventCount("purchase_completed"), paymentFailures = eventCount("payment_failed"), checkoutConversionPercent = checkoutStarted > 0 ? Math.round((purchasesCompleted / checkoutStarted) * 100) : 0;
+    const beanBundleMetrics = beanBundleAnalytics(telemetryEvents);
     const firstBrews = eventCount("first_brew_completed"), firstBrewsWithinTenMinutes = eventCountWhere("first_brew_completed", "within_ten_minutes", "true");
     const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
     const newCustomersLast7Days = customers.filter((customer) => { const createdAt = new Date(customer.createdAt).getTime(); return Number.isFinite(createdAt) && createdAt >= sevenDaysAgo; }).length;
@@ -9011,6 +9036,7 @@ async function adminAnalyticsSummary(days = 30) {
             newCustomersLast7Days,
             repeatCustomers, repeatPurchaseRatePercent: customersWithOrders > 0 ? Math.round((repeatCustomers / customersWithOrders) * 100) : 0,
             activeCoffeeClubPlans, checkoutStartedLast30Days: checkoutStarted, purchasesCompletedLast30Days: purchasesCompleted, checkoutConversionPercent, paymentFailuresLast30Days: paymentFailures,
+            ...beanBundleMetrics,
             firstBrewsLast30Days: firstBrews, firstBrewsWithinTenMinutesLast30Days: firstBrewsWithinTenMinutes, recommendationToProductConversionsLast30Days: eventCount("recommendation_to_product_conversion"), recommendationToBrewStartsLast30Days: eventCount("recommendation_to_brew_started"), purchaseToFirstBrewLast30Days: eventCount("purchase_to_first_brew_completed"), ratedBrewsLast30Days: eventCount("brew_rated"), repeatBrewsLast30Days: eventCount("repeat_brew_started"), educationCompletionsLast30Days: eventCount("education_path_completed")
         },
         tierCounts,

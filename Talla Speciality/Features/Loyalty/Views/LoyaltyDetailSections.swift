@@ -13,6 +13,8 @@ struct LoyaltyRewardsActionsView: View {
     let accentColor: Color
     let isLightAppearance: Bool
     let isRedeemingReward: Bool
+    let celebrationTrigger: Int
+    @State private var showsCelebration = false
     let redeemAction: (Int, String, String) -> Void
 
     private struct RewardOption: Identifiable {
@@ -90,7 +92,7 @@ struct LoyaltyRewardsActionsView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("MEMBERSHIP TIERS")
+                Text("Membership tiers")
                     .font(Font.custom("AvenirNext-Bold", size: 11))
                     .tracking(AppLocalization.letterSpacing(2))
                     .foregroundColor(TallaTheme.Colors.ink)
@@ -106,6 +108,18 @@ struct LoyaltyRewardsActionsView: View {
                 .font(Font.custom("AvenirNext-Regular", size: 12))
                 .foregroundColor(tertiaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        .overlay(alignment: .top) {
+            if showsCelebration {
+                CoffeeBeansBurstView(accentColor: TallaTheme.Colors.brandSoft, id: celebrationTrigger)
+                    .allowsHitTesting(false)
+            }
+        }
+        .task(id: celebrationTrigger) {
+            guard celebrationTrigger > 0 else { return }
+            showsCelebration = true
+            do { try await Task.sleep(for: .seconds(1.15)) } catch { return }
+            showsCelebration = false
         }
     }
 
@@ -486,7 +500,10 @@ struct ClubSectionView: View {
     @State private var configuredFulfillment: TallaFulfillmentMethod = .delivery
 
     private var selectedClubArea: ClubArea {
-        get { ClubArea(rawValue: selectedClubAreaRaw) ?? .overview }
+        get {
+            let area = ClubArea(rawValue: selectedClubAreaRaw) ?? .overview
+            return area == .coffeeSchool || area == .community ? .overview : area
+        }
         set { selectedClubAreaRaw = newValue.rawValue }
     }
 
@@ -506,7 +523,7 @@ struct ClubSectionView: View {
     private var clubNavigation: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(ClubArea.allCases) { area in
+                ForEach([ClubArea.overview, .coffeeClub, .rewards]) { area in
                     Button {
                         withAnimation(.easeInOut(duration: 0.22)) {
                             selectedClubAreaRaw = area.rawValue
@@ -803,7 +820,7 @@ struct ClubSectionView: View {
             }
             ProgressView(value: rewardProgress == 0 && beansBalance > 0 ? 0.02 : rewardProgress)
                 .tint(TallaTheme.Colors.ink)
-            Text("\(rewardRemaining) Beans until the next drink reward. Your total balance remains \(beansBalance) Beans.")
+            Text("\(rewardRemaining) Beans to your next drink reward.")
                 .font(.system(size: 11))
                 .foregroundColor(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)
@@ -887,7 +904,7 @@ struct ClubSectionView: View {
         }
         .padding(21)
         .background(
-            LinearGradient(colors: isLightAppearance ? [Color(hex: 0xF6E7D3), Color(hex: 0xE8C799)] : [cardFillColor, cardFillColor], startPoint: .topLeading, endPoint: .bottomTrailing),
+            LinearGradient(colors: isLightAppearance ? [TallaTheme.Colors.lightElevatedSurface, TallaTheme.Colors.lightSurface] : [cardFillColor, cardFillColor], startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 25, style: .continuous)
         )
     }
@@ -1476,7 +1493,7 @@ private struct ForYourRitualCard: View {
                 Spacer(minLength: 0)
             }
 
-            Text("Your \(experience == "expert" ? "advanced" : "saved") setup leans \(tasteLabel). Start with \(methodName), then keep one variable steady while you dial it in.")
+            Text("Try \(methodName) with a \(tasteLabel) profile.")
                 .font(.system(size: 15))
                 .foregroundColor(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)

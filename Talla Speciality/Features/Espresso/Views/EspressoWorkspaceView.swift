@@ -285,7 +285,7 @@ struct EspressoWorkspaceView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack { Text("Maintenance").font(.headline).foregroundStyle(primary); Spacer(); Text(maintenanceMessage).font(.caption.weight(.semibold)).foregroundStyle(accent) }
             HStack { Text("Water hardness").font(.caption).foregroundStyle(secondary); Spacer(); Stepper("\(Int(waterHardnessPPM)) ppm", value: $waterHardnessPPM, in: 0...500, step: 10).font(.caption) }
-            Text("Shot count drives group-head cleaning; hardness drives descaling. Grinder burr changes remain attached to each shot's setting history.").font(.caption).foregroundStyle(secondary)
+            Text("Shot count guides cleaning; hardness guides descaling.").font(.caption).foregroundStyle(secondary)
         }.padding(16).background(surface).clipShape(RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.control, style: .continuous))
     }
 
@@ -517,7 +517,38 @@ struct EspressoWorkspaceView: View {
         }
 #endif
     }
-    private func load() { if let data = UserDefaults.standard.data(forKey: storageKey), let saved = try? JSONDecoder().decode([EspressoShot].self, from: data) { shots = saved; if let last = saved.last { draft.machine = last.machine; draft.grinder = last.grinder; draft.burr = last.burr; draft.basket = last.basket; draft.portafilter = last.portafilter } } }
+    private func load() {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: storageKey), let saved = try? JSONDecoder().decode([EspressoShot].self, from: data) {
+            shots = saved
+            if let last = saved.last {
+                draft.machine = last.machine
+                draft.grinder = last.grinder
+                draft.burr = last.burr
+                draft.basket = last.basket
+                draft.portafilter = last.portafilter
+            }
+        } else if let data = TallaRemoteSettingsCache.loadAppSettings(),
+                  let settings = try? JSONDecoder().decode(ContentView.AppSettings.self, from: data),
+                  let espresso = settings.espresso {
+            draft.dose = espresso.defaultDoseGrams
+            draft.yield = espresso.defaultYieldGrams
+            draft.temperature = Double(espresso.defaultTemperatureC)
+            draft.firstDripSeconds = espresso.targetFirstDripSeconds
+        }
+        if defaults.object(forKey: "talla.espresso.waterHardnessPPM") == nil,
+           let data = TallaRemoteSettingsCache.loadAppSettings(),
+           let settings = try? JSONDecoder().decode(ContentView.AppSettings.self, from: data),
+           let espresso = settings.espresso {
+            waterHardnessPPM = espresso.waterHardnessPPM
+        }
+        if defaults.object(forKey: "talla.espresso.burrRevision") == nil,
+           let data = TallaRemoteSettingsCache.loadAppSettings(),
+           let settings = try? JSONDecoder().decode(ContentView.AppSettings.self, from: data),
+           let espresso = settings.espresso {
+            burrRevision = espresso.burrRevision
+        }
+    }
     private func save() { if let data = try? JSONEncoder().encode(shots) { UserDefaults.standard.set(data, forKey: storageKey) }; UserDefaults.standard.set(draft.machine, forKey: "talla.espresso.machine"); UserDefaults.standard.set(draft.grinder, forKey: "talla.espresso.grinder"); UserDefaults.standard.set(draft.burr, forKey: "talla.espresso.burr"); UserDefaults.standard.set(draft.basket, forKey: "talla.espresso.basket"); UserDefaults.standard.set(draft.portafilter, forKey: "talla.espresso.portafilter") }
     private var referenceComparison: some View {
         Group {

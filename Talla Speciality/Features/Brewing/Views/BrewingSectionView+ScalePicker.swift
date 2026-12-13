@@ -459,6 +459,7 @@ extension BrewingSectionView {
             "ScaleLogoAcaia",
             "ScaleLogoBookoo",
             "ScaleLogoGoatStory",
+            "ScaleLogoHiroia",
             "ScaleLogoMantabrew",
             "ScaleLogoTimemore",
             "ScaleLogoVaria"
@@ -487,6 +488,7 @@ extension BrewingSectionView {
         switch assetName {
         case "ScaleLogoBookoo": return "BOOKOO"
         case "ScaleLogoGoatStory": return "GOAT STORY"
+        case "ScaleLogoHiroia": return "HIROIA"
         case "ScaleLogoMantabrew": return "MANTABREW"
         case "ScaleLogoTimemore": return "TIMEMORE"
         case "ScaleLogoVaria": return "VARIA"

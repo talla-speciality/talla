@@ -8,11 +8,9 @@ struct ShopSectionView: View {
     let allProductsAreEmpty: Bool
     let isLoadingProducts: Bool
     let loadingError: String?
-    let showsCoffeeClubIntroduction: Bool
-    let hasActiveCoffeeClubSubscription: Bool
-    let coffeeClubShipmentCount: Int
-    let coffeeClubIntervalWeeks: Int
-    let coffeeClubDiscountPercent: Int
+    let showsBeanBundlePromotion: Bool
+    let beanBundleBagCount: Int
+    let beanBundleDiscounts: [Int]
     let isCartOpen: Bool
     @Binding var activeCategory: String
     @Binding var searchQuery: String
@@ -40,7 +38,6 @@ struct ShopSectionView: View {
     let retryLoad: () -> Void
     let categorySelected: () -> Void
     @State private var isSortDialogPresented = false
-    @State private var isCoffeeClubExpanded = false
     @FocusState private var isSearchFocused: Bool
 
     private var usesArabicTypography: Bool {
@@ -52,24 +49,11 @@ struct ShopSectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(AppLocalization.text("shop_eyebrow", fallback: "What are you craving?"))
-                    .font(labelFont)
-                    .tracking(localizedTracking(3))
-                    .textCase(.uppercase)
-                    .foregroundColor(TallaTheme.Colors.ink)
-
-                Text(AppLocalization.text("shop_heading", fallback: "Pick your Talla run"))
-                    .font(titleFont)
-                    .tracking(localizedTracking(0.6))
-                    .foregroundColor(primaryTextColor)
-            }
-
+        VStack(alignment: .leading, spacing: 14) {
             shopSearchField
 
-            if !isSearchFocused && searchQuery.isEmpty {
-                quickFilterStrip
+            if showsBeanBundlePromotion && (activeCategory == "all" || activeCategory == "coffee-beans" || activeCategory == "arabic-coffee-beans") {
+                beanBundlePromotion
             }
 
             if isSearchFocused || !searchQuery.isEmpty {
@@ -77,10 +61,6 @@ struct ShopSectionView: View {
                     shopSearchSuggestions
                 }
                 .transition(.move(edge: .top).combined(with: .opacity))
-            }
-
-            if showsCoffeeClubIntroduction && (activeCategory == "all" || activeCategory == "coffee-beans") {
-                coffeeClubIntroduction
             }
 
             shopCategoriesSection
@@ -131,171 +111,127 @@ struct ShopSectionView: View {
         }
     }
 
-    private var coffeeClubIntroduction: some View {
-        VStack(alignment: .leading, spacing: isCoffeeClubExpanded ? 16 : 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isCoffeeClubExpanded.toggle()
+    private var beanBundlePromotion: some View {
+        let tiers = ["2 + 1", "3 + 1", "4 + 1", "5 + 1"]
+        return Button {
+            TallaTelemetry.shared.track("bean_bundle_promotion_tapped", properties: ["bag_count": String(beanBundleBagCount)])
+            activeCategory = "coffee-beans"
+            searchQuery = "bundle"
+            isSearchFocused = false
+            categorySelected()
+        } label: {
+            HStack(spacing: 9) {
+                VStack(spacing: 0) {
+                    Image(systemName: "shippingbox.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .symbolEffect(.bounce, value: beanBundleBagCount)
+                    Text("+1")
+                        .font(.system(size: 23, weight: .black, design: .rounded))
                 }
-            } label: {
-                HStack(spacing: 12) {
-                Image(systemName: "cup.and.saucer.fill")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundColor(TallaTheme.Colors.ink)
-                    .frame(width: 46, height: 46)
-                    .background(accentColor.opacity(isLightAppearance ? 0.13 : 0.18), in: Circle())
+                .foregroundColor(isLightAppearance ? TallaTheme.Colors.brand : TallaTheme.Colors.brandSoft)
 
-                    VStack(alignment: .leading, spacing: 5) {
-                    Text(AppLocalization.text("coffee_club_intro_eyebrow", fallback: "Talla Coffee Club"))
-                        .font(labelFont)
-                        .tracking(localizedTracking(1.8))
-                        .textCase(.uppercase)
-                        .foregroundColor(TallaTheme.Colors.ink)
-
-                    Text(AppLocalization.text(
-                        hasActiveCoffeeClubSubscription ? "coffee_club_active_title" : "coffee_club_intro_title",
-                        fallback: hasActiveCoffeeClubSubscription ? "Your Coffee Club is active" : "Your coffee, already planned"
-                    ))
-                        .font(sectionTitleFont)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(beanBundlePromotionTitle)
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
                         .foregroundColor(primaryTextColor)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: 8)
-
-                    Image(systemName: isCoffeeClubExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 13, weight: .bold))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.82)
+                    Text(beanBundlePromotionDetail)
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
                         .foregroundColor(secondaryTextColor)
-                        .frame(width: 34, height: 34)
-                        .background(cardFillColor.opacity(0.72), in: Circle())
+                        .lineLimit(1)
                 }
+
+                Spacer(minLength: 4)
+
+                HStack(spacing: 4) {
+                    ForEach(0..<tiers.count, id: \.self) { index in
+                        Text("\(beanBundleDiscounts[index])%")
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .foregroundColor(index == beanBundleActiveTierIndex ? TallaTheme.Colors.accent : primaryTextColor)
+                            .frame(width: 27, height: 24)
+                            .background(index == beanBundleActiveTierIndex ? TallaTheme.Colors.brandSoft : cardFillColor, in: Capsule())
+                    }
+                }
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(secondaryTextColor)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(AppLocalization.text("coffee_club_intro_toggle", fallback: "Talla Coffee Club"))
-            .accessibilityValue(isCoffeeClubExpanded
-                ? AppLocalization.text("expanded", fallback: "Expanded")
-                : AppLocalization.text("collapsed", fallback: "Collapsed"))
-            .accessibilityHint(AppLocalization.text("coffee_club_intro_toggle_hint", fallback: "Double tap to show or hide Coffee Club details."))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+            .background(
+                isLightAppearance ? TallaTheme.Colors.lightElevatedSurface : cardFillColor,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(
+                (isLightAppearance ? TallaTheme.Colors.brand : TallaTheme.Colors.brandSoft).opacity(0.28),
+                lineWidth: 1
+            ))
+        }
+        .buttonStyle(.plain)
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityIdentifier("shop.beanBundlePromotion")
+        .accessibilityLabel(beanBundlePromotionTitle)
+        .accessibilityValue(beanBundlePromotionDetail)
+        .accessibilityHint("Opens coffee beans")
+    }
 
-            if isCoffeeClubExpanded {
-                VStack(alignment: .leading, spacing: 16) {
-                    Group {
-                        if hasActiveCoffeeClubSubscription {
-                            Text(AppLocalization.text("coffee_club_active_detail", fallback: "Your Coffee Club shipments and preferences are managed from your account."))
-                                .font(bodyFont)
-                                .foregroundColor(secondaryTextColor)
-                                .fixedSize(horizontal: false, vertical: true)
-                        } else {
-                            Text(String(
-                                format: AppLocalization.text(
-                                    "coffee_club_intro_detail",
-                                    fallback: "Prepay for %d shipments, delivered every %d weeks, and save %d%% on your coffee."
-                                ),
-                                coffeeClubShipmentCount,
-                                coffeeClubIntervalWeeks,
-                                coffeeClubDiscountPercent
-                            ))
-                            .font(bodyFont)
-                            .foregroundColor(secondaryTextColor)
-                            .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .accessibilityIdentifier("shop.coffeeClub.detail")
+    private var beanBundleActiveTierIndex: Int {
+        switch beanBundleBagCount {
+        case 2: return 0
+        case 3: return 1
+        case 4: return 2
+        case 5...: return 3
+        default: return -1
+        }
+    }
 
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) {
-                            coffeeClubPrepaidFact
-                            coffeeClubRenewalFact
-                        }
-                        VStack(alignment: .leading, spacing: 8) {
-                            coffeeClubPrepaidFact
-                            coffeeClubRenewalFact
-                        }
-                    }
-
-                    Text(AppLocalization.text(
-                        "coffee_club_intro_delivery_note",
-                        fallback: "Choose delivery in Bahrain or pickup at Talla. Delivery is charged for each shipment."
-                    ))
-                    .font(categoryBodyFont)
-                    .foregroundColor(tertiaryTextColor)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("shop.coffeeClub.deliveryNote")
-
-                    Button {
-                        activeCategory = "coffee-beans"
-                        searchQuery = ""
-                        isSearchFocused = false
-                        categorySelected()
-                    } label: {
-                        HStack {
-                            Text(AppLocalization.text("coffee_club_intro_cta", fallback: "Choose your coffee"))
-                                .font(categoryLabelFont)
-                                .tracking(localizedTracking(1.1))
-                                .textCase(.uppercase)
-                            Spacer()
-                            Image(systemName: "arrow.forward")
-                                .font(.system(size: 12, weight: .bold))
-                        }
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 15)
-                        .frame(minHeight: 48)
-                        .background(accentColor, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("shop.coffeeClub.chooseCoffee")
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
+    private var beanBundlePromotionTitle: String {
+        if AppLocalization.currentLanguage.effectiveLanguageCode == "ar" {
+            switch beanBundleBagCount {
+            case 0...1:
+                return "أضف \(3 - beanBundleBagCount) أكياس لخصم \(beanBundleDiscounts[0])٪"
+            case 2: return "أضف كيساً آخر ووفر \(beanBundleDiscounts[0])٪"
+            case 3: return "أضف كيساً آخر ووفر \(beanBundleDiscounts[1])٪"
+            case 4: return "أضف كيساً آخر ووفر \(beanBundleDiscounts[2])٪"
+            case 5: return "أضف كيساً آخر ووفر \(beanBundleDiscounts[3])٪"
+            default: return "تم تفعيل خصم حزمة البن \(beanBundleDiscounts[3])٪"
             }
         }
-        .padding(isCoffeeClubExpanded ? 18 : 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(
-                colors: [
-                    accentColor.opacity(isLightAppearance ? 0.13 : 0.19),
-                    cardFillColor
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("shop.coffeeClub.introduction")
+        switch beanBundleBagCount {
+        case 0...1:
+            let needed = 3 - beanBundleBagCount
+            return "Add \(needed) more bag\(needed == 1 ? "" : "s") · save \(beanBundleDiscounts[0])%"
+        case 2: return "Add one more bag · save \(beanBundleDiscounts[0])%"
+        case 3: return "Add one more bag · save \(beanBundleDiscounts[1])%"
+        case 4: return "Add one more bag · save \(beanBundleDiscounts[2])%"
+        case 5: return "Add one more bag · save \(beanBundleDiscounts[3])%"
+        default: return "Bean bundle unlocked · save \(beanBundleDiscounts[3])%"
+        }
     }
 
-    private var coffeeClubPrepaidFact: some View {
-        coffeeClubFact(
-            AppLocalization.text("coffee_club_intro_prepaid", fallback: "Prepaid Coffee Club"),
-            systemImage: "checkmark.shield.fill"
-        )
-        .accessibilityIdentifier("shop.coffeeClub.prepaid")
-    }
-
-    private var coffeeClubRenewalFact: some View {
-        coffeeClubFact(
-            AppLocalization.text("coffee_club_intro_no_renewal_short", fallback: "No automatic charge"),
-            systemImage: "calendar.badge.checkmark"
-        )
-        .accessibilityIdentifier("shop.coffeeClub.noRenewal")
-    }
-
-    private func coffeeClubFact(_ title: String, systemImage: String) -> some View {
-        Label(title, systemImage: systemImage)
-            .font(categoryLabelFont)
-            .foregroundColor(primaryTextColor)
-            .padding(.horizontal, 11)
-            .frame(minHeight: 36)
-            .background(cardFillColor.opacity(0.78), in: Capsule())
-            .overlay(Capsule().stroke(TallaTheme.Colors.ink.opacity(0.14), lineWidth: 1))
+    private var beanBundlePromotionDetail: String {
+        if AppLocalization.currentLanguage.effectiveLanguageCode == "ar" {
+            switch beanBundleBagCount {
+            case 0...1: return "بدون كود"
+            case 2...5: return "زد كيساً ووفر أكثر · بدون كود"
+            default: return "الخصم يطبق عند الدفع · بدون كود"
+            }
+        }
+        switch beanBundleBagCount {
+        case 0...1: return "No code needed"
+        case 2...5: return "Add another bag · no code needed"
+        default: return "Applied at checkout · no code needed"
+        }
     }
 
     private var shopSearchField: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(TallaTheme.Colors.ink)
+                .foregroundColor(secondaryTextColor)
 
             TextField(AppLocalization.text("search_shop_placeholder", fallback: "Search products"), text: $searchQuery)
                 .textFieldStyle(.plain)
@@ -318,9 +254,9 @@ struct ShopSectionView: View {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(secondaryTextColor.opacity(0.75))
+                        .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(AppLocalization.text("clear", fallback: "Clear"))
                 .accessibilityLabel(AppLocalization.text("clear_search", fallback: "Clear search"))
             }
 
@@ -330,7 +266,8 @@ struct ShopSectionView: View {
                 } label: {
                     Image(systemName: "keyboard.chevron.compact.down")
                         .font(.system(size: 17, weight: .medium))
-                        .foregroundColor(TallaTheme.Colors.ink)
+                        .foregroundColor(secondaryTextColor)
+                        .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Hide keyboard")
@@ -359,43 +296,6 @@ struct ShopSectionView: View {
                     items: recentSearches.map { ($0, $0, "all") },
                     showClear: true
                 )
-            }
-        }
-    }
-
-    private var quickFilterStrip: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(AppLocalization.text("shop_filters", fallback: "Shop by need"))
-                .font(categoryLabelFont)
-                .tracking(localizedTracking(1.6))
-                .textCase(.uppercase)
-                .foregroundColor(TallaTheme.Colors.ink)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 9) {
-                    let filters = quickSearches.filter { ["winter", "available", "budget", "decaf"].contains($0.query) }
-                    ForEach(filters.indices, id: \.self) { index in
-                        let filter = filters[index]
-                        Button {
-                            selectQuickSearch(filter.query, filter.categoryKey)
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: filter.query == "winter" ? "snowflake" : filter.query == "available" ? "checkmark.circle" : filter.query == "budget" ? "tag" : "leaf")
-                                    .font(.system(size: 11, weight: .semibold))
-                                Text(filter.title)
-                                    .font(categoryLabelFont)
-                                    .tracking(localizedTracking(0.8))
-                                    .textCase(.uppercase)
-                            }
-                            .foregroundColor(primaryTextColor)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 9)
-                            .background(cardFillColor, in: Capsule())
-                            .overlay(Capsule().stroke(TallaTheme.Colors.ink.opacity(0.14), lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
             }
         }
     }
@@ -575,7 +475,7 @@ struct ShopSectionView: View {
 
     private var shopCategoriesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(AppLocalization.text("categories", fallback: "CATEGORIES"))
+            Text(AppLocalization.text("shop_browse", fallback: "Browse"))
                 .font(labelFont)
                 .tracking(localizedTracking(4))
                 .textCase(.uppercase)
@@ -746,7 +646,7 @@ struct ShopSectionView: View {
                 .foregroundColor(secondaryTextColor)
 
             if !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text(AppLocalization.text("try_quick_searches", fallback: "Try one of the quick searches above or clear the search to browse everything."))
+                Text(AppLocalization.text("try_quick_searches", fallback: "Try a quick search or clear the search."))
                     .font(categoryBodyFont)
                     .foregroundColor(secondaryTextColor)
                     .multilineTextAlignment(.center)

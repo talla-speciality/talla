@@ -22,6 +22,12 @@ struct AdminWorkspaceView: View {
                         }.padding(.vertical, 8)
                     }
                     Section("Overview") {
+                        NavigationLink { AdminCustomerPreviewView() } label: {
+                            row("Customer Preview", "Review the live customer home, content, offers, and availability", "eye.fill")
+                        }
+                        NavigationLink { AdminControlCenterView() } label: {
+                            row("Control Center", "Check every live admin area and see what is editable", "checkmark.shield.fill")
+                        }
                         NavigationLink { AdminDashboardView() } label: { row("Dashboard", "Pending orders, new customers, stock alerts, and recent admin actions", "rectangle.grid.2x2.fill") }
                     }
                 }
@@ -43,6 +49,11 @@ struct AdminWorkspaceView: View {
                     }
                 }
                 Section("Campaigns") {
+                    if includes("Bean bundle promotion coffee beans buy 2 plus 1 discount campaign") {
+                        NavigationLink { AdminBeanBundlePromotionView() } label: {
+                            row("Bean bundle offer", "Manage coffee-bean tiers, preview the offer, and review conversion", "shippingbox.fill")
+                        }
+                    }
                     if includes("Eid campaign offer seasonal campaign") {
                         NavigationLink { AdminEidCampaignView() } label: {
                             row("Eid campaign", "Enable the legacy Eid mode and configure its offer end date", "moon.stars.fill")
@@ -87,6 +98,110 @@ struct AdminWorkspaceView: View {
     }
     private func subtitle(_ area: AdminContentArea) -> String {
         switch area { case .home: "Hero content and featured products"; case .controls: "Payments, delivery, maintenance, and loyalty"; case .events: "Collections, bilingual content, and schedules"; case .passport: "Origins, brew guides, and completion rewards"; case .espresso: "Targets, equipment profiles, and dial-in guidance"; case .education: "Lessons, flavour knowledge, and quiz questions"; case .gulfCoffeeMap: "Talla location, partner sellers, map links, and offerings" }
+    }
+}
+
+struct AdminBeanBundlePromotionView: View {
+    @EnvironmentObject private var session: AdminSession
+    @State private var settings: AdminValue?
+    @State private var analytics: AdminValue?
+    @State private var loading = false
+    @State private var error: String?
+    @State private var refreshed: Date?
+
+    private var beanBundle: AdminValue { settings?["beanBundle"] ?? .object([:]) }
+    private var tiers: [(String, String, String)] {
+        [
+            ("Buy 2 + 1", "discount2Plus1", "added bag"),
+            ("Buy 3 + 1", "discount3Plus1", "added bag"),
+            ("Buy 4 + 1", "discount4Plus1", "added bag"),
+            ("Buy 5 + 1", "discount5Plus1", "added bag")
+        ]
+    }
+
+    var body: some View {
+        List {
+            if settings != nil {
+                Section("Offer status") {
+                    Label(beanBundle["enabled"].flag ? "Live in the customer app" : "Hidden from the customer app",
+                          systemImage: beanBundle["enabled"].flag ? "checkmark.circle.fill" : "eye.slash.fill")
+                        .foregroundStyle(beanBundle["enabled"].flag ? TallaAdminStyle.success : TallaAdminStyle.espresso.opacity(0.55))
+                    Text("Eligible coffee-bean bags are discounted automatically at checkout. Capsules, equipment, vouchers, and Coffee Club orders are excluded.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    NavigationLink("Edit offer settings") {
+                        AdminContentView(area: .controls)
+                    }
+                }
+
+                Section("Customer-facing tiers") {
+                    ForEach(tiers, id: \.1) { title, key, detail in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(title).font(.headline)
+                                Text("Discount on the \(detail)").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("\(Int(beanBundle[key].number))%")
+                                .font(.title3.bold())
+                                .foregroundStyle(TallaAdminStyle.espresso)
+                        }
+                    }
+                }
+            } else if loading {
+                ProgressView("Loading bean bundle offer…")
+            } else {
+                Button("Load bean bundle offer") { Task { await load() } }
+            }
+
+            if let analytics {
+                Section("Performance · 30 days") {
+                    AdminRecordRows(record: analytics, fields: [
+                        .init("totals.beanBundlePromotionTaps", "Offer taps"),
+                        .init("totals.beanBundleCheckoutStarts", "Bundle checkouts"),
+                        .init("totals.beanBundlePurchases", "Bundle purchases"),
+                        .init("totals.beanBundleConversionPercent", "Conversion rate")
+                    ])
+                }
+            }
+
+            Section("How it works") {
+                Label("The cheapest eligible bean bag receives the reached tier discount.", systemImage: "tag.fill")
+                Label("No promo code is required.", systemImage: "checkmark.seal.fill")
+                Label("The offer appears as a compact, clickable customer-app banner and in the cart.", systemImage: "rectangle.on.rectangle")
+            }
+
+            if let refreshed {
+                Section { Text("Refreshed \(refreshed.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+        .adminBackground()
+        .navigationTitle("Bean bundle offer")
+        .toolbar {
+            Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }
+                .disabled(loading)
+                .accessibilityLabel("Refresh bean bundle offer")
+        }
+        .task { if settings == nil { await load() } }
+        .refreshable { await load() }
+        .safeAreaInset(edge: .bottom) { AdminFeedback(error: error, message: nil) }
+    }
+
+    @MainActor private func load() async {
+        guard !loading else { return }
+        loading = true; error = nil
+        defer { loading = false }
+        do {
+            async let settingsTask = session.api.document("/admin/api/app-settings")
+            async let analyticsTask = session.api.document("/admin/api/analytics/summary?days=30")
+            let (loadedSettings, loadedAnalytics) = try await (settingsTask, analyticsTask)
+            settings = loadedSettings
+            analytics = loadedAnalytics
+            refreshed = .now
+        } catch {
+            self.error = error.localizedDescription
+            if case AdminAPIError.unauthorized = error { session.handle(error) }
+        }
     }
 }
 
@@ -597,6 +712,10 @@ enum AdminReport: String, CaseIterable, Identifiable {
             .init("totals.checkoutStartedLast30Days", "Checkout starts · 30 days"),
             .init("totals.purchasesCompletedLast30Days", "Purchases · 30 days"),
             .init("totals.checkoutConversionPercent", "Checkout conversion %"),
+            .init("totals.beanBundlePromotionTaps", "Bean offer taps · period"),
+            .init("totals.beanBundleCheckoutStarts", "Bean bundle checkouts · period"),
+            .init("totals.beanBundlePurchases", "Bean bundle purchases · period"),
+            .init("totals.beanBundleConversionPercent", "Bean bundle conversion %"),
             .init("totals.paymentFailuresLast30Days", "Payment failures · 30 days"),
             .init("totals.recommendationToProductConversionsLast30Days", "Recommendation → product · 30 days"),
             .init("totals.recommendationToBrewStartsLast30Days", "Recommendation → brew · 30 days"),
@@ -717,6 +836,18 @@ struct AdminNotificationComposer: View {
             }
             Section("Seasonal campaigns") {
                 Button("Review Eid Mubarak notification") { confirmEid = true }
+            }
+            Section("Bean bundle campaign") {
+                Button("Load bean-bundle notification") {
+                    document = .object([
+                        "title": .string("Add one more bag and save"),
+                        "body": .string("Buy coffee beans in a bundle and save up to 25% on the added bag. No code needed."),
+                        "url": .string("talla://shop?category=coffee-beans")
+                    ])
+                }
+                Text("Loads a ready-to-review message. Sending is still confirmed before delivery.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Section("Compose") { ForEach(fields) { AdminFieldRow(field: $0, document: $document) } }
             Section("Preview") {

@@ -101,7 +101,7 @@ struct CustomerAccountSectionView: View {
             Text(AppLocalization.text("guest_checkout_title", fallback: "Order as a guest"))
                 .font(sectionTitleFont)
                 .foregroundColor(primaryTextColor)
-            Text(AppLocalization.text("guest_checkout_detail", fallback: "Use your name, phone number, and delivery address to start ordering immediately. You can create a full account later."))
+            Text(AppLocalization.text("guest_checkout_detail", fallback: "Use your details to order now. Create an account later."))
                 .font(bodyFont)
                 .foregroundColor(secondaryTextColor)
 

@@ -16,6 +16,159 @@ final class Talla_SpecialityUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testInstalledAppVisualSweepWithoutChangingAccount() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        let close = app.buttons["Close"].firstMatch
+        if close.waitForExistence(timeout: 5) { close.tap() }
+        for title in ["Home", "Shop", "Brew", "Discover", "Account"] {
+            let tab = app.buttons[title].firstMatch
+            if !tab.isHittable { app.swipeDown() }
+            XCTAssertTrue(tab.waitForExistence(timeout: 8), title)
+            tab.tap()
+            let scroll = app.scrollViews.firstMatch
+            for _ in 0..<3 { scroll.swipeDown() }
+            let top = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            top.name = "sweep-\(title)-top"
+            top.lifetime = .keepAlways
+            add(top)
+            if title != "Home" && title != "Shop" { XCTAssertFalse(app.buttons["navigation.bag"].exists) }
+            for _ in 0..<2 { scroll.swipeUp() }
+            let lower = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            lower.name = "sweep-\(title)-lower"
+            lower.lifetime = .keepAlways
+            add(lower)
+            for _ in 0..<3 { scroll.swipeDown() }
+        }
+        let archive = app.buttons["account.navigation.brewArchive"]
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<8 where !archive.isHittable { scroll.swipeUp() }
+        XCTAssertTrue(archive.isHittable)
+        archive.tap()
+        XCTAssertTrue(element("account.detail.brewArchive", in: app).waitForExistence(timeout: 5))
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "sweep-archive"
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+
+    func testInstalledPhoneNavigationAndMissionWithoutChangingAccount() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        let close = app.buttons["Close"].firstMatch
+        if close.waitForExistence(timeout: 8) { close.tap() }
+        let discover = app.buttons["Discover"].firstMatch
+        XCTAssertTrue(discover.waitForExistence(timeout: 12))
+        discover.tap()
+        XCTAssertFalse(app.buttons["navigation.bag"].exists)
+        if app.navigationBars["Rewards & Club"].exists {
+            app.navigationBars.buttons["Back"].firstMatch.tap()
+        }
+        let club = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rewards & Club'")).firstMatch
+        XCTAssertTrue(club.waitForExistence(timeout: 5))
+        club.tap()
+        let rewards = app.buttons["club.section.rewards"]
+        XCTAssertTrue(rewards.waitForExistence(timeout: 5))
+        for _ in 0..<12 where !rewards.isHittable { app.scrollViews.firstMatch.swipeDown() }
+        XCTAssertFalse(app.buttons["club.section.coffeeSchool"].exists)
+        XCTAssertFalse(app.buttons["club.section.community"].exists)
+        rewards.tap()
+        let mission = app.buttons["mission.progress"]
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<12 where !mission.isHittable { scroll.swipeUp() }
+        XCTAssertTrue(mission.isHittable)
+        mission.tap()
+        XCTAssertTrue(element("mission.count", in: app).waitForExistence(timeout: 5))
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "installed-phone-monthly-mission"
+        capture.lifetime = .keepAlways
+        add(capture)
+        XCTAssertTrue(app.buttons["mission.chooseMethod"].exists)
+        app.buttons["Done"].firstMatch.tap()
+        app.scrollViews.firstMatch.swipeDown()
+        app.buttons["Home"].firstMatch.tap()
+        let brewAgain = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Brew Again'")).firstMatch
+        for _ in 0..<6 where !brewAgain.isHittable { app.scrollViews.firstMatch.swipeDown() }
+        XCTAssertTrue(brewAgain.waitForExistence(timeout: 5))
+        let expectedV60 = brewAgain.label.contains("V60")
+        brewAgain.tap()
+        XCTAssertTrue(app.navigationBars["Brew Timer"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Done"].firstMatch.exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Method:'")).firstMatch.exists)
+        if expectedV60 {
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Using V60'")).firstMatch.exists)
+        }
+        let brewCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        brewCapture.name = "installed-phone-restored-brew"
+        brewCapture.lifetime = .keepAlways
+        add(brewCapture)
+    }
+
+    func testInstalledArchiveReplayDismissesAccountAndOpensSavedBrew() {
+        let app = XCUIApplication()
+        app.launch()
+        let close = app.buttons["Close"].firstMatch
+        if close.waitForExistence(timeout: 4) { close.tap() }
+        app.buttons["Account"].firstMatch.tap()
+        let archive = app.buttons["account.navigation.brewArchive"]
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<8 where !archive.isHittable { scroll.swipeUp() }
+        XCTAssertTrue(archive.isHittable)
+        archive.tap()
+        let replay = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'archive.brew.'")).firstMatch
+        XCTAssertTrue(replay.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(replay.frame.height, 44)
+        let archiveCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        archiveCapture.name = "improved-brew-archive"
+        archiveCapture.lifetime = .keepAlways
+        add(archiveCapture)
+        replay.tap()
+        XCTAssertTrue(app.navigationBars["Brew Timer"].waitForExistence(timeout: 10))
+        XCTAssertFalse(element("account.detail.brewArchive", in: app).exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Method:'")).firstMatch.exists)
+        let brewCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        brewCapture.name = "archive-replay-destination"
+        brewCapture.lifetime = .keepAlways
+        add(brewCapture)
+    }
+
+    func testAuditNavigationAndPassportInRunningApp() throws {
+        let app = launchApp(scenario: "audit")
+        XCTAssertTrue(app.buttons["navigation.bag"].waitForExistence(timeout: 10))
+        let favorite = app.buttons["product.favorite.gid://shopify/Product/release-test"]
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(favorite.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(favorite.frame.height, 44)
+        app.tabBars.buttons["Discover"].tap()
+        XCTAssertTrue(app.staticTexts["Discover"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["navigation.bag"].exists)
+        XCTAssertTrue(app.staticTexts["0 / 4 origins"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Passport complete. Your reward is ready."].exists)
+        XCTAssertFalse(app.buttons["club.section.coffeeSchool"].exists)
+        XCTAssertFalse(app.buttons["club.section.community"].exists)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "audit-discover-light"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.tabBars.buttons["Account"].tap()
+        XCTAssertFalse(app.buttons["navigation.bag"].exists)
+    }
+
+    func testAuditDarkProductDetails() throws {
+        let app = launchApp(scenario: "audit-dark")
+        let product = app.staticTexts["Release Test Coffee"].firstMatch
+        XCTAssertTrue(product.waitForExistence(timeout: 10))
+        product.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["product.beanBundleOffer"].waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "audit-product-dark"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     func testCheckoutReachesAuthenticatedOrderAndPaymentServices() throws {
         let server = try TallaUITestServer()
         defer { server.stop() }

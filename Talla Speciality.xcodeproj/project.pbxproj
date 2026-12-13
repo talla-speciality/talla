@@ -1179,7 +1179,7 @@
 				INFOPLIST_FILE = "Talla Speciality/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Talla;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.shopping";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Talla Speciality connects to supported Acaia, BOOKOO, GOAT STORY GINA, HIROIA, and MANTABREW scales to show live weight and flow during guided brews.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Talla Speciality connects to supported Acaia, BOOKOO, GOAT STORY GINA, HIROIA, MANTABREW, TIMEMORE, Varia AKU, Felicita, and Decent scales to show live weight and flow during guided brews.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Talla uses the camera to scan codes and support in-app ordering features.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Talla reads your Apple Health caffeine data to help you understand your daily caffeine intake alongside completed brews.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Talla records estimated caffeine from your completed brews in Apple Health so you can track your daily caffeine intake.";
@@ -1245,7 +1245,7 @@
 				INFOPLIST_FILE = "Talla Speciality/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Talla;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.shopping";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Talla Speciality connects to supported Acaia, BOOKOO, GOAT STORY GINA, HIROIA, and MANTABREW scales to show live weight and flow during guided brews.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Talla Speciality connects to supported Acaia, BOOKOO, GOAT STORY GINA, HIROIA, MANTABREW, TIMEMORE, Varia AKU, Felicita, and Decent scales to show live weight and flow during guided brews.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Talla uses the camera to scan codes and support in-app ordering features.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Talla reads your Apple Health caffeine data to help you understand your daily caffeine intake alongside completed brews.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Talla records estimated caffeine from your completed brews in Apple Health so you can track your daily caffeine intake.";

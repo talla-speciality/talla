@@ -42,7 +42,7 @@ extension ContentView {
             coffeeMemoryEnabled: remoteAppSettings?.coffeeMemory?.enabled != false,
             roastDateOCREnabled: remoteAppSettings?.coffeeMemory?.roastDateOCR != false,
             brewingGuidesEnabled: remoteAppSettings?.appFeatures?.showBrewingGuides != false,
-            communityRecipesEnabled: remoteAppSettings?.appFeatures?.showCommunityRecipes != false,
+            communityRecipesEnabled: false,
             espressoWorkspaceEnabled: remoteAppSettings?.appFeatures?.showEspressoWorkspace != false,
             primaryTextColor: primaryTextColor,
             secondaryTextColor: secondaryTextColor,
@@ -71,6 +71,7 @@ extension ContentView {
             ratioCoffeeAmount: ratioCoffeeAmount,
             ratioValue: ratioValue,
             brewHistoryItems: brewAgainHistoryItems,
+            pendingHomeRecipe: $pendingHomeBrewRecipe,
             titleFont: displayFont(size: 32),
             sectionTitleFont: labelFont(size: 11, weight: .bold),
             bodyFont: bodyFont(size: 13),
@@ -108,7 +109,8 @@ extension ContentView {
                     )
                 }
             },
-            guidedBrewCompletedAction: { method, coffeeAmount, ratio, waterAmount, brewTime, purchasedCoffeeID, samples, feedbackTags, feedbackNotes in
+            guidedBrewCompletedAction: { method, coffeeAmount, ratio, waterAmount, brewTime, purchasedCoffeeID, samples, feedbackTags, feedbackNotes, recipe in
+                pendingJournalRecipe = recipe
                 prepareJournalEntryFromGuidedBrew(
                     method: method,
                     coffeeAmount: coffeeAmount,
@@ -156,7 +158,7 @@ extension ContentView {
                         .textCase(.uppercase)
                         .foregroundColor(readableBrandGoldColor)
 
-                    Text(AppLocalization.text("brew_timer_detail", fallback: "Start a focused timer for the brew you are making now."))
+                    Text(AppLocalization.text("brew_timer_detail", fallback: "Time your brew."))
                         .font(bodyFont(size: 13))
                         .foregroundColor(secondaryTextColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -457,16 +459,8 @@ extension ContentView {
     }
 
     func persistBrewRecipes(_ recipes: [BrewRecipe]) {
-        // Clear a deletion tombstone when a recipe is explicitly saved again.
-        // This keeps an edited/recreated recipe recoverable without allowing a
-        // deleted record to come back during a later sync or view refresh.
-        var deletedIDs = deletedBrewRecipeIDs
-        for recipe in recipes {
-            deletedIDs.remove(recipe.id.uuidString.lowercased())
-        }
-        deletedBrewRecipeIDsPayload = deletedIDs.sorted().joined(separator: ",")
-
-        guard let data = try? JSONEncoder().encode(recipes),
+        let activeRecipes = recipes.filter { !deletedBrewRecipeIDs.contains($0.id.uuidString.lowercased()) }
+        guard let data = try? JSONEncoder().encode(activeRecipes),
               let objects = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
             return
         }
@@ -666,6 +660,12 @@ extension ContentView {
 
         let migratedEmails = Set(customerLibraryMigratedEmails.split(separator: ",").map(String.init))
         do {
+            try coffeeData.associateLocalStorage(with: email)
+            for object in coffeeData.legacyObjects(entityType: "recipe") {
+                guard let rawID = object["id"] as? String, deletedBrewRecipeIDs.contains(rawID.lowercased()),
+                      let id = UUID(uuidString: rawID) else { continue }
+                try coffeeData.tombstone(entityType: "recipe", id: id)
+            }
             let library: CustomerLibraryPayload
             if migratedEmails.contains(email) || (!customerLibraryCacheOwnerEmail.isEmpty && customerLibraryCacheOwnerEmail != email) {
                 library = try await AccountService.fetchCustomerLibrary()
@@ -703,7 +703,8 @@ extension ContentView {
     func applyCustomerLibrary(_ library: CustomerLibraryPayload) {
         savedFavoriteProductIDs = Array(Set(library.favorites)).sorted().joined(separator: ",")
         savedRecentlyViewedProductIDs = Array(library.recentlyViewed.prefix(20)).joined(separator: ",")
-        for entry in library.brewJournal where !brewJournalEntries.contains(where: { $0.id == entry.id }) {
+        for entry in library.brewJournal where !brewJournalEntries.contains(where: { $0.id == entry.id })
+            && !coffeeData.isDeleted(entityType: "brewSession", id: entry.id) {
             if let data = try? JSONEncoder().encode(entry), let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 try? coffeeData.saveEnvelope(entityType: "brewSession", id: entry.id, jsonObject: object)
             }
@@ -732,10 +733,12 @@ extension ContentView {
             brewTimeSeconds: journalBrewTimeSeconds,
             rating: journalRating,
             notes: notes,
-            createdAt: ISO8601DateFormatter().string(from: Date())
+            createdAt: ISO8601DateFormatter().string(from: Date()),
+            recipe: pendingJournalRecipe
         )
 
         persistCoffeeJournalEntries([entry] + brewJournalEntries)
+        pendingJournalRecipe = nil
         try? coffeeData.recordCompletedBrew(
             id: pendingBrewHealthID ?? entry.id,
             title: entry.title,
@@ -917,6 +920,10 @@ extension ContentView {
             return
         }
 
+        var record = record
+        if deletedBrewRecipeIDs.contains(record.id.uuidString.lowercased()) || coffeeData.isDeleted(entityType: "recipe", id: record.id) {
+            record.id = UUID()
+        }
         let trimmedName = record.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let recipe = BrewRecipe(
             id: record.id,
@@ -953,16 +960,19 @@ extension ContentView {
             steps: record.steps
         )
 
+        if let data = try? JSONEncoder().encode(recipe),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           coffeeData.containsRecipe(matching: object) {
+            showToast(message: AppLocalization.text("recipe_already_saved", fallback: "This recipe is already saved"))
+            return
+        }
         persistBrewRecipes([recipe] + brewRecipes.filter { $0.id != recipe.id })
         showToast(message: AppLocalization.text("brew_recipe_saved_toast", fallback: "Brew recipe saved"))
     }
 
     func applyBrewRecipe(_ recipe: BrewRecipe) {
-        ratioCoffeeInput = formattedRatioValue(recipe.coffeeGrams)
-        ratioValueInput = formattedRatioValue(recipe.ratio)
-        brewRecipeName = recipe.name
+        pendingHomeBrewRecipe = recipe.brewRecord
         openBrewing()
-        showToast(message: String(format: AppLocalization.text("recipe_loaded_toast", fallback: "%@ loaded for Guided Brew"), recipe.name))
     }
 
     func editBrewRecipe(_ recipe: BrewRecipe) {

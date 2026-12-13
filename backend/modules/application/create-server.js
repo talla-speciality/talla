@@ -1875,6 +1875,17 @@ module.exports = function createServer(dependencies) {
             return;
         }
 
+        if (request.method === "GET" && url.pathname === "/admin/api/notifications/order-push/subscriptions") {
+            const subscriptions = await adminPushSubscriptions();
+            sendJSON(response, 200, {
+                subscriptions: subscriptions.map((subscription) => ({
+                    endpoint: subscription.endpoint,
+                    host: (() => { try { return new URL(subscription.endpoint).host; } catch { return "Unknown host"; } })()
+                }))
+            });
+            return;
+        }
+
         if (request.method === "POST" && url.pathname === "/admin/api/notifications/native/register") {
             try {
                 const body = await readBody(request, 16_384);

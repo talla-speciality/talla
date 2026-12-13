@@ -1575,3 +1575,8 @@
 
 /* No comment provided by engineer. */
 "تحديث" = "تحديث";
+
+"brew_recipe_short" = "حضّر";
+"delete_named_recipe" = "حذف %@";
+"coffee_sync_failed_saved" = "تعذرت المزامنة. تغييراتك محفوظة على هذا الجهاز.";
+"retry_sync" = "إعادة المزامنة";

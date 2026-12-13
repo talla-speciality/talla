@@ -1302,6 +1302,8 @@ extension ContentView {
 
         do {
             loyaltyAccount = try await LoyaltyService.redeemReward(email: trimmedEmail, points: points, reward: rewardID)
+            rewardCelebrationTrigger += 1
+            delightFeedbackTrigger += 1
             syncWidgetSharedState(reload: true)
             let voucherCode = loyaltyAccount?.transactions.first(where: { $0.type == "redeem" })?.voucherCode
             if let voucherCode, !voucherCode.isEmpty {

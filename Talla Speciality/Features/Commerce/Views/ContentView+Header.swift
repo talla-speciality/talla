@@ -87,7 +87,9 @@ extension ContentView {
 
                 Spacer()
 
-                headerContextualAction
+                if homeHasActiveOrder || !homeHasBrewHistory {
+                    headerContextualAction
+                }
 
                 if !usesSystemNavigationActions && !showLaunchSplash && shouldShowHeaderCartButton {
                     headerCartButton

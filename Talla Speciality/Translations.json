@@ -671,6 +671,30 @@
   "shop_eyebrow": {
     "ar": "ماذا تشتهي اليوم؟"
   },
+  "shop_title": {
+    "ar": "المتجر"
+  },
+  "shop_browse": {
+    "ar": "تصفح"
+  },
+  "brew_title": {
+    "ar": "حضّر"
+  },
+  "home_drinks_title": {
+    "ar": "المشروبات"
+  },
+  "bundle_savings_available": {
+    "ar": "خصم الحزمة متاح"
+  },
+  "settings_title": {
+    "ar": "الإعدادات"
+  },
+  "cupping_short_detail": {
+    "ar": "قيّم العينات جنباً إلى جنب"
+  },
+  "recommendation_explanation_title": {
+    "ar": "كيف تعمل التوصيات"
+  },
   "shop_heading": {
     "ar": "اختر طلبك من Talla"
   },

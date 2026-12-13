@@ -99,8 +99,13 @@ final class AdminSession: ObservableObject {
     @Published var errorMessage: String?
     @Published private(set) var notificationsEnabled = false
     @Published private(set) var notificationAuthorizationStatus: UNAuthorizationStatus = .notDetermined
+    @Published private(set) var pushServerConfigured = false
+    @Published private(set) var webPushConfigured = false
+    @Published private(set) var webPushSubscriptions: [AdminPushSubscription] = []
+    @Published private(set) var liveOrderUpdatesEnabled = false
 
     let api = AdminAPI.configured
+    private var orderStreamTask: Task<Void, Never>?
 
     func bootstrap() async {
         defer { isRestoring = false }
@@ -124,6 +129,8 @@ final class AdminSession: ObservableObject {
             permissions = Set(session.permissions ?? [])
             if session.authenticated {
                 await refreshOrders()
+                await refreshPushConfiguration()
+                startLiveOrderUpdates()
             }
         } catch {
             isAuthenticated = false
@@ -152,6 +159,8 @@ final class AdminSession: ObservableObject {
             }
             isAuthenticated = true
             await refreshOrders()
+            await refreshPushConfiguration()
+            startLiveOrderUpdates()
             await refreshNotificationState()
             if notificationsEnabled {
                 UIApplication.shared.registerForRemoteNotifications()
@@ -182,6 +191,7 @@ final class AdminSession: ObservableObject {
     }
 
     func logout() async {
+        stopLiveOrderUpdates()
         if let token = UserDefaults.standard.string(forKey: AdminPush.deviceTokenKey) {
             try? await api.unregisterPushToken(token)
         }
@@ -198,6 +208,10 @@ final class AdminSession: ObservableObject {
         message = nil
         errorMessage = nil
         lastRefreshAt = nil
+        pushServerConfigured = false
+        webPushConfigured = false
+        webPushSubscriptions = []
+        liveOrderUpdatesEnabled = false
     }
 
     func refreshOrders() async {
@@ -387,6 +401,7 @@ final class AdminSession: ObservableObject {
         guard isAuthenticated else { return }
         do {
             let configured = try await api.registerPushToken(token)
+            pushServerConfigured = configured
             message = configured
                 ? "This iPhone will receive new-order alerts."
                 : "Device registered. APNs still needs to be configured on the backend."
@@ -400,6 +415,70 @@ final class AdminSession: ObservableObject {
         await registerPushToken(token)
     }
 
+    private func refreshPushConfiguration() async {
+        do {
+            webPushConfigured = try await api.orderPushConfiguration()
+            webPushSubscriptions = try await api.webPushSubscriptions()
+        }
+        catch { webPushConfigured = false }
+    }
+
+    func removeWebPushSubscription(_ subscription: AdminPushSubscription) async {
+        do {
+            try await api.removeWebPushSubscription(subscription.endpoint)
+            webPushSubscriptions.removeAll { $0.id == subscription.id }
+            message = "Removed the web push subscription."
+        } catch { handle(error) }
+    }
+
+    func startLiveOrderUpdates() {
+        guard isAuthenticated, orderStreamTask == nil else { return }
+        orderStreamTask = Task { [weak self] in
+            guard let self else { return }
+            while !Task.isCancelled && self.isAuthenticated {
+                do {
+                    let bytes = try await self.api.orderEventStream()
+                    await MainActor.run { self.liveOrderUpdatesEnabled = true }
+                    var pendingData = ""
+                    for try await line in bytes.lines {
+                        if Task.isCancelled { break }
+                        if line.hasPrefix("data:") {
+                            pendingData += String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)
+                        } else if line.isEmpty, !pendingData.isEmpty {
+                            if let data = pendingData.data(using: .utf8), let order = try? JSONDecoder().decode(AdminOrder.self, from: data) {
+                                await MainActor.run { self.mergeLiveOrder(order) }
+                            }
+                            pendingData = ""
+                        }
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.liveOrderUpdatesEnabled = false
+                        if case AdminAPIError.unauthorized = error { self.handle(error) }
+                    }
+                }
+                if !Task.isCancelled { try? await Task.sleep(nanoseconds: 5_000_000_000) }
+            }
+            await MainActor.run { self.liveOrderUpdatesEnabled = false }
+        }
+    }
+
+    func stopLiveOrderUpdates() {
+        orderStreamTask?.cancel()
+        orderStreamTask = nil
+        liveOrderUpdatesEnabled = false
+    }
+
+    private func mergeLiveOrder(_ order: AdminOrder) {
+        if let index = orders.firstIndex(where: { $0.id == order.id }) {
+            orders[index] = order
+        } else {
+            orders.append(order)
+        }
+        orders.sort { ($0.createdDate ?? .distantPast) > ($1.createdDate ?? .distantPast) }
+        lastRefreshAt = .now
+    }
+
     private func refreshNotificationState() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         notificationAuthorizationStatus = settings.authorizationStatus
@@ -409,6 +488,7 @@ final class AdminSession: ObservableObject {
     func handle(_ error: Error) {
         errorMessage = error.localizedDescription
         if let apiError = error as? AdminAPIError, case .unauthorized = apiError {
+            stopLiveOrderUpdates()
             isAuthenticated = false
             username = ""
             role = "viewer"

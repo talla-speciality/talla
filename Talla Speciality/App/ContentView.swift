@@ -161,6 +161,10 @@ struct ContentView: View {
     @State var cartCelebrationID = 0
     @State var showingCartCelebration = false
     @State var delightFeedbackTrigger = 0
+    @State var rewardCelebrationTrigger = 0
+    @State var pendingHomeBrewRecipe: BrewRecipeRecord?
+    @State var pendingJournalRecipe: BrewRecipeRecord?
+    @State var isMonthlyMissionPresented = false
     @State var isLoadingProducts = false
     @State var hasLoadedProducts = false
     @State var lastProductsRefreshAt: Date?
@@ -216,6 +220,7 @@ struct ContentView: View {
     @State var isFavoriteShelfPresented = false
     @State var isHomeShelfExpanded = false
     @State var isHomeMoreExpanded = false
+    @State var isRecommendationExplanationExpanded = false
     @State var cachedHomePurchasedCoffeeProducts: [Product] = []
     @State var cachedHomeBagCounts: [String: Int] = [:]
     @State var voucherCodeInput = ""
@@ -356,6 +361,7 @@ struct ContentView: View {
     @State var isVoucherCodeEntryExpanded = false
     @State var isCartSaveEntryExpanded = false
     @State var isTallaPassportExpanded = false
+    @State var expandedProductPassportMethod: String?
     @State var selectedSettingsDetail: SettingsDetail?
     @State var didConfigureReleaseUITest = false
     @State var accountScrollTarget: String?

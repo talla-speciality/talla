@@ -759,13 +759,13 @@ extension ContentView {
                         } label: {
                             Image(systemName: "sparkles")
                                 .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(Color(red: 0.96, green: 0.66, blue: 0.16).opacity(0.92))
+                                .foregroundColor(readableBrandGoldColor)
                                 .frame(width: 32, height: 32)
                                 .background(cardFillColor.opacity(0.58), in: Circle())
                                 .overlay(Circle().stroke(TallaTheme.Colors.ink.opacity(0.10), lineWidth: 1))
                                 .scaleEffect(isTallaAIButtonBreathing ? 1.045 : 0.985)
                                 .rotationEffect(.degrees(isTallaAISparkling ? 9 : -9))
-                                .shadow(color: Color(red: 0.96, green: 0.66, blue: 0.16).opacity(isTallaAISparkling ? 0.16 : 0.04), radius: 5)
+                                .shadow(color: readableBrandGoldColor.opacity(isTallaAISparkling ? 0.16 : 0.04), radius: 5)
                         }
                         .buttonStyle(.plain)
                         .onAppear {
@@ -781,8 +781,8 @@ extension ContentView {
                         .accessibilityIdentifier("navigation.tallaAI")
                     }
                     if #available(iOS 27.0, *) {
-                        ToolbarItem(placement: .primaryAction) {
-                            if tab == .home || tab == .shop {
+                        if tab == .home || tab == .shop {
+                            ToolbarItem(placement: .primaryAction) {
                                 Button {
                                     withAnimation(.easeInOut(duration: 0.18)) { cartOpen = true }
                                 } label: {
@@ -799,6 +799,8 @@ extension ContentView {
                     }
                 }
                 .toolbar(.visible, for: .navigationBar)
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
                 .modifier(DuoToolbarBehavior())
                 .tallaAdaptiveNavigationBarBackground(systemChrome: usesSystemNavigationActions)
         }
@@ -815,6 +817,15 @@ extension ContentView {
                                 .id("tab-top")
                             if tab == .home {
                                 header
+                            } else {
+                                Text(tab.title)
+                                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                                    .foregroundColor(primaryTextColor)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 18)
+                                    .padding(.top, 16)
+                                    .padding(.bottom, 20)
+                                    .accessibilityAddTraits(.isHeader)
                             }
                             // Keep each tab's view identity and local state while resizing.
                             content()
@@ -879,22 +890,24 @@ extension ContentView {
 
     var discoverView: some View {
         VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("TALLA SPECIALITY")
-                    .font(labelFont(size: 11, weight: .bold))
-                    .tracking(1.6)
-                    .foregroundStyle(readableBrandGoldColor)
-                Text("Find your next coffee moment.")
-                    .font(displayFont(size: 30))
-                    .foregroundStyle(primaryTextColor)
-                Text("Explore cafés, roasters, community, and the wider coffee world.")
-                    .font(bodyFont(size: 15))
-                    .foregroundStyle(secondaryTextColor)
-                    .fixedSize(horizontal: false, vertical: true)
+            NavigationLink {
+                ScrollView {
+                    clubView.padding(18)
+                }
+                    .background(pageBackgroundColor)
+                    .navigationTitle(isArabicInterface ? "المكافآت والنادي" : "Rewards & Club")
+                    .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                discoverNavigationRow(
+                    title: isArabicInterface ? "المكافآت والنادي" : "Rewards & Club",
+                    detail: isArabicInterface ? "رصيدك ومكافآتك وخطط القهوة" : "Your Beans, rewards, and coffee plans.",
+                    systemImage: "gift.fill"
+                )
             }
+            .buttonStyle(.plain)
             .padding(.horizontal, 18)
 
-            clubView
+            tallaPassportSection
 
             VStack(spacing: 12) {
                 if remoteAppSettings?.appFeatures?.showGulfCoffeeMap != false {
@@ -903,7 +916,7 @@ extension ContentView {
                     } label: {
                         discoverNavigationRow(
                             title: "Gulf Coffee Map",
-                            detail: "Find cafés, roasters and places carrying Talla beans.",
+                            detail: "Cafés, roasters, and Talla beans.",
                             systemImage: "map.fill"
                         )
                     }
@@ -1001,7 +1014,7 @@ extension ContentView {
                 } label: {
                     discoverNavigationRow(
                         title: "Social Coffee",
-                        detail: "Send, gift, gather, and keep your coffee people close.",
+                        detail: "Share coffee through gifts and groups.",
                         systemImage: "person.2.wave.2.fill"
                     )
                 }
@@ -1009,13 +1022,12 @@ extension ContentView {
 
             }
             .padding(.horizontal, 18)
+            homeRecentlyViewedShelf
         }
-        .padding(.top, 18)
+        .padding(.top, 0)
         .padding(.bottom, 40)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(pageBackgroundColor)
-        .navigationTitle(AppLocalization.text("discover", fallback: "Discover"))
-        .navigationBarTitleDisplayMode(.large)
     }
 
     func discoverNavigationRow(title: String, detail: String, systemImage: String) -> some View {
@@ -1044,7 +1056,7 @@ extension ContentView {
     }
 
     func topScrollPadding(for tab: Tab) -> CGFloat {
-        tab == .account ? 8 : 0
+        0
     }
 
     func bottomScrollPadding(for tab: Tab) -> CGFloat {

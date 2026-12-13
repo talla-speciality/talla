@@ -41,6 +41,17 @@ extension ContentView {
 
         var id: String { rawValue }
 
+        var title: String {
+            switch self {
+            case .home: return AppLocalization.text("home", fallback: "Home")
+            case .shop: return AppLocalization.text("shop_title", fallback: "Shop")
+            case .brewing: return AppLocalization.text("brew_title", fallback: "Brew")
+            case .discover: return AppLocalization.text("discover", fallback: "Discover")
+            case .account: return AppLocalization.text("account", fallback: "Account")
+            case .search: return AppLocalization.text("search", fallback: "Search")
+            }
+        }
+
         var systemImage: String {
             switch self {
             case .home:
@@ -224,6 +235,17 @@ extension ContentView {
             let showGulfCoffeeMap: Bool
         }
 
+        struct Espresso: Decodable {
+            let defaultDoseGrams: Double
+            let defaultYieldGrams: Double
+            let defaultTemperatureC: Int
+            let targetTimeMinSeconds: Int
+            let targetTimeMaxSeconds: Int
+            let targetFirstDripSeconds: Int
+            let waterHardnessPPM: Double
+            let burrRevision: Int
+        }
+
         struct Payments: Decodable {
             let applePayEnabled: Bool
             let benefitPayEnabled: Bool
@@ -255,6 +277,14 @@ extension ContentView {
             let discountPercent: Int
             let productIDs: [String]?
             let plans: [Plan]?
+        }
+
+        struct BeanBundle: Decodable {
+            let enabled: Bool
+            let discount2Plus1: Int
+            let discount3Plus1: Int
+            let discount4Plus1: Int
+            let discount5Plus1: Int
         }
 
         struct CoffeeMemory: Decodable {
@@ -363,8 +393,10 @@ extension ContentView {
         let homeSections: HomeSections
         let ui: UI?
         let appFeatures: AppFeatures?
+        let espresso: Espresso?
         let payments: Payments?
         let coffeeClub: CoffeeClub?
+        let beanBundle: BeanBundle?
         let coffeeMemory: CoffeeMemory?
         let fulfillment: Fulfillment?
         let release: Release?
@@ -838,6 +870,23 @@ extension ContentView {
         let approach: String?
         let steps: [SmartBrewStep]?
 
+        var brewRecord: BrewRecipeRecord {
+            BrewRecipeRecord(
+                id: id, title: name, detail: category,
+                coffeeGrams: coffeeGrams, ratio: ratio, totalWaterGrams: waterGrams,
+                brewingWaterGrams: brewingWaterGrams, iceGrams: iceGrams,
+                methodID: methodID, brewerID: brewerID, brewMode: brewMode,
+                bloomRatio: bloomRatio, pourCount: pourCount, grind: grind,
+                temperatureC: temperatureC, controlMode: controlMode,
+                process: process, roast: roast, grinder: grinder, filter: filter,
+                altitudeMeters: altitudeMeters, tastingNotes: tastingNotes,
+                targetTimeRange: targetTimeRange, temperatureReason: temperatureReason,
+                expectedCup: expectedCup, approach: approach, steps: steps,
+                grinderID: grinderID, waterProfileID: waterProfileID,
+                temperaturePresetID: temperaturePresetID, coffeeID: coffeeID
+            )
+        }
+
         init(id: UUID, coffeeID: UUID? = nil, name: String, coffeeGrams: Double, ratio: Double, waterGrams: Double, category: String, createdAt: String, brewingWaterGrams: Double?, iceGrams: Double?, methodID: String?, brewerID: String?, brewMode: String?, bloomRatio: String?, pourCount: Int?, grind: String?, temperatureC: Int?, controlMode: String?, process: String?, roast: String?, grinder: String?, grinderID: UUID?, waterProfileID: UUID?, temperaturePresetID: UUID?, filter: String?, altitudeMeters: Int?, tastingNotes: String?, targetTimeRange: String?, temperatureReason: String?, expectedCup: String?, approach: String?, steps: [SmartBrewStep]?) {
             self.id = id
             self.coffeeID = coffeeID
@@ -885,6 +934,7 @@ extension ContentView {
         let rating: Int
         let notes: String
         let createdAt: String
+        var recipe: BrewRecipeRecord? = nil
     }
 
     struct CustomerLibraryPayload: Codable {

@@ -124,6 +124,16 @@ function isArabicCoffee(node) {
         || /(?:arabic coffee|qahwa|gahwa|shamali|northern coffee|قهوة عربية|قهوة خليجية|قهوة شمالية)/.test(source);
 }
 
+function isBeanBundleProduct(node) {
+    const handles = (node?.product?.collections?.nodes || [])
+        .map((collection) => String(collection?.handle || "").trim().toLowerCase());
+    const productType = String(node?.product?.productType || "").trim().toLowerCase();
+    const tags = Array.isArray(node?.product?.tags) ? node.product.tags : [];
+    return handles.some((handle) => ["coffee-beans", "arabic-coffee-beans"].includes(handle))
+        || ["coffee beans", "arabic coffee", "arabic coffee beans", "beans"].includes(productType)
+        || tags.some((tag) => ["coffee-beans", "arabic-coffee-beans", "coffee beans", "beans"].includes(String(tag).trim().toLowerCase()));
+}
+
 function isCoffeeFilterPack(node) {
     const handles = (node?.product?.collections?.nodes || [])
         .map((collection) => String(collection?.handle || "").trim().toLowerCase());
@@ -224,6 +234,22 @@ function voucherDiscountFils(voucher, lines, subtotalFils) {
     default:
         return 0;
     }
+}
+
+// Bean bundles discount the single added bag at the tier reached by the bag
+// count. The cheapest eligible bag receives the saving so mixed-roast carts
+// never discount more than the offer promises.
+function beanBundleDiscountFils(lines, promotion = {}) {
+    const eligibleLines = lines.filter((line) => line.coffeeBag && !line.dripBag);
+    const bagCount = eligibleLines.reduce((total, line) => total + line.quantity, 0);
+    const tier = bagCount >= 6 ? { minimum: 6, percent: Number(promotion.discount5Plus1 ?? 25) }
+        : bagCount === 5 ? { minimum: 5, percent: Number(promotion.discount4Plus1 ?? 20) }
+            : bagCount === 4 ? { minimum: 4, percent: Number(promotion.discount3Plus1 ?? 15) }
+                : bagCount === 3 ? { minimum: 3, percent: Number(promotion.discount2Plus1 ?? 10) }
+                    : null;
+    if (!tier) return 0;
+    const cheapestBagFils = Math.min(...eligibleLines.map((line) => line.unitPriceFils));
+    return Math.round(cheapestBagFils * tier.percent / 100);
 }
 
 function shippingFils({ lines, fulfillmentMethod, countryCode, paymentMethod, settings, freeDelivery }) {
@@ -333,6 +359,7 @@ function createCheckoutPricingService({ shopifyAdminGraphQLRequest, appSettings,
                 eligibleDrink: isEligibleDrink(node),
                 pickupOnly: isPickupOnly(node),
                 coffeeBag: isCoffeeBag(node),
+                beanBundleProduct: isBeanBundleProduct(node),
                 arabicCoffee: isArabicCoffee(node),
                 coffeeFilterPack: isCoffeeFilterPack(node),
                 equipmentConsumable: isEquipmentConsumable(node),
@@ -372,7 +399,11 @@ function createCheckoutPricingService({ shopifyAdminGraphQLRequest, appSettings,
         const subtotalFils = lines.reduce((total, line) => total + line.unitPriceFils * line.quantity, 0) * shipmentCount;
         const discountFils = coffeeClub
             ? Math.round(subtotalFils * coffeeClub.discountPercent / 100)
-            : voucherDiscountFils(voucher, lines, subtotalFils);
+            : voucher
+                ? voucherDiscountFils(voucher, lines, subtotalFils)
+                : settings?.beanBundle?.enabled === false
+                    ? 0
+                    : beanBundleDiscountFils(lines.map((line) => ({ ...line, coffeeBag: line.beanBundleProduct })), settings?.beanBundle);
         if (voucher && discountFils <= 0) {
             fail("VOUCHER_NOT_APPLICABLE", 409, "This voucher does not apply to the items in your bag. Add an eligible item or remove the voucher.");
         }
@@ -452,6 +483,7 @@ module.exports = {
     isEligibleDrink,
     isPickupOnly,
     isCoffeeBag,
+    isBeanBundleProduct,
     isArabicCoffee,
     isCoffeeFilterPack,
     isEquipmentConsumable,
@@ -460,5 +492,6 @@ module.exports = {
     normalizeCoffeeClub,
     toFils,
     voucherDiscountFils,
+    beanBundleDiscountFils,
     weightInGrams
 };

@@ -11,6 +11,39 @@ struct EspressoWorkspaceTests {
         #expect(sample?.value == 0)
     }
 
+    @Test func scaleCatalogIncludesTheNewVariaAkuModels() {
+        let varia = EspressoMachineIntegration.catalog.first { $0.id == "varia-aku" }
+        #expect(varia?.name == "Varia AKU Pro / Mini / Micro")
+        #expect(varia?.supportedStreams.contains(.flow) == true)
+        #expect(varia?.accessMode == .readOnly)
+    }
+
+    @Test func scaleCatalogIncludesPublicProtocolAdapters() {
+        let ids = Set(EspressoMachineIntegration.catalog.map(\.id))
+        #expect(ids.contains("felicita-arc-parallel-incline"))
+        #expect(ids.contains("decent-scale"))
+        #expect(ids.contains("bluetooth-weight-scale-service"))
+        #expect(EspressoMachineIntegration.catalog.filter { $0.supportLevel == .publicBLEProtocol }.allSatisfy { $0.accessMode == .readOnly })
+    }
+
+    @Test func acaiaCatalogSeparatesSdkAndNewPyxisBlackSupport() {
+        let pyxisEntry = EspressoMachineIntegration.catalog.first { $0.id == "acaia-pyxis" }
+        let umbraEntry = EspressoMachineIntegration.catalog.first { $0.id == "acaia-umbra-duo" }
+        let pyxisBlack = EspressoMachineIntegration.catalog.first { $0.id == "acaia-pyxis-black" }
+        #expect(pyxisEntry?.supportLevel == .officialSDK)
+        #expect(pyxisEntry?.supportedStreams.contains(.flow) == true)
+        #expect(umbraEntry?.name == "Acaia Umbra / Umbra Duo")
+        #expect(pyxisBlack?.supportedStreams.isEmpty == true)
+        #expect(pyxisBlack?.supportLevel == .manualOnly)
+    }
+
+    @Test func acaiaOnyxModelsAreCataloguedAsNewPublicProtocolScales() {
+        let ids = Set(EspressoMachineIntegration.catalog.map(\.id))
+        #expect(ids.contains("acaia-onyx"))
+        #expect(ids.contains("acaia-onyx-pro"))
+        #expect(EspressoMachineIntegration.catalog.filter { $0.id.hasPrefix("acaia-onyx") }.allSatisfy { $0.supportLevel == .publicBLEProtocol && $0.supportedStreams.contains(.flow) })
+    }
+
     @Test func espressoRatioUsesDoseAndYield() {
         var shot = EspressoShot()
         shot.dose = 18

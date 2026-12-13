@@ -1,11 +1,178 @@
 import Foundation
 import CoreGraphics
 import Testing
+import XCTest
 import SwiftData
 @testable import Talla_Speciality
 
 @MainActor
+final class CoffeeSyncRegressionTests: XCTestCase {
+    func testDuplicateRecipeDetectionIgnoresSyncIDsButPreservesRecipeDifferences() throws {
+        let store = CoffeeDataStore(inMemory: true)
+        let recipe: [String: Any] = ["id": UUID().uuidString, "name": "Riffa", "coffeeGrams": 20, "ratio": 15]
+        try store.replaceLegacyRecords(entityType: "recipe", objects: [recipe])
+        var duplicate = recipe
+        duplicate["id"] = UUID().uuidString
+        duplicate["createdAt"] = "2026-12-13T11:00:00Z"
+        XCTAssertTrue(store.containsRecipe(matching: duplicate))
+        duplicate["ratio"] = 16
+        XCTAssertFalse(store.containsRecipe(matching: duplicate))
+    }
+
+    private func response(_ request: URLRequest, records: [[String: Any]], conflicts: [[String: Any]] = []) throws -> (Data, URLResponse) {
+        let data = try JSONSerialization.data(withJSONObject: ["cursor": "10", "records": records, "conflicts": conflicts, "hasMore": false])
+        return (data, try XCTUnwrap(HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)))
+    }
+
+    func testDeletedRecipeSurvivesStaleServerConflictAndRetriesDeletion() async throws {
+        let id = UUID()
+        let suite = "CoffeeDeletion.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var requestCount = 0
+        let store = CoffeeDataStore(inMemory: true, storageDefaults: defaults) { request in
+            requestCount += 1
+            let body = try XCTUnwrap(JSONSerialization.jsonObject(with: request.httpBody!) as? [String: Any])
+            let changes = try XCTUnwrap(body["changes"] as? [[String: Any]])
+            let change = try XCTUnwrap(changes.first)
+            XCTAssertTrue(change["deletedAt"] is String)
+            let record: [String: Any] = ["entityType": "recipe", "id": id.uuidString,
+                "payload": requestCount == 1 ? ["name": "Old recipe"] : [:], "revision": requestCount + 3,
+                "updatedAt": "2026-12-13T10:00:00.000Z",
+                "deletedAt": requestCount == 1 ? NSNull() : change["deletedAt"]!]
+            return try self.response(request, records: [record], conflicts: requestCount == 1 ? [["entityType": "recipe", "id": id.uuidString]] : [])
+        }
+        try store.tombstone(entityType: "recipe", id: id)
+        try await store.synchronize(ownerID: "test@example.test", bearerToken: "test", baseURL: URL(string: "https://example.test")!)
+        XCTAssertTrue(store.isDeleted(entityType: "recipe", id: id))
+        XCTAssertTrue(store.legacyObjects(entityType: "recipe").isEmpty)
+        XCTAssertTrue(store.pendingConflicts().isEmpty)
+        try await store.synchronize(ownerID: "test@example.test", bearerToken: "test", baseURL: URL(string: "https://example.test")!)
+        XCTAssertTrue(store.isDeleted(entityType: "recipe", id: id))
+        XCTAssertEqual(requestCount, 2)
+    }
+
+    func testDeletionDuringUploadDoesNotGetOverwrittenByAcknowledgement() async throws {
+        let id = UUID()
+        let suite = "CoffeeInFlightDeletion.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var store: CoffeeDataStore!
+        store = CoffeeDataStore(inMemory: true, storageDefaults: defaults) { request in
+            let body = try XCTUnwrap(JSONSerialization.jsonObject(with: request.httpBody!) as? [String: Any])
+            let change = try XCTUnwrap((body["changes"] as? [[String: Any]])?.first)
+            try store.tombstone(entityType: "brewSession", id: id)
+            return try self.response(request, records: [["entityType": "brewSession", "id": id.uuidString,
+                "payload": change["payload"]!, "revision": 1, "updatedAt": "2026-12-13T10:00:00.000Z", "deletedAt": NSNull()]])
+        }
+        defer { store = nil }
+        try store.saveEnvelope(entityType: "brewSession", id: id, jsonObject: ["title": "Brew"])
+        try await store.synchronize(ownerID: "test@example.test", bearerToken: "test", baseURL: URL(string: "https://example.test")!)
+        XCTAssertTrue(store.isDeleted(entityType: "brewSession", id: id))
+        XCTAssertTrue(store.legacyObjects(entityType: "brewSession").isEmpty)
+    }
+
+    func testBagConflictKeepsNewerServerCartWithoutManualConflict() async throws {
+        let id = CoffeeDataStore.stableID("active-cart")
+        let suite = "CoffeeCartConflict.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CoffeeDataStore(inMemory: true, storageDefaults: defaults) { request in
+            try self.response(request, records: [["entityType": "activeCart", "id": id.uuidString,
+                "payload": ["id": id.uuidString.lowercased(), "items": [], "updatedAt": "2026-12-13T11:00:00Z"],
+                "revision": 4, "updatedAt": "2026-12-13T11:00:00.000Z", "deletedAt": NSNull()]],
+                conflicts: [["entityType": "activeCart", "id": id.uuidString]])
+        }
+        try store.saveEnvelope(entityType: "activeCart", id: id, jsonObject: ["items": [["quantity": 2]], "updatedAt": "2026-12-13T10:00:00Z"])
+        try await store.synchronize(ownerID: "test@example.test", bearerToken: "test", baseURL: URL(string: "https://example.test")!)
+        XCTAssertTrue(store.pendingConflicts().isEmpty)
+        XCTAssertEqual((store.legacyObjects(entityType: "activeCart").first?["items"] as? [[String: Any]])?.count, 0)
+    }
+
+    func testExistingBagConflictIsResolvedBeforeNextSync() async throws {
+        let id = CoffeeDataStore.stableID("active-cart")
+        let suite = "CoffeeOldCartConflict.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CoffeeDataStore(inMemory: true, storageDefaults: defaults) { request in
+            try self.response(request, records: [])
+        }
+        let envelope = CoffeeSyncEnvelope(entityType: "activeCart", recordID: id,
+            payload: try JSONSerialization.data(withJSONObject: ["items": [], "updatedAt": "2026-12-13T11:00:00Z"]))
+        envelope.dirty = false
+        envelope.conflictedPayload = try JSONSerialization.data(withJSONObject: ["items": [["quantity": 2]], "updatedAt": "2026-12-13T10:00:00Z"])
+        store.container.mainContext.insert(envelope)
+        try store.container.mainContext.save()
+        XCTAssertEqual(store.pendingConflicts().count, 1)
+        try await store.synchronize(ownerID: "test@example.test", bearerToken: "test", baseURL: URL(string: "https://example.test")!)
+        XCTAssertTrue(store.pendingConflicts().isEmpty)
+    }
+
+    func testServerDeletionWinsAnOlderOfflineEdit() async throws {
+        let id = UUID()
+        let suite = "CoffeeRemoteDeletion.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CoffeeDataStore(inMemory: true, storageDefaults: defaults) { request in
+            try self.response(request, records: [["entityType": "recipe", "id": id.uuidString,
+                "payload": [:], "revision": 4, "updatedAt": "2026-12-13T11:00:00.000Z",
+                "deletedAt": "2026-12-13T11:00:00.000Z"]], conflicts: [["entityType": "recipe", "id": id.uuidString]])
+        }
+        try store.saveEnvelope(entityType: "recipe", id: id, jsonObject: ["name": "Old offline recipe"])
+        try await store.synchronize(ownerID: "test@example.test", bearerToken: "test", baseURL: URL(string: "https://example.test")!)
+        XCTAssertTrue(store.isDeleted(entityType: "recipe", id: id))
+        XCTAssertTrue(store.pendingConflicts().isEmpty)
+    }
+}
+
+@MainActor
+final class RecipeSnapshotPersistenceTests: XCTestCase {
+    func testArchiveReplayPreservesCompleteSavedRecipe() throws {
+        let id = UUID(), grinderID = UUID(), waterID = UUID(), temperatureID = UUID(), coffeeID = UUID()
+        let step = SmartBrewStep(id: 1, title: "Bloom", waterAdded: 50, cumulativeWater: 50, startTime: 0, flowRate: "Slow", instruction: "Wet the bed evenly")
+        let object: [String: Any] = [
+            "id": id.uuidString, "name": "Iced Riffa", "category": "Pour Over", "createdAt": "2026-12-13T10:00:00Z",
+            "coffeeGrams": 20, "ratio": 15, "waterGrams": 300, "brewingWaterGrams": 180, "iceGrams": 120,
+            "methodID": "v60", "brewerID": "v60", "brewMode": "Iced", "bloomRatio": "2.5", "pourCount": 3,
+            "grind": "Medium", "temperatureC": 93, "controlMode": "Pro", "grinder": "Fellow Ode Gen 2",
+            "grinderID": grinderID.uuidString, "waterProfileID": waterID.uuidString,
+            "temperaturePresetID": temperatureID.uuidString, "coffeeID": coffeeID.uuidString,
+            "filter": "Paper", "steps": try JSONSerialization.jsonObject(with: JSONEncoder().encode([step]))
+        ]
+        let saved = try JSONDecoder().decode(ContentView.BrewRecipe.self, from: JSONSerialization.data(withJSONObject: object))
+        let record = saved.brewRecord
+        XCTAssertEqual(record.id, id)
+        XCTAssertEqual(record.methodID, "v60")
+        XCTAssertEqual(record.temperatureC, 93)
+        XCTAssertEqual(record.grind, "Medium")
+        XCTAssertEqual(record.brewingWaterGrams, 180)
+        XCTAssertEqual(record.iceGrams, 120)
+        XCTAssertEqual(record.steps, [step])
+        XCTAssertEqual(record.grinderID, grinderID)
+        XCTAssertEqual(record.waterProfileID, waterID)
+        XCTAssertEqual(record.temperaturePresetID, temperatureID)
+        XCTAssertEqual(record.coffeeID, coffeeID)
+    }
+
+    func testLegacyJournalAndRecipeSnapshotRoundTrip() throws {
+        let json = #"{"id":"11111111-1111-1111-1111-111111111111","title":"Riffa","method":"V60","coffeeGrams":20,"ratio":16,"rating":4,"notes":"Sweet","createdAt":"2026-12-12T10:00:00Z"}"#
+        let legacy = try JSONDecoder().decode(ContentView.BrewJournalEntry.self, from: Data(json.utf8))
+        XCTAssertNil(legacy.recipe)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        object["recipe"] = ["id": "22222222-2222-2222-2222-222222222222", "title": "Riffa", "detail": "V60", "methodID": "v60", "temperatureC": 93, "grinder": "Hand grinder", "filter": "Paper", "ratio": 16]
+        let entry = try JSONDecoder().decode(ContentView.BrewJournalEntry.self, from: JSONSerialization.data(withJSONObject: object))
+        let restored = try JSONDecoder().decode(ContentView.BrewJournalEntry.self, from: JSONEncoder().encode(entry))
+        XCTAssertEqual(restored.recipe?.methodID, "v60")
+        XCTAssertEqual(restored.recipe?.temperatureC, 93)
+        XCTAssertEqual(restored.recipe?.grinder, "Hand grinder")
+        XCTAssertEqual(restored.recipe?.filter, "Paper")
+        XCTAssertEqual(restored.recipe?.ratio, 16)
+    }
+}
+
+@MainActor
 struct Talla_SpecialityTests {
+
 
     @Test func brewTimerUsesMonotonicUptimeAndClampsAtZero() {
         #expect(monotonicBrewTimerRemainingSeconds(endUptime: 125.2, nowUptime: 120.0) == 6)
