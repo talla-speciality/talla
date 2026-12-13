@@ -29,6 +29,10 @@ function normalizeBrewJournalEntry(input) {
         brewTimeSeconds: optionalNumber(input.brewTimeSeconds, 0, 86_400),
         rating: Math.max(1, Math.min(5, Math.round(Number(input.rating) || 1))),
         notes,
+        recipe: input.recipe && typeof input.recipe === "object" && !Array.isArray(input.recipe)
+            && typeof input.recipe.id === "string" && typeof input.recipe.title === "string"
+            && typeof input.recipe.detail === "string" && JSON.stringify(input.recipe).length <= 32_000
+            ? input.recipe : null,
         createdAt: submittedCreatedAt && Number.isFinite(submittedCreatedAt.getTime())
             ? submittedCreatedAt.toISOString()
             : new Date().toISOString()
@@ -56,7 +60,7 @@ function mergeCustomerLibraryRecords(current, input) {
         .forEach((entry) => {
             const existing = journalByID.get(entry.id);
             if (!existing || new Date(entry.createdAt).getTime() >= new Date(existing.createdAt).getTime()) {
-                journalByID.set(entry.id, entry);
+                journalByID.set(entry.id, { ...entry, recipe: entry.recipe || existing?.recipe || null });
             }
         });
     const brewJournal = [...journalByID.values()]

@@ -4400,7 +4400,7 @@ async function customerLibraryPayload(email) {
                 [normalizedEmail]
             ),
             database.query(
-                `SELECT id, title, method, coffee_grams, ratio, water_grams, brew_time_seconds, rating, notes, created_at
+                `SELECT id, title, method, coffee_grams, ratio, water_grams, brew_time_seconds, rating, notes, created_at, recipe
                  FROM brew_journal_entries
                  WHERE email = $1
                  ORDER BY created_at DESC
@@ -4421,6 +4421,7 @@ async function customerLibraryPayload(email) {
                 brewTimeSeconds: row.brew_time_seconds,
                 rating: row.rating,
                 notes: row.notes,
+                recipe: row.recipe || null,
                 createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at
             }))
         };
@@ -4433,8 +4434,8 @@ async function customerLibraryPayload(email) {
 async function saveDatabaseBrewJournalEntry(email, entry) {
     await database.query(
         `INSERT INTO brew_journal_entries
-         (email, id, title, method, coffee_grams, ratio, water_grams, brew_time_seconds, rating, notes, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
+         (email, id, title, method, coffee_grams, ratio, water_grams, brew_time_seconds, rating, notes, created_at, recipe, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, NOW())
          ON CONFLICT (email, id)
          DO UPDATE SET title = EXCLUDED.title,
                        method = EXCLUDED.method,
@@ -4444,9 +4445,11 @@ async function saveDatabaseBrewJournalEntry(email, entry) {
                        brew_time_seconds = EXCLUDED.brew_time_seconds,
                        rating = EXCLUDED.rating,
                        notes = EXCLUDED.notes,
+                       recipe = COALESCE(EXCLUDED.recipe, brew_journal_entries.recipe),
                        updated_at = NOW()`,
         [email, entry.id, entry.title, entry.method, entry.coffeeGrams, entry.ratio, entry.waterGrams,
-            entry.brewTimeSeconds === null ? null : Math.round(entry.brewTimeSeconds), entry.rating, entry.notes, entry.createdAt]
+            entry.brewTimeSeconds === null ? null : Math.round(entry.brewTimeSeconds), entry.rating, entry.notes, entry.createdAt,
+            entry.recipe ? JSON.stringify(entry.recipe) : null]
     );
 }
 

@@ -3,6 +3,15 @@ const assert = require("node:assert/strict");
 
 const { mergeCustomerLibraryRecords, normalizeBrewJournalEntry } = require("../modules/brewing/customer-library");
 
+test("recipe snapshots survive journal sync and an older client cannot erase them", () => {
+    const recipe = { id: "recipe-1", title: "Riffa", detail: "V60", methodID: "v60", grinder: "Hand grinder", temperatureC: 93 };
+    const entry = { id: "journal-1", title: "Riffa", method: "V60", createdAt: "2026-12-12T10:00:00Z", recipe };
+    assert.deepEqual(normalizeBrewJournalEntry(entry).recipe, recipe);
+    const merged = mergeCustomerLibraryRecords({ brewJournal: [entry] }, { brewJournal: [{ ...entry, recipe: null }] });
+    assert.deepEqual(merged.brewJournal[0].recipe, recipe);
+    assert.equal(normalizeBrewJournalEntry({ ...entry, recipe: { title: "broken" } }).recipe, null);
+});
+
 test("customer library merge preserves records from iOS and Android without duplicates", () => {
     const merged = mergeCustomerLibraryRecords(
         {
