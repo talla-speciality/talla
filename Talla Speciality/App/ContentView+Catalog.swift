@@ -360,7 +360,7 @@ extension ContentView {
     }
 
     var shouldShowHeaderCartButton: Bool {
-        activeTab == .home || activeTab == .shop
+        activeTab == .home || activeTab == .shop || activeTab == .bakery
     }
 
     var contentMaxWidth: CGFloat {

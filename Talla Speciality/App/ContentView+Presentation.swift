@@ -218,13 +218,17 @@ extension ContentView {
                     return
                 }
                 await loadAppSettings()
-                if activeTab == .shop {
+                if activeTab == .shop || activeTab == .bakery {
                     await refreshProductsIfNeeded()
                 }
             }
         }
         .onChange(of: activeTab) { _, newTab in
-            guard newTab == .shop, hasLoadedProducts, !didConfigureReleaseUITest else { return }
+            if newTab == .bakery {
+                activeCategory = "desserts"
+                shopSearchQuery = ""
+            }
+            guard (newTab == .shop || newTab == .bakery), hasLoadedProducts, !didConfigureReleaseUITest else { return }
             Task {
                 await loadPassportSettings()
                 await refreshProductsIfNeeded()
@@ -245,7 +249,7 @@ extension ContentView {
                 await loadEventSettings()
                 await loadPassportSettings()
                 guard hasLoadedProducts else { return }
-                if activeTab == .shop {
+                if activeTab == .shop || activeTab == .bakery {
                     await refreshProductsIfNeeded()
                 }
                 await refreshWalletPassPresence()
@@ -664,6 +668,17 @@ extension ContentView {
             }
 
             SwiftUI.Tab(
+                remoteTabLabel("bakery", fallback: AppLocalization.text("bakery", fallback: "Bakery")),
+                systemImage: Tab.bakery.systemImage,
+                value: Tab.bakery
+            ) {
+                tabScreen(tab: .bakery) {
+                    bakeryView
+                }
+                .accessibilityIdentifier("tab.bakery")
+            }
+
+            SwiftUI.Tab(
                 remoteTabLabel("brew", fallback: AppLocalization.text("brew", fallback: "Brew")),
                 systemImage: Tab.brewing.systemImage,
                 value: Tab.brewing
@@ -718,6 +733,13 @@ extension ContentView {
                 .accessibilityIdentifier("tab.shop")
                 .tabItem {
                     Label(remoteTabLabel("shop", fallback: AppLocalization.text("shop", fallback: "Shop")), systemImage: Tab.shop.systemImage)
+                }
+
+            tabScreen(tab: .bakery) { bakeryView }
+                .tag(Tab.bakery)
+                .accessibilityIdentifier("tab.bakery")
+                .tabItem {
+                    Label(remoteTabLabel("bakery", fallback: AppLocalization.text("bakery", fallback: "Bakery")), systemImage: Tab.bakery.systemImage)
                 }
 
             tabScreen(tab: .brewing) { brewingView }
@@ -781,7 +803,7 @@ extension ContentView {
                         .accessibilityIdentifier("navigation.tallaAI")
                     }
                     if #available(iOS 27.0, *) {
-                        if tab == .home || tab == .shop {
+                        if tab == .home || tab == .shop || tab == .bakery {
                             ToolbarItem(placement: .primaryAction) {
                                 Button {
                                     withAnimation(.easeInOut(duration: 0.18)) { cartOpen = true }
@@ -865,7 +887,7 @@ extension ContentView {
                         }
                     }
                     .onChange(of: shopCatalogueScrollRequest) { _, _ in
-                        guard activeTab == .shop, tab == .shop else { return }
+                        guard (activeTab == .shop || activeTab == .bakery), (tab == .shop || tab == .bakery) else { return }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
                             withAnimation(.easeInOut(duration: 0.28)) {
                                 proxy.scrollTo("shop-catalogue", anchor: .top)

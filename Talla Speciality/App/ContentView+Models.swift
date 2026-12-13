@@ -34,6 +34,7 @@ extension ContentView {
     enum Tab: String, CaseIterable, Identifiable {
         case home
         case shop
+        case bakery
         case brewing
         case discover
         case account
@@ -45,6 +46,7 @@ extension ContentView {
             switch self {
             case .home: return AppLocalization.text("home", fallback: "Home")
             case .shop: return AppLocalization.text("shop_title", fallback: "Shop")
+            case .bakery: return AppLocalization.text("bakery", fallback: "Bakery")
             case .brewing: return AppLocalization.text("brew_title", fallback: "Brew")
             case .discover: return AppLocalization.text("discover", fallback: "Discover")
             case .account: return AppLocalization.text("account", fallback: "Account")
@@ -58,6 +60,8 @@ extension ContentView {
                 return "house"
             case .shop:
                 return "square.grid.2x2"
+            case .bakery:
+                return "birthday.cake.fill"
             case .brewing:
                 return "drop"
             case .discover:

@@ -493,9 +493,28 @@ extension ContentView {
     }
 
     var shopView: some View {
-        ShopSectionView(
-            activeCategoryTitle: activeCategory == "all" ? AppLocalization.text("full_catalog", fallback: "Full catalog") : categoryLabel(for: activeCategory),
-            availableCategories: availableCategories,
+        catalogView(forcedCategory: nil)
+    }
+
+    var bakeryView: some View {
+        catalogView(forcedCategory: "desserts")
+            .onAppear {
+                activeCategory = "desserts"
+            }
+    }
+
+    private func catalogView(forcedCategory: String?) -> some View {
+        let selectedCategory = forcedCategory ?? activeCategory
+        let visibleCategories = forcedCategory == nil
+            ? availableCategories
+            : availableCategories.filter { $0.key == forcedCategory }
+        let visibleQuickSearches = forcedCategory == nil
+            ? quickSearches
+            : quickSearches.filter { $0.categoryKey == forcedCategory }
+
+        return ShopSectionView(
+            activeCategoryTitle: selectedCategory == "all" ? AppLocalization.text("full_catalog", fallback: "Full catalog") : categoryLabel(for: selectedCategory),
+            availableCategories: visibleCategories,
             filteredProducts: filteredProducts,
             allProductsAreEmpty: products.isEmpty,
             isLoadingProducts: isLoadingProducts,
@@ -521,7 +540,7 @@ extension ContentView {
             categoryBodyFont: bodyFont(size: 13),
             gridColumns: shopProductGridColumns,
             recentSearches: recentSearchQueries,
-            quickSearches: quickSearches,
+            quickSearches: visibleQuickSearches,
             guidancePanel: AnyView(shopGuidancePanel),
             renderProductCard: { product, showDescription in
                 AnyView(productCard(product: product, showDescription: showDescription))
@@ -530,7 +549,7 @@ extension ContentView {
                 recordRecentSearch(query)
             },
             selectQuickSearch: { query, categoryKey in
-                activeCategory = categoryKey
+                activeCategory = forcedCategory ?? categoryKey
                 shopSearchQuery = query
                 recordRecentSearch(query)
                 shopCatalogueScrollRequest += 1

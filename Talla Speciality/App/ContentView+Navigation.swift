@@ -85,6 +85,12 @@ extension ContentView {
         openTab(.shop)
     }
 
+    func openBakery(searchQuery: String = "") {
+        activeCategory = "desserts"
+        shopSearchQuery = searchQuery
+        openTab(.bakery)
+    }
+
     func openBrewing(category: String = "All") {
         activeBrewingCategory = category
         openTab(.brewing)
