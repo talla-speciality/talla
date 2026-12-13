@@ -96,17 +96,18 @@ extension ContentView {
         let minimumSplashDuration: TimeInterval = 1.25
         let elapsed = Date().timeIntervalSince(startTime)
         if elapsed < minimumSplashDuration {
-            do {
-                try await Task.sleep(nanoseconds: UInt64((minimumSplashDuration - elapsed) * 1_000_000_000))
-            } catch {
-                return
-            }
+            // Cancellation can happen while the scene is being attached or
+            // restored. The local UI must still be allowed to leave the
+            // splash; otherwise a cancelled launch task strands the app on
+            // the launch screen until the next force-quit.
+            try? await Task.sleep(nanoseconds: UInt64((minimumSplashDuration - elapsed) * 1_000_000_000))
         }
-        guard !Task.isCancelled else { return }
 
         withAnimation(.easeInOut(duration: 0.28)) {
             showLaunchSplash = false
         }
+
+        guard !Task.isCancelled else { return }
 
         recordLaunchAndRequestReviewIfReady()
         handleShortcutDestination()
