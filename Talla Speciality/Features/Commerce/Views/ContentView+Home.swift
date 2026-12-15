@@ -297,8 +297,8 @@ extension ContentView {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(cardFillColor, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(TallaTheme.Colors.ink.opacity(0.12), lineWidth: 1))
+                .background(cardFillColor, in: RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous).stroke(TallaTheme.Colors.ink.opacity(0.12), lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.activeOrder.\(order.id)")
@@ -334,8 +334,8 @@ extension ContentView {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(cardFillColor, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(TallaTheme.Colors.ink.opacity(0.12), lineWidth: 1))
+                .background(cardFillColor, in: RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous).stroke(TallaTheme.Colors.ink.opacity(0.12), lineWidth: 1))
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 18)
@@ -591,8 +591,8 @@ extension ContentView {
                             if let product {
                                 shelfBagImage(for: product)
                                     .frame(width: 92, height: 92)
-                                    .background(cardFillColor, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                    .background(cardFillColor, in: RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
+                                    .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
                             } else {
                                 ZStack {
                                     Image("Logo")
@@ -694,7 +694,7 @@ extension ContentView {
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(cardFillColor)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
 
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                             if let product {
@@ -1022,9 +1022,9 @@ extension ContentView {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(width: isCompact ? 326 : 500, height: 220)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                     .stroke(accent.opacity(0.38), lineWidth: 1)
             )
         }
@@ -1101,61 +1101,8 @@ extension ContentView {
     }
 
     func quickDrinkCard(_ product: Product) -> some View {
-        let cardWidth: CGFloat = dynamicTypeSize.isAccessibilitySize ? 280 : (isCompact ? 154 : 170)
-
-        return VStack(alignment: .leading, spacing: 8) {
-            Button {
-                recordRecentlyViewed(product)
-                selectedProduct = product
-            } label: {
-                ProductThumbnail(imageURL: product.imageURL, size: nil, cornerRadius: 14)
-                    .frame(width: cardWidth - 20, height: isCompact ? 106 : 118)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(format: AppLocalization.text("view_product_format", fallback: "View %@"), customerFacingProductName(for: product)))
-
-            Text(customerFacingProductName(for: product))
-                .font(titleFont(size: isCompact ? 15 : 16))
-                .foregroundColor(primaryTextColor)
-                .lineLimit(2)
-                .minimumScaleFactor(0.78)
-                .frame(minHeight: 38, alignment: .topLeading)
-
-            Text(displayedProductPrice(product.price))
-                .font(labelFont(size: 10, weight: .bold))
-                .foregroundColor(readableBrandGoldColor)
-                .lineLimit(1)
-
-            Button {
-                quickBuyDrink(product)
-            } label: {
-                Label(
-                    product.hasVariantChoices
-                        ? AppLocalization.text("choose", fallback: "Choose")
-                        : AppLocalization.text("buy_now", fallback: "Buy Now"),
-                    systemImage: product.hasVariantChoices ? "slider.horizontal.3" : "bolt.fill"
-                )
-                .font(labelFont(size: 9, weight: .bold))
-                .tracking(appLanguage.layoutDirection == .rightToLeft ? 0 : 1)
-                .textCase(.uppercase)
-                .foregroundColor(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 9)
-                .background(TallaTheme.Colors.accent)
-                .clipShape(Capsule(style: .continuous))
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(10)
-        .frame(width: cardWidth, alignment: .topLeading)
-        .background(cardFillColor)
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.09), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        storefrontCard(product, ar: appLanguage.effectiveLanguageCode == "ar")
+            .frame(width: dynamicTypeSize.isAccessibilitySize ? 280 : (isCompact ? 154 : 170))
     }
 
     func quickBuyDrink(_ product: Product) {
@@ -1199,19 +1146,14 @@ extension ContentView {
                 .padding(.vertical, 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                GeometryReader { proxy in
-                    let cardWidth = max(132, min(162, (proxy.size.width - 24) / 2.15))
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(products) { product in
-                                shelfProductCard(product, width: cardWidth)
-                            }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(products) { product in
+                            shelfProductCard(product, width: dynamicTypeSize.isAccessibilitySize ? 280 : 154)
                         }
-                        .padding(.vertical, 2)
                     }
+                    .padding(.vertical, 2)
                 }
-                .frame(height: 172)
             }
         }
     }
@@ -1299,10 +1241,10 @@ extension ContentView {
         .padding(12)
         .background(cardFillColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.12 : 0.07), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
     }
 
     var shelfGreetingText: String {
@@ -1370,31 +1312,8 @@ extension ContentView {
     }
 
     func shelfProductCard(_ product: Product, width: CGFloat = 140) -> some View {
-        Button {
-            recordRecentlyViewed(product)
-            selectedProduct = product
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                ProductThumbnail(imageURL: product.imageURL, size: 76, cornerRadius: 16)
-
-                Text(customerFacingProductName(for: product))
-                    .font(titleFont(size: 15))
-                    .foregroundColor(primaryTextColor)
-                    .lineLimit(2)
-                    .frame(width: width - 24, alignment: .leading)
-
-                Text(displayedProductPrice(product.price))
-                    .font(labelFont(size: 10, weight: .bold))
-                    .foregroundColor(readableBrandGoldColor)
-            }
-            .padding(12)
-            .frame(width: width, alignment: .topLeading)
-            .frame(maxHeight: .infinity, alignment: .topLeading)
-            .background(elevatedSurfaceColor.opacity(isLightAppearance ? 0.72 : 0.54))
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(.plain)
+        storefrontCard(product, ar: appLanguage.effectiveLanguageCode == "ar")
+            .frame(width: width)
     }
 
     func reorderPromptCard(_ prompt: ReorderPrompt) -> some View {
@@ -1432,10 +1351,10 @@ extension ContentView {
         .padding(14)
         .background(cardFillColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.14 : 0.08), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
     }
 
     func coffeeLotRecommendationCard(_ recommendation: CoffeeLotRecommendation) -> some View {
@@ -1461,7 +1380,7 @@ extension ContentView {
             }
             .buttonStyle(.plain)
         }
-        .padding(14).background(cardFillColor).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(14).background(cardFillColor).clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
     }
 
     func orderRecommendationCard(source: Product, recommended: Product) -> some View {
@@ -1513,10 +1432,10 @@ extension ContentView {
         .padding(12)
         .background(elevatedSurfaceColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(0.12), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
     }
 
     var favoriteShelfSheet: some View {
@@ -1529,7 +1448,7 @@ extension ContentView {
             .ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(AppLocalization.text("favorites_shelf", fallback: "Your shelf"))
@@ -1623,11 +1542,11 @@ extension ContentView {
         }
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .fill(elevatedSurfaceColor)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(0.16), lineWidth: 1)
         )
         .shadow(color: Color.black.opacity(isLightAppearance ? 0.08 : 0.24), radius: 18, x: 0, y: 10)
@@ -1672,7 +1591,7 @@ extension ContentView {
             }
             .padding(12)
             .background(cardFillColor)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -1765,11 +1684,11 @@ extension ContentView {
         .padding(12)
         .background(cardFillColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .padding(.horizontal, 18)
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
+        .padding(.horizontal, TallaTheme.Page.inset)
         .padding(.bottom, 14)
     }
 
@@ -2015,10 +1934,10 @@ extension ContentView {
                 .padding(18)
                 .background(cardFillColor)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                         .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
                 .padding(.horizontal, 18)
                 .padding(.bottom, 20)
             }
@@ -2105,7 +2024,6 @@ extension ContentView {
                 }
             }),
             walletCallToAction: AnyView(walletCallToAction)
-            ,phaseSixSection: AnyView(phaseSixLoyaltySection)
         )
     }
 
@@ -2148,7 +2066,7 @@ extension ContentView {
                         .accessibilityIdentifier("mission.progress")
                         .sheet(isPresented: $isMonthlyMissionPresented) {
                             NavigationStack {
-                                VStack(alignment: .leading, spacing: 20) {
+                                VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
                                     Text(isArabicInterface ? "حضّر بثلاث طرق هذا الشهر" : "Brew three methods this month")
                                         .font(.title2.bold())
                                     ProgressView(value: Double(min(monthlyMissionMethods.count, 3)), total: 3)
@@ -2200,7 +2118,7 @@ extension ContentView {
         }
         .padding(16)
         .background(cardFillColor)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
     }
 
     var monthlyMissionMethods: Set<String> {

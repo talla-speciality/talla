@@ -747,12 +747,9 @@ extension BrewingSectionView {
                 .submitLabel(.next)
         }
         .padding(14)
-        .background(brewSurfaceColor)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(brewBorderColor, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(alignment: .bottom) {
+            Divider().overlay(brewBorderColor)
+        }
     }
 
     func catalogPicker(title: String, selection: Binding<String>, options: [String], customPlaceholder: String) -> some View {

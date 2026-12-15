@@ -64,6 +64,11 @@ struct AdminWorkspaceView: View {
                             row("Promo codes", "Create percentage or fixed BHD discounts for customers", "ticket.fill")
                         }
                     }
+                    if includes("Automatic promotion no code percentage fixed BHD discount") {
+                        NavigationLink { AdminContentView(area: .controls) } label: {
+                            row("Automatic promotion", "Turn a no-code percentage or fixed BHD offer on or off", "tag.fill")
+                        }
+                    }
                 }
                 Section("Customer engagement") {
                     if includes("Coffee memory beans lots sync recommendations") { NavigationLink { AdminCoffeeMemoryView() } label: { row("Coffee Memory", "Lots, imports, sync health, and customer support", "cup.and.saucer.fill") } }

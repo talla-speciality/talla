@@ -317,8 +317,9 @@ struct EspressoAdvancedPanel: View {
                 .textInputAutocapitalization(.never)
                 .keyboardType(.URL)
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(panelBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    Divider().overlay(advancedAccent.opacity(0.18))
+                }
             PhotosPicker(selection: $videoSelection, matching: .videos) {
                 Label(selectedVideoData == nil ? "Choose bottomless video" : "Video selected", systemImage: "video.badge.plus")
                     .frame(maxWidth: .infinity)

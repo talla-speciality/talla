@@ -1961,12 +1961,9 @@ extension BrewingSectionView {
                 .foregroundColor(primaryTextColor)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(cardFillColor)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(TallaTheme.Colors.ink.opacity(0.12), lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    Divider().overlay(TallaTheme.Colors.ink.opacity(0.12))
+                }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

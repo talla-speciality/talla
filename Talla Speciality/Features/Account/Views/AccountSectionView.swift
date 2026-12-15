@@ -94,7 +94,7 @@ struct AccountSectionView: View {
     let supportSection: AnyView
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
             accountSummaryCard
             accountNavigationAreas
         }
@@ -183,24 +183,11 @@ struct AccountSectionView: View {
                 )
             }
 
-            Label(
-                AppLocalization.text(
-                    hasActiveCoffeeClubSubscription ? "coffee_club_active_status" : "coffee_club_ready_status",
-                    fallback: hasActiveCoffeeClubSubscription ? "Coffee Club · Active" : "Coffee Club · Ready to personalize"
-                ),
-                systemImage: "shippingbox.fill"
-            )
-            .font(Font.custom("AvenirNext-DemiBold", size: 12))
-            .foregroundColor(TallaTheme.Colors.ink)
-            .padding(.horizontal, 11)
-            .padding(.vertical, 8)
-            .background(accentColor.opacity(isLightAppearance ? 0.10 : 0.16))
-            .clipShape(Capsule(style: .continuous))
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(cardFillColor)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         .id(ScrollTarget.loyalty)
     }
 
@@ -237,8 +224,8 @@ struct AccountSectionView: View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(cardFillColor)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityHint(AppLocalization.text("account_guest_action_hint", fallback: "Opens account sign in and registration"))
@@ -344,8 +331,8 @@ struct AccountSectionView: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(cardFillColor)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -385,18 +372,6 @@ struct AccountSectionView: View {
                                 orderCount
                             ),
                         systemImage: "shippingbox.fill"
-                    ),
-                    accountNavigationRowData(
-                        detail: .savedCarts,
-                        title: AppLocalization.text("saved_carts", fallback: "Saved bags"),
-                        subtitle: AppLocalization.text("resume_checkout", fallback: "Resume checkout"),
-                        systemImage: "bag.badge.plus"
-                    ),
-                    accountNavigationRowData(
-                        detail: .alerts,
-                        title: AppLocalization.text("back_in_stock_alerts", fallback: "Back-in-stock alerts"),
-                        subtitle: AppLocalization.text("notify_when_available", fallback: "Notify when available"),
-                        systemImage: "bell.fill"
                     ),
                     accountNavigationRowData(
                         detail: .favourites,
@@ -544,7 +519,7 @@ struct AccountSectionView: View {
                 }
             }
             .background(cardFillColor)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         }
     }
 
@@ -807,8 +782,8 @@ struct AccountSectionView: View {
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
             .background(cardFillColor)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }

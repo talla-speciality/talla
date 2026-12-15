@@ -125,6 +125,10 @@ extension BrewingSectionView {
             espressoWorkspaceEntry
             brewScaleConnectionSection
             brewNavigationCluster
+            if isToolsMenuPresented {
+                brewingToolsMenu
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
             brewingMinimalRecentRecipes
             brewingLibrarySection
             exploreBrewingGuidesSection
@@ -150,12 +154,13 @@ extension BrewingSectionView {
                 title: AppLocalization.text("tools", fallback: "Tools"),
                 icon: "wrench.and.screwdriver",
                 value: nil,
-                isSelected: isBrewingLibraryExpanded
+                isSelected: isToolsMenuPresented || isBrewingLibraryExpanded
             ) {
                 withAnimation(.easeInOut(duration: 0.22)) {
-                    isBrewingLibraryExpanded.toggle()
+                    isToolsMenuPresented.toggle()
                     isRecentRecipesExpanded = false
                     isBrewingGuidesExpanded = false
+                    isBrewingLibraryExpanded = false
                 }
             }
 
@@ -564,9 +569,7 @@ extension BrewingSectionView {
     }
 
     var brewingToolsMenu: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+        VStack(alignment: .leading, spacing: 26) {
                     VStack(alignment: .leading, spacing: 12) {
                         brewSectionLabel("BREWING")
                         toolMenuRow(title: AppLocalization.text("ratio_calculator", fallback: "Ratio Calculator"), detail: "Dose, ratio, water", icon: "divide.circle") {
@@ -578,6 +581,8 @@ extension BrewingSectionView {
                             activeDashboardDestination = .brewTimer
                         }
                     }
+                    .padding(12)
+                    .background(brewSurfaceColor.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 12) {
                         brewSectionLabel("COFFEE MANAGEMENT")
@@ -592,6 +597,8 @@ extension BrewingSectionView {
                             }
                         }
                     }
+                    .padding(12)
+                    .background(brewSurfaceColor.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 12) {
                         brewSectionLabel("EQUIPMENT")
@@ -602,6 +609,8 @@ extension BrewingSectionView {
                             }
                         }
                     }
+                    .padding(12)
+                    .background(brewSurfaceColor.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 12) {
                         brewSectionLabel("ADVANCED")
@@ -626,19 +635,27 @@ extension BrewingSectionView {
                             }
                         }
                     }
+                    .padding(12)
+                    .background(brewSurfaceColor.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
                     toolMenuRow(title: AppLocalization.text("privacy_controls", fallback: "Privacy & Explanations"), detail: "Personalization and recommendations", icon: "lock.shield") {
                         isToolsMenuPresented = false
                         activeDashboardDestination = .privacyControls
                     }
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 18)
-            }
-            .background(brewBackgroundColor.ignoresSafeArea())
-            .navigationTitle(AppLocalization.text("tools", fallback: "Tools"))
-            .navigationBarTitleDisplayMode(.inline)
+                    .padding(12)
+                    .background(brewSurfaceColor.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(brewBackgroundColor)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(brewBorderColor, lineWidth: 1)
+        )
+        .accessibilityIdentifier("brew.tools.inline")
     }
 
     func toolMenuRow(title: String, detail: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -667,7 +684,9 @@ extension BrewingSectionView {
                     .foregroundColor(brewSecondaryTextColor)
             }
             .padding(.horizontal, 2)
-            .frame(minHeight: 48)
+            .padding(.vertical, 10)
+            .frame(minHeight: 68)
+            .background(brewSurfaceColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

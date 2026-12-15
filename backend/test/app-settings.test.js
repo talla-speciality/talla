@@ -93,6 +93,43 @@ test("Coffee Club controls are bounded and survive normalization", () => {
     assert.equal(settings.coffeeClub.plans.length, 7);
 });
 
+test("automatic promotions default off and normalize percentage or fixed controls safely", () => {
+    const defaults = normalizeAppSettings({});
+    assert.equal(defaults.automaticPromotion.enabled, false);
+    assert.equal(defaults.automaticPromotion.discountType, "percentage");
+
+    const percentage = normalizeAppSettings({ automaticPromotion: {
+        enabled: true,
+        discountType: "percentage",
+        discountValue: 250,
+        minimumSubtotal: -4,
+        scope: "unsupported",
+        productIDs: ["ignored"],
+        startsAt: "2026-12-15T10:00:00Z",
+        endsAt: "2026-12-16T10:00:00Z"
+    } }).automaticPromotion;
+    assert.equal(percentage.discountValue, 100);
+    assert.equal(percentage.minimumSubtotal, 0);
+    assert.equal(percentage.scope, "all");
+    assert.deepEqual(percentage.productIDs, ["ignored"]);
+    assert.equal(percentage.startsAt, "2026-12-15T10:00:00.000Z");
+
+    const fixed = normalizeAppSettings({ automaticPromotion: {
+        enabled: true,
+        discountType: "fixed",
+        discountValue: 12.3456,
+        minimumSubtotal: 20,
+        scope: "coffee-beans",
+        productIDs: ["product-1", "product-1", ""],
+        stacksWithBeanBundle: true
+    } }).automaticPromotion;
+    assert.equal(fixed.discountValue, 12.346);
+    assert.equal(fixed.minimumSubtotal, 20);
+    assert.equal(fixed.scope, "coffee-beans");
+    assert.deepEqual(fixed.productIDs, ["product-1"]);
+    assert.equal(fixed.stacksWithBeanBundle, true);
+});
+
 test("unsafe links, invalid rates, and malformed rewards cannot reach the public settings", () => {
     const settings = normalizeAppSettings({
         fulfillment: {

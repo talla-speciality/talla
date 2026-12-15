@@ -32,12 +32,10 @@ struct LoyaltySectionView: View {
     let rewardsActionsSection: AnyView
     let transactionsSection: AnyView
     let walletCallToAction: AnyView
-    let phaseSixSection: AnyView
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if isCustomerSignedIn {
-                rewardsConnectedCard
                 if isLoadingLoyalty {
                     ProgressView("Loading Beans and rewards…")
                 }
@@ -49,15 +47,10 @@ struct LoyaltySectionView: View {
                 }
             } else {
                 loyaltyLookupCard
-
-                if !savedLoyaltyEmail.isEmpty {
-                    loyaltyBenefit(title: AppLocalization.text("rewards_email_connected", fallback: "Rewards email connected"), detail: savedLoyaltyEmail)
-                }
             }
 
             if let loyaltyAccount {
                 compactClubCard(account: loyaltyAccount)
-                phaseSixSection
 
                 VStack(alignment: .leading, spacing: 20) {
                     expiringRewardsSection
@@ -410,12 +403,9 @@ struct LoyaltySectionView: View {
                 .foregroundColor(primaryTextColor)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 14)
-                .background(cardFillColor)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    Divider().overlay(TallaTheme.Colors.ink.opacity(0.14))
+                }
 
             Button(action: checkRewardsAction) {
                 Text(isLoadingLoyalty
@@ -447,53 +437,6 @@ struct LoyaltySectionView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private var rewardsConnectedCard: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundColor(TallaTheme.Colors.ink)
-                .frame(width: 32, height: 32)
-                .background(accentColor.opacity(isLightAppearance ? 0.12 : 0.16))
-                .clipShape(Circle())
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(AppLocalization.text("rewards_connected", fallback: "Rewards connected"))
-                    .font(sectionTitleFont)
-                    .tracking(AppLocalization.letterSpacing(1.8))
-                    .textCase(.uppercase)
-                    .foregroundColor(primaryTextColor)
-
-                Text(savedLoyaltyEmail)
-                    .font(Font.custom("AvenirNext-Regular", size: 13))
-                    .foregroundColor(secondaryTextColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-            }
-
-            Spacer(minLength: 8)
-
-            Button(action: checkRewardsAction) {
-                Text(isLoadingLoyalty
-                    ? AppLocalization.text("refreshing", fallback: "Refreshing...")
-                    : AppLocalization.text("refresh", fallback: "Refresh"))
-                    .font(Font.custom("AvenirNext-Bold", size: 11))
-                    .tracking(AppLocalization.letterSpacing(1.4))
-                    .textCase(.uppercase)
-                    .foregroundColor(TallaTheme.Colors.ink)
-            }
-            .buttonStyle(.plain)
-            .disabled(isLoadingLoyalty)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(accentColor.opacity(isLightAppearance ? 0.08 : 0.12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private func loyaltyBenefit(title: String, detail: String) -> some View {

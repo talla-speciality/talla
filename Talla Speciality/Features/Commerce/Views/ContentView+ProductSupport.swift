@@ -188,95 +188,8 @@ extension ContentView {
     }
 
     func signatureRoastCard(_ product: Product) -> some View {
-        let notes = productTasteNotes(for: product)
-        let compactCardWidth: CGFloat = 176
-
-        return VStack(alignment: .leading, spacing: 7) {
-            ProductThumbnail(imageURL: product.imageURL, size: nil, cornerRadius: 14)
-                .frame(maxWidth: .infinity)
-                .frame(height: isCompact ? 122 : 146)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(productOriginLabel(for: product))
-                    .font(labelFont(size: 8, weight: .bold))
-                    .tracking(AppLocalization.letterSpacing(1))
-                    .textCase(.uppercase)
-                    .foregroundColor(readableBrandGoldColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
-
-                Text(customerFacingProductName(for: product))
-                    .font(titleFont(size: isCompact ? 15 : 16))
-                    .foregroundColor(primaryTextColor)
-                    .lineLimit(2)
-                    .lineSpacing(1)
-                    .minimumScaleFactor(0.78)
-                    .frame(height: 38, alignment: .topLeading)
-
-                HStack(spacing: 5) {
-                    ForEach(notes.prefix(2), id: \.self) { note in
-                        Text(note)
-                            .font(labelFont(size: 8, weight: .bold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .foregroundColor(primaryTextColor)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 4)
-                            .background(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.12 : 0.16))
-                            .clipShape(Capsule())
-                    }
-                }
-                .frame(height: 22, alignment: .leading)
-            }
-
-            HStack(spacing: 8) {
-                Text(displayedProductPrice(selectedVariant(for: product)?.price ?? product.price))
-                    .font(labelFont(size: 11, weight: .bold))
-                    .foregroundColor(product.isAvailableForSale ? TallaTheme.Colors.ink : tertiaryTextColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-
-                Spacer(minLength: 0)
-
-                Button {
-                    if product.hasVariantChoices {
-                        recordRecentlyViewed(product)
-                        selectedProduct = product
-                    } else {
-                        addToCart(product: product)
-                    }
-                } label: {
-                    Text(signatureRoastActionTitle(for: product))
-                        .font(labelFont(size: 8, weight: .bold))
-                        .tracking(AppLocalization.letterSpacing(0.6))
-                        .textCase(.uppercase)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                        .foregroundStyle(product.isAvailableForSale ? Color.white : tertiaryTextColor)
-                        .frame(width: 82)
-                        .padding(.vertical, 7)
-                        .tallaGlassCapsule(tint: TallaTheme.Colors.accent, enabled: product.isAvailableForSale)
-                }
-                .buttonStyle(.plain)
-                .disabled(!product.isAvailableForSale || selectedVariant(for: product) == nil)
-            }
-            .frame(height: 30, alignment: .center)
-        }
-        .padding(10)
-        .frame(width: isCompact ? compactCardWidth : nil, height: isCompact ? 258 : 288, alignment: .topLeading)
-        .frame(maxWidth: isCompact ? nil : .infinity, alignment: .topLeading)
-        .background(cardFillColor)
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.14 : 0.08), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .onTapGesture {
-            recordRecentlyViewed(product)
-            selectedProduct = product
-        }
-        .hoverEffect(.lift)
+        storefrontCard(product, ar: appLanguage.effectiveLanguageCode == "ar")
+            .frame(width: isCompact ? (dynamicTypeSize.isAccessibilitySize ? 280 : 176) : nil)
     }
 
     func signatureRoastActionTitle(for product: Product) -> String {
@@ -599,7 +512,7 @@ extension ContentView {
         let canPurchase = selectedVariant?.isAvailableForSale ?? product.isAvailableForSale
 
         return ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
                 productImageGallery(product)
 
                 HStack(alignment: .top, spacing: 12) {
@@ -614,6 +527,10 @@ extension ContentView {
                             .font(titleFont(size: 28))
                             .foregroundColor(primaryTextColor)
                             .fixedSize(horizontal: false, vertical: true)
+
+                        if let tag = product.tag, !tag.isEmpty {
+                            productBadge(tag)
+                        }
                     }
 
                     Spacer()
@@ -633,21 +550,10 @@ extension ContentView {
                         ? AppLocalization.text("remove_from_favorites", fallback: "Remove from favorites")
                         : AppLocalization.text("add_to_favorites", fallback: "Add to favorites"))
 
-                    if let tag = product.tag {
-                        Text(tag)
-                            .font(labelFont(size: 9, weight: .bold))
-                            .tracking(AppLocalization.letterSpacing(1.8))
-                            .textCase(.uppercase)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 6)
-                            .background(TallaTheme.Colors.accent)
-                            .clipShape(Capsule())
-                    }
                 }
 
                 Text(displayedProductPrice(selectedVariant?.price ?? product.price))
-                    .font(displayFont(size: 24))
+                    .font(displayFont(size: 26))
                     .foregroundColor((selectedVariant?.isAvailableForSale ?? product.isAvailableForSale) ? TallaTheme.Colors.ink : tertiaryTextColor)
 
                 if isBeanBundleEligible(product) && product.isAvailableForSale {
@@ -657,9 +563,10 @@ extension ContentView {
                     )
                         .font(labelFont(size: 11, weight: .semibold))
                         .foregroundColor(readableBrandGoldColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
                         .background(TallaTheme.Colors.brandSoft.opacity(isLightAppearance ? 0.24 : 0.12), in: Capsule())
+                        .overlay(Capsule().stroke(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.14 : 0.08), lineWidth: 1))
                         .accessibilityIdentifier("product.beanBundleOffer")
                 }
 
@@ -712,12 +619,16 @@ extension ContentView {
                                                 .foregroundColor(variant.isAvailableForSale ? primaryTextColor : tertiaryTextColor)
                                         }
                                     }
-                                    .padding(11)
+                                    .padding(13)
                                     .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
-                                    .background(cardFillColor)
+                                    .background(
+                                        selectedVariant?.id == variant.id
+                                            ? TallaTheme.Colors.brandSoft.opacity(isLightAppearance ? 0.12 : 0.08)
+                                            : cardFillColor
+                                    )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .stroke(selectedVariant?.id == variant.id ? TallaTheme.Colors.accent : TallaTheme.Colors.accent.opacity(0.14), lineWidth: 1)
+                                            .stroke(selectedVariant?.id == variant.id ? TallaTheme.Colors.accent : TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.12 : 0.08), lineWidth: selectedVariant?.id == variant.id ? 1.5 : 1)
                                     )
                                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 }
@@ -751,27 +662,6 @@ extension ContentView {
                 }
 
                 VStack(spacing: 12) {
-                    if isBrewableCoffee(product) {
-                        Button {
-                            startBrewing(product: product, useRecommendedRecipe: true)
-                        } label: {
-                            Label(
-                                AppLocalization.text("recommended_recipe", fallback: "Brew the Recommended Recipe"),
-                                systemImage: "wand.and.stars"
-                            )
-                                .font(labelFont(size: 11, weight: .bold))
-                                .tracking(AppLocalization.letterSpacing(1.6))
-                                .textCase(.uppercase)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(TallaTheme.Colors.accent)
-                                .clipShape(Capsule(style: .continuous))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("product.recommended-recipe.primary")
-
-                    }
                     HStack(spacing: 12) {
                     if !product.isAvailableForSale || isAlertEnabled(product) {
                             Button {
@@ -790,13 +680,14 @@ extension ContentView {
                                     .textCase(.uppercase)
                                     .foregroundColor(primaryTextColor)
                                     .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 12)
+                                    .frame(minHeight: 48)
+                                    .padding(.horizontal, 16)
                                     .background(cardFillColor)
                                     .overlay(
-                                        Capsule()
+                                        RoundedRectangle(cornerRadius: 16, style: .continuous)
                                             .stroke(TallaTheme.Colors.ink.opacity(0.18), lineWidth: 1)
                                     )
-                                    .clipShape(Capsule())
+                                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }
@@ -812,9 +703,10 @@ extension ContentView {
                             .textCase(.uppercase)
                             .foregroundStyle((selectedVariant?.isAvailableForSale ?? product.isAvailableForSale) ? Color.white : tertiaryTextColor)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
+                            .frame(minHeight: 54)
+                            .padding(.horizontal, 18)
                             .tallaGlassCapsule(
-                                tint: TallaTheme.Colors.accent,
+                                tint: TallaTheme.Page.action,
                                 enabled: selectedVariant?.isAvailableForSale ?? product.isAvailableForSale
                             )
                     }
@@ -824,8 +716,11 @@ extension ContentView {
             }
             .padding(20)
         }
+        // Do not carry a previous product's scroll offset into the next sheet.
+        .id("product-detail-\(product.id)")
         .background(backgroundGradientColors[0].ignoresSafeArea())
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     @ViewBuilder
@@ -938,9 +833,13 @@ extension ContentView {
                 .padding(.top, 2)
             }
         }
-        .padding(14)
+        .padding(16)
         .background(cardFillColor)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.10 : 0.07), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityIdentifier("product.coffee-facts")
     }
 
@@ -1311,10 +1210,11 @@ extension ContentView {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
-                        .frame(height: 240)
+            .indexViewStyle(.page(backgroundDisplayMode: .always))
+                        .frame(height: 220)
         } else {
             ProductThumbnail(imageURL: images.first, size: nil, cornerRadius: 22)
-                .frame(height: 240)
+                .frame(height: 220)
                 .accessibilityLabel(product.name)
         }
     }

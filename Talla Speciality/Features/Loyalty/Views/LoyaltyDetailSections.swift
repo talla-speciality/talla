@@ -241,6 +241,8 @@ struct LoyaltyRewardsActionsView: View {
 }
 
 struct ExpiringRewardsSectionView: View {
+    @State private var isExpanded = false
+
     let vouchers: [ContentView.VoucherRecord]
     let primaryTextColor: Color
     let secondaryTextColor: Color
@@ -252,47 +254,72 @@ struct ExpiringRewardsSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(AppLocalization.text("expiring_rewards", fallback: "Expiring Rewards"))
-                .font(Font.custom("AvenirNext-Bold", size: 11))
-                .tracking(AppLocalization.letterSpacing(2))
-                .textCase(.uppercase)
-                .foregroundColor(TallaTheme.Colors.ink)
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Text(AppLocalization.text("expiring_rewards", fallback: "Expiring Rewards"))
+                        .font(Font.custom("AvenirNext-Bold", size: 11))
+                        .tracking(AppLocalization.letterSpacing(2))
+                        .textCase(.uppercase)
+                        .foregroundColor(TallaTheme.Colors.ink)
 
-            if vouchers.isEmpty {
-                Text(AppLocalization.text("expiring_rewards_empty", fallback: "Redeemed rewards will appear here with their expiry window."))
-                    .font(Font.custom("AvenirNext-Regular", size: 13))
-                    .foregroundColor(secondaryTextColor)
-            } else {
-                ForEach(vouchers.prefix(3)) { voucher in
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(voucher.reward)
-                                .font(Font.custom("AvenirNext-Bold", size: 11))
-                                .tracking(AppLocalization.letterSpacing(1.5))
-                                .textCase(.uppercase)
-                                .foregroundColor(primaryTextColor)
-
-                            Spacer()
-
-                            Text(expiryLabel(voucher))
-                                .font(Font.custom("AvenirNext-Bold", size: 10))
-                                .tracking(AppLocalization.letterSpacing(1.2))
-                                .textCase(.uppercase)
-                                .foregroundColor(expiresSoon(voucher) ? TallaTheme.Colors.destructive.opacity(0.85) : TallaTheme.Colors.ink)
-                        }
-
-                        Text(voucher.code)
-                            .font(Font.custom("AvenirNext-Regular", size: 12))
-                            .foregroundColor(TallaTheme.Colors.ink)
-
-                        Text(voucher.detail)
-                            .font(Font.custom("AvenirNext-Regular", size: 12))
+                    if !vouchers.isEmpty {
+                        Text("\(vouchers.count)")
+                            .font(Font.custom("AvenirNext-Bold", size: 10))
                             .foregroundColor(secondaryTextColor)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(14)
-                    .background(cardFillColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                    Spacer()
+
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(secondaryTextColor)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+
+            if isExpanded {
+                if vouchers.isEmpty {
+                    Text(AppLocalization.text("expiring_rewards_empty", fallback: "Redeemed rewards will appear here with their expiry window."))
+                        .font(Font.custom("AvenirNext-Regular", size: 13))
+                        .foregroundColor(secondaryTextColor)
+                } else {
+                    ForEach(vouchers.prefix(3)) { voucher in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(voucher.reward)
+                                    .font(Font.custom("AvenirNext-Bold", size: 11))
+                                    .tracking(AppLocalization.letterSpacing(1.5))
+                                    .textCase(.uppercase)
+                                    .foregroundColor(primaryTextColor)
+
+                                Spacer()
+
+                                Text(expiryLabel(voucher))
+                                    .font(Font.custom("AvenirNext-Bold", size: 10))
+                                    .tracking(AppLocalization.letterSpacing(1.2))
+                                    .textCase(.uppercase)
+                                    .foregroundColor(expiresSoon(voucher) ? TallaTheme.Colors.destructive.opacity(0.85) : TallaTheme.Colors.ink)
+                            }
+
+                            Text(voucher.code)
+                                .font(Font.custom("AvenirNext-Regular", size: 12))
+                                .foregroundColor(TallaTheme.Colors.ink)
+
+                            Text(voucher.detail)
+                                .font(Font.custom("AvenirNext-Regular", size: 12))
+                                .foregroundColor(secondaryTextColor)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(14)
+                        .background(cardFillColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
                 }
             }
         }
@@ -300,6 +327,8 @@ struct ExpiringRewardsSectionView: View {
 }
 
 struct LoyaltyTransactionsSectionView: View {
+    @State private var isExpanded = false
+
     let account: ContentView.LoyaltyAccount
     let primaryTextColor: Color
     let secondaryTextColor: Color
@@ -310,72 +339,97 @@ struct LoyaltyTransactionsSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(AppLocalization.text("recent_activity", fallback: "Recent Activity"))
-                .font(Font.custom("AvenirNext-Bold", size: 11))
-                .tracking(AppLocalization.letterSpacing(2))
-                .textCase(.uppercase)
-                .foregroundColor(TallaTheme.Colors.ink)
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Text(AppLocalization.text("recent_activity", fallback: "Recent Activity"))
+                        .font(Font.custom("AvenirNext-Bold", size: 11))
+                        .tracking(AppLocalization.letterSpacing(2))
+                        .textCase(.uppercase)
+                        .foregroundColor(TallaTheme.Colors.ink)
 
-            if account.transactions.isEmpty {
-                Text(AppLocalization.text("no_loyalty_activity", fallback: "No loyalty activity yet."))
-                    .font(Font.custom("AvenirNext-Regular", size: 13))
-                    .foregroundColor(secondaryTextColor)
-            } else {
-                ForEach(account.transactions.prefix(4)) { transaction in
-                    HStack(alignment: .top, spacing: 12) {
-                        Circle()
-                            .fill(Color(hex: ["redeem", "reversal"].contains(transaction.type) ? 0x8A5E30 : 0x151515))
-                            .frame(width: 8, height: 8)
-                            .padding(.top, 6)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(transaction.note)
-                                .font(Font.custom("AvenirNext-Bold", size: 11))
-                                .tracking(AppLocalization.letterSpacing(1.5))
-                                .foregroundColor(primaryTextColor)
-
-                            if let voucherCode = transaction.voucherCode, !voucherCode.isEmpty {
-                                Text("\(AppLocalization.text("voucher", fallback: "Voucher")): \(voucherCode)")
-                                    .font(Font.custom("AvenirNext-Bold", size: 10))
-                                    .tracking(AppLocalization.letterSpacing(1.2))
-                                    .foregroundColor(TallaTheme.Colors.ink)
-                            }
-
-                            if let voucherDetail = transaction.voucherDetail, !voucherDetail.isEmpty {
-                                Text(voucherDetail)
-                                    .font(Font.custom("AvenirNext-Regular", size: 12))
-                                    .foregroundColor(secondaryTextColor)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-
-                            if transaction.voucherCode != nil {
-                                let expiryText = transaction.voucherExpiresAt?.replacingOccurrences(of: "T", with: " ").replacingOccurrences(of: "Z", with: "") ?? "N/A"
-                                let usageText = transaction.voucherSingleUse == false
-                                    ? AppLocalization.text("multi_use", fallback: "Multi-use")
-                                    : AppLocalization.text("single_use", fallback: "Single use")
-                                let statusText = transaction.voucherStatus?.capitalized ?? AppLocalization.text("active", fallback: "Active")
-
-                                Text("\(usageText) • \(AppLocalization.text("expires", fallback: "Expires")) \(expiryText) • \(statusText)")
-                                    .font(Font.custom("AvenirNext-Regular", size: 11))
-                                    .foregroundColor(tertiaryTextColor)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-
-                            Text(formattedTransactionDate(transaction.createdAt))
-                                .font(Font.custom("AvenirNext-Regular", size: 12))
-                                .foregroundColor(tertiaryTextColor)
-                        }
-
-                        Spacer()
-
-                        Text(transaction.points >= 0 ? "+\(transaction.points)" : "\(transaction.points)")
-                            .font(Font.custom("AvenirNext-Bold", size: 12))
-                            .foregroundColor(["redeem", "reversal"].contains(transaction.type) ? primaryTextColor : TallaTheme.Colors.ink)
+                    if !account.transactions.isEmpty {
+                        Text("\(account.transactions.count)")
+                            .font(Font.custom("AvenirNext-Bold", size: 10))
+                            .foregroundColor(secondaryTextColor)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(cardFillColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                    Spacer()
+
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(secondaryTextColor)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+
+            if isExpanded {
+                if account.transactions.isEmpty {
+                    Text(AppLocalization.text("no_loyalty_activity", fallback: "No loyalty activity yet."))
+                        .font(Font.custom("AvenirNext-Regular", size: 13))
+                        .foregroundColor(secondaryTextColor)
+                } else {
+                    ForEach(account.transactions.prefix(4)) { transaction in
+                        HStack(alignment: .top, spacing: 12) {
+                            Circle()
+                                .fill(Color(hex: ["redeem", "reversal"].contains(transaction.type) ? 0x8A5E30 : 0x151515))
+                                .frame(width: 8, height: 8)
+                                .padding(.top, 6)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(transaction.note)
+                                    .font(Font.custom("AvenirNext-Bold", size: 11))
+                                    .tracking(AppLocalization.letterSpacing(1.5))
+                                    .foregroundColor(primaryTextColor)
+
+                                if let voucherCode = transaction.voucherCode, !voucherCode.isEmpty {
+                                    Text("\(AppLocalization.text("voucher", fallback: "Voucher")): \(voucherCode)")
+                                        .font(Font.custom("AvenirNext-Bold", size: 10))
+                                        .tracking(AppLocalization.letterSpacing(1.2))
+                                        .foregroundColor(TallaTheme.Colors.ink)
+                                }
+
+                                if let voucherDetail = transaction.voucherDetail, !voucherDetail.isEmpty {
+                                    Text(voucherDetail)
+                                        .font(Font.custom("AvenirNext-Regular", size: 12))
+                                        .foregroundColor(secondaryTextColor)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+
+                                if transaction.voucherCode != nil {
+                                    let expiryText = transaction.voucherExpiresAt?.replacingOccurrences(of: "T", with: " ").replacingOccurrences(of: "Z", with: "") ?? "N/A"
+                                    let usageText = transaction.voucherSingleUse == false
+                                        ? AppLocalization.text("multi_use", fallback: "Multi-use")
+                                        : AppLocalization.text("single_use", fallback: "Single use")
+                                    let statusText = transaction.voucherStatus?.capitalized ?? AppLocalization.text("active", fallback: "Active")
+
+                                    Text("\(usageText) • \(AppLocalization.text("expires", fallback: "Expires")) \(expiryText) • \(statusText)")
+                                        .font(Font.custom("AvenirNext-Regular", size: 11))
+                                        .foregroundColor(tertiaryTextColor)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+
+                                Text(formattedTransactionDate(transaction.createdAt))
+                                    .font(Font.custom("AvenirNext-Regular", size: 12))
+                                    .foregroundColor(tertiaryTextColor)
+                            }
+
+                            Spacer()
+
+                            Text(transaction.points >= 0 ? "+\(transaction.points)" : "\(transaction.points)")
+                                .font(Font.custom("AvenirNext-Bold", size: 12))
+                                .foregroundColor(["redeem", "reversal"].contains(transaction.type) ? primaryTextColor : TallaTheme.Colors.ink)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(cardFillColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
                 }
             }
         }

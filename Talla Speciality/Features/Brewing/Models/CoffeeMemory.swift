@@ -121,7 +121,14 @@ extension CoffeeDataStore {
         // Old and server-imported lots may not contain the optional descriptive fields.
         legacyObjects(entityType: "coffeeLot").compactMap { row in
             guard let id = (row["id"] as? String).flatMap(UUID.init(uuidString:)) else { return nil }
-            return BeanLotRecord(id: id, name: row["name"] as? String ?? "Coffee", roaster: row["roaster"] as? String ?? "",
+            guard let name = (row["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
+            let hasDescriptiveData = ["roaster", "origin", "region", "variety", "process", "roastLevel", "tastingNotes", "productID", "variantID"]
+                .contains { key in
+                    guard let value = row[key] as? String else { return false }
+                    return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                }
+            if name.caseInsensitiveCompare("Coffee") == .orderedSame && !hasDescriptiveData { return nil }
+            return BeanLotRecord(id: id, name: name, roaster: row["roaster"] as? String ?? "",
                 origin: row["origin"] as? String ?? "", region: row["region"] as? String ?? "", variety: row["variety"] as? String ?? "",
                 process: row["process"] as? String ?? "", roastLevel: row["roastLevel"] as? String ?? "", tastingNotes: row["tastingNotes"] as? String ?? "",
                 productID: row["productID"] as? String, variantID: row["variantID"] as? String,

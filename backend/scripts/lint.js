@@ -30,7 +30,8 @@ for (const file of javascriptFiles(root)) {
 
 for (const [relativePath, maximumLines] of entryPointBudgets) {
     const file = path.join(repositoryRoot, relativePath);
-    const lineCount = fs.readFileSync(file, "utf8").split(/\r?\n/).length;
+    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+    const lineCount = lines.at(-1) === "" ? lines.length - 1 : lines.length;
     if (lineCount > maximumLines) {
         throw new Error(`${relativePath} has ${lineCount} lines; its composition budget is ${maximumLines}. Move feature code into Modules.`);
     }

@@ -19,7 +19,7 @@ import UIKit
 
 extension BrewingSectionView {
     var brewingDashboardContent: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
             primaryBrewActionCard
             tallaBrewPassportSection
             dashboardSupportedDevicesSection
@@ -114,11 +114,27 @@ extension BrewingSectionView {
             )
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(brewAccentColor.opacity(0.20), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         .accessibilityElement(children: .contain)
+    }
+
+    private func destinationHero(eyebrow: String, title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(eyebrow)
+                .font(TallaTheme.Fonts.eyebrow)
+                .tracking(1.8)
+                .foregroundStyle(brewAccentColor)
+            Text(title)
+                .font(TallaTheme.Page.heading)
+                .foregroundStyle(brewPrimaryTextColor)
+            Text(detail)
+                .font(TallaTheme.Fonts.body)
+                .foregroundStyle(brewSecondaryTextColor)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     @ViewBuilder
@@ -339,10 +355,10 @@ extension BrewingSectionView {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(cardFillColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(0.18), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 
@@ -582,10 +598,10 @@ extension BrewingSectionView {
         .frame(width: 178, height: 178, alignment: .leading)
         .background(cardFillColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(0.16), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -617,10 +633,10 @@ extension BrewingSectionView {
             .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
             .background(cardFillColor)
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                     .stroke(TallaTheme.Colors.ink.opacity(0.15), lineWidth: 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -680,63 +696,25 @@ extension BrewingSectionView {
 
     func dashboardDestinationView(_ destination: BrewingDashboardDestination) -> some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    switch destination {
-                    case .createRecipe:
-                        createBrewRecipeFlow(startsWithScan: false)
-                    case .scanCoffeeBag:
-                        createBrewRecipeFlow(startsWithScan: true)
-                    case .ratioCalculator:
-                        goldenRatioSection
-                    case .brewTimer:
-                        if isProGuidedControlsSelected {
-                            guidedBrewModeSection
-                        } else {
-                            customerGuidedBrewModeSection
-                        }
-                    case .coffeeJournal:
-                        coffeeJournalSection
-                    case .coffeeLibrary:
-                        CoffeeLibraryView(brewCoffeeAction: { coffee in
-                            brewRecipeName = coffee.productName
-                            coffeeName = coffee.productName
-                            selectedPurchasedCoffeeID = coffee.id
-                            customerGuidedValidationMessage = nil
-                            returnToGuidedBrewFromCoffeeLibrary()
-                        }, canReorderCoffee: { lot in
-                            guard let productID = lot.productID, let variantID = lot.variantID else { return false }
-                            return canReorderCoffee(productID, variantID)
-                        }, reorderCoffeeAction: { lot in
-                            guard let productID = lot.productID else { return }
-                            reorderCoffeeAction(productID, lot.variantID)
-                        })
-                    case .brewCoach:
-                        if let selectedGuideProfile {
-                            brewCoachCard(for: selectedGuideProfile)
-                        }
-                    case .espressoWorkspace:
-                        EspressoWorkspaceView(accent: brewAccentColor, background: brewBackgroundColor, surface: brewSurfaceColor, primary: brewPrimaryTextColor, secondary: brewSecondaryTextColor)
-                    case .cuppingMode:
-                        CuppingWorkspaceView(isSignedIn: isCustomerSignedIn, accent: brewAccentColor, background: brewBackgroundColor, surface: brewSurfaceColor, primary: brewPrimaryTextColor, secondary: brewSecondaryTextColor)
-                    case .communityRecipes:
-                        CommunityRecipesView(isSignedIn: isCustomerSignedIn, accent: brewAccentColor, background: brewBackgroundColor, surface: brewSurfaceColor, primary: brewPrimaryTextColor, secondary: brewSecondaryTextColor) { recipe in
-                            brewRecipeName = recipe.title
-                            if let coffeeGrams = recipe.coffeeGrams { ratioCoffeeInput = formattedRatioValue(coffeeGrams) }
-                            if let ratio = recipe.ratio { ratioValueInput = formattedRatioValue(ratio) }
-                            activeDashboardDestination = .brewTimer
-                        }
-                    case .privacyControls:
-                        PrivacyControlsView(accent: brewAccentColor, background: brewBackgroundColor, primary: brewPrimaryTextColor, secondary: brewSecondaryTextColor)
+            Group {
+                if destinationUsesOwnScrollView(destination) {
+                    dashboardDestinationContent(destination)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    ScrollView {
+                        dashboardDestinationContent(destination)
+                            .frame(maxWidth: brewColumnMaxWidth, alignment: .leading)
+                            .padding(.horizontal, isCompact ? 22 : 28)
+                            .padding(.top, 18)
+                            .padding(.bottom, 34)
+                            .frame(maxWidth: .infinity, alignment: .center)
                     }
+                    .scrollIndicators(.hidden)
                 }
-                .frame(maxWidth: brewColumnMaxWidth, alignment: .leading)
-                .padding(.horizontal, isCompact ? 22 : 28)
-                .padding(.vertical, 26)
-                .frame(maxWidth: .infinity, alignment: .center)
             }
             .id(destination == .brewTimer ? (isProGuidedControlsSelected ? "guided-pro" : "guided-simple") : destination.rawValue)
             .background(brewBackgroundColor.ignoresSafeArea())
+            .tint(brewAccentColor)
             .navigationTitle(destinationTitle(destination))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -752,9 +730,81 @@ extension BrewingSectionView {
                     }
                     .font(Font.custom("AvenirNext-Bold", size: 13))
                     .foregroundColor(TallaTheme.Colors.ink)
+                    .labelStyle(.iconOnly)
+                    .frame(width: 40, height: 40)
+                    .background(brewSurfaceColor, in: Circle())
+                    .overlay(Circle().stroke(brewBorderColor, lineWidth: 1))
                 }
             }
             .toolbar(.hidden, for: .tabBar)
+        }
+    }
+
+    private func destinationUsesOwnScrollView(_ destination: BrewingDashboardDestination) -> Bool {
+        switch destination {
+        case .espressoWorkspace, .cuppingMode, .communityRecipes:
+            return true
+        default:
+            return false
+        }
+    }
+
+    @ViewBuilder
+    private func dashboardDestinationContent(_ destination: BrewingDashboardDestination) -> some View {
+        VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
+            switch destination {
+            case .createRecipe:
+                createBrewRecipeFlow(startsWithScan: false)
+            case .scanCoffeeBag:
+                createBrewRecipeFlow(startsWithScan: true)
+            case .ratioCalculator:
+                VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
+                    destinationHero(eyebrow: "BREW TOOL", title: AppLocalization.text("ratio_calculator", fallback: "Ratio Calculator"), detail: "Set a coffee-to-water ratio and see the exact water target.")
+                    goldenRatioSection
+                }
+            case .brewTimer:
+                if isProGuidedControlsSelected {
+                    guidedBrewModeSection
+                } else {
+                    customerGuidedBrewModeSection
+                }
+            case .coffeeJournal:
+                coffeeJournalSection
+            case .coffeeLibrary:
+                CoffeeLibraryView(brewCoffeeAction: { coffee in
+                    brewRecipeName = coffee.productName
+                    coffeeName = coffee.productName
+                    selectedPurchasedCoffeeID = coffee.id
+                    customerGuidedValidationMessage = nil
+                    returnToGuidedBrewFromCoffeeLibrary()
+                }, canReorderCoffee: { lot in
+                    guard let productID = lot.productID, let variantID = lot.variantID else { return false }
+                    return canReorderCoffee(productID, variantID)
+                }, reorderCoffeeAction: { lot in
+                    guard let productID = lot.productID else { return }
+                    reorderCoffeeAction(productID, lot.variantID)
+                })
+            case .brewCoach:
+                if let selectedGuideProfile {
+                    VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
+                        destinationHero(eyebrow: "BREW GUIDANCE", title: AppLocalization.text("brew_coach", fallback: "Brew Coach"), detail: "Make one deliberate adjustment, then taste and compare the result.")
+                        brewCoachCard(for: selectedGuideProfile)
+                    }
+                }
+            case .espressoWorkspace:
+                EspressoWorkspaceView(accent: brewAccentColor, background: brewBackgroundColor, surface: brewSurfaceColor, primary: brewPrimaryTextColor, secondary: brewSecondaryTextColor)
+            case .cuppingMode:
+                CuppingWorkspaceView(isSignedIn: isCustomerSignedIn, accent: brewAccentColor, background: brewBackgroundColor, surface: brewSurfaceColor, primary: brewPrimaryTextColor, secondary: brewSecondaryTextColor)
+            case .communityRecipes:
+                CommunityRecipesView(isSignedIn: isCustomerSignedIn, accent: brewAccentColor, background: brewBackgroundColor, surface: brewSurfaceColor, primary: brewPrimaryTextColor, secondary: brewSecondaryTextColor) { recipe in
+                    brewRecipeName = recipe.title
+                    if let coffeeGrams = recipe.coffeeGrams { ratioCoffeeInput = formattedRatioValue(coffeeGrams) }
+                    if let ratio = recipe.ratio { ratioValueInput = formattedRatioValue(ratio) }
+                    activeDashboardDestination = .brewTimer
+                }
+            case .privacyControls:
+                PrivacyControlsView(accent: brewAccentColor, background: brewBackgroundColor, primary: brewPrimaryTextColor, secondary: brewSecondaryTextColor)
+            }
         }
     }
 

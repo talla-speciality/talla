@@ -404,10 +404,16 @@ extension CoffeeDataStore {
             guard let id = (row["id"] as? String).flatMap(UUID.init(uuidString:)) else { return nil }
             let lotID = (row["lotID"] as? String).flatMap(UUID.init(uuidString:))
             let lot = lotID.flatMap { lots[$0.uuidString.lowercased()] }
+            let productName = ((row["productName"] as? String) ?? (lot?["name"] as? String))?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let initialQuantity = (row["initialQuantityGrams"] as? NSNumber)?.doubleValue ?? 0
+            // Old imports could leave placeholder purchases with no name or zero weight.
+            // Keep those records in storage for sync compatibility, but do not surface them
+            // as real inventory cards.
+            guard let productName, !productName.isEmpty, initialQuantity.isFinite, initialQuantity > 0 else { return nil }
             return CoffeeInventoryRecord(
                 id: id,
                 lotID: lotID,
-                productName: row["productName"] as? String ?? lot?["name"] as? String ?? "Coffee",
+                productName: productName,
                 roaster: lot?["roaster"] as? String ?? "",
                 origin: lot?["origin"] as? String ?? "",
                 region: lot?["region"] as? String ?? lot?["producer"] as? String ?? "",
@@ -416,7 +422,7 @@ extension CoffeeDataStore {
                 roastLevel: lot?["roastLevel"] as? String ?? "",
                 tastingNotes: lot?["tastingNotes"] as? String ?? lot?["notes"] as? String ?? "",
                 roastDate: (row["roastDate"] as? String).flatMap(Self.coffeeISO.date(from:)),
-                initialQuantityGrams: (row["initialQuantityGrams"] as? NSNumber)?.doubleValue ?? 0,
+                initialQuantityGrams: initialQuantity,
                 remainingQuantityGrams: (row["remainingQuantityGrams"] as? NSNumber)?.doubleValue ?? 0
                 ,openedAt: (row["openedAt"] as? String).flatMap(Self.coffeeISO.date(from:)),
                 usedQuantityGrams: usedGrams(id)
@@ -729,19 +735,115 @@ struct CoffeeLibraryView: View {
     @AppStorage("talla.household.profile.shared.v1") private var householdEquipmentIsShared = true
     @State private var editingLot: BeanLotRecord?
     @State private var errorMessage: String?
+    @State private var isAddCoffeeExpanded = false
+    @State private var isBeanLibraryExpanded = false
+    @State private var expandedInventoryID: UUID?
     var brewCoffeeAction: ((CoffeeInventoryRecord) -> Void)? = nil
     var canReorderCoffee: ((BeanLotRecord) -> Bool)? = nil
     var reorderCoffeeAction: ((BeanLotRecord) -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(AppLocalization.text("coffee_inventory", fallback: "Coffee inventory"))
-                .font(.system(size: 28, weight: .semibold, design: .serif))
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 6) {
+                Label("COFFEE MEMORY", systemImage: "bag.fill")
+                    .font(TallaTheme.Fonts.eyebrow)
+                    .tracking(1.8)
+                    .foregroundStyle(TallaTheme.Colors.brand)
+                Text(AppLocalization.text("coffee_inventory", fallback: "Coffee inventory"))
+                    .font(TallaTheme.Page.heading)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Keep your bags, equipment, and brew history ready in one place.")
+                    .font(TallaTheme.Fonts.body)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             coffeeSyncStatusBanner
 
-            GroupBox(AppLocalization.text("add_coffee", fallback: "Add coffee")) {
+            addCoffeeSection
+
+            inventorySection
+
+            beanLibrarySection
+
+            equipmentSection
+            householdEquipmentSection
+            maintenanceScheduleSection
+            brewDayReminderSection
+            calibrationSection
+            maintenanceSection
+
+            ForEach(coffeeData.pendingConflicts()) { conflict in
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(AppLocalization.text("sync_conflict", fallback: "Sync conflict"))
+                        .font(.headline)
+                    Text(conflict.entityType).font(.caption)
+                    HStack {
+                        Button(AppLocalization.text("keep_server", fallback: "Keep server")) {
+                            try? coffeeData.resolveConflict(conflict, keepLocal: false)
+                        }
+                        Button(AppLocalization.text("restore_local", fallback: "Restore local")) {
+                            try? coffeeData.resolveConflict(conflict, keepLocal: true)
+                        }
+                    }
+                }
+                .padding(14)
+                .background(TallaTheme.Colors.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityIdentifier("coffee.sync.conflict")
+            }
+
+            if let errorMessage { Text(errorMessage).foregroundStyle(TallaTheme.Colors.destructive) }
+        }
+        .textFieldStyle(.talla)
+        .groupBoxStyle(TallaCoffeeGroupBoxStyle())
+        .tint(TallaTheme.Colors.brand)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear {
+            equipmentID = equipmentID ?? coffeeData.equipmentRecords().first?.id
+            maintenanceSchedules = MaintenanceScheduleStore.load()
+            if brewDayReminderTimestamp > Date().timeIntervalSince1970 {
+                brewDayReminderDate = Date(timeIntervalSince1970: brewDayReminderTimestamp)
+            }
+        }
+        .sheet(item: $editingLot) { lot in
+            CoffeeLotEditorView(lot: lot)
+                .environmentObject(coffeeData)
+        }
+    }
+
+    private var addCoffeeSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isAddCoffeeExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: isAddCoffeeExpanded ? "minus" : "plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(TallaTheme.Colors.ink)
+                        .frame(width: 32, height: 32)
+                        .background(TallaTheme.Colors.brand.opacity(0.12), in: Circle())
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(AppLocalization.text("add_coffee", fallback: "Add coffee"))
+                            .font(.headline)
+                            .foregroundStyle(TallaTheme.Colors.ink)
+                        Text(isAddCoffeeExpanded ? "Enter the details for a new bag." : "Add a bag to start tracking it.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+                    Image(systemName: isAddCoffeeExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isAddCoffeeExpanded {
                 VStack(spacing: 12) {
                     TextField(AppLocalization.text("coffee_name", fallback: "Coffee name"), text: $name)
                         .accessibilityIdentifier("coffee.inventory.name")
@@ -752,23 +854,63 @@ struct CoffeeLibraryView: View {
                     TextField(AppLocalization.text("process", fallback: "Process"), text: $process)
                     TextField(AppLocalization.text("roast_level", fallback: "Roast level"), text: $roastLevel)
                     TextField(AppLocalization.text("tasting_notes", fallback: "Tasting notes"), text: $tastingNotes)
-                    TextField(AppLocalization.text("quantity_grams", fallback: "Quantity (g)"), text: $quantity)
-                        .keyboardType(.decimalPad)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(AppLocalization.text("quantity_grams", fallback: "Quantity (g)"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        TextField(AppLocalization.text("quantity_placeholder", fallback: "250"), text: $quantity)
+                            .keyboardType(.decimalPad)
+                    }
                     Toggle(AppLocalization.text("roast_date", fallback: "Roast date"), isOn: $hasRoastDate)
-                    if hasRoastDate { DatePicker("", selection: $roastDate, displayedComponents: .date).labelsHidden() }
+                    if hasRoastDate {
+                        DatePicker("", selection: $roastDate, displayedComponents: .date)
+                            .labelsHidden()
+                    }
                     Button(AppLocalization.text("save", fallback: "Save"), action: addCoffee)
                         .buttonStyle(.tallaPrimary)
                         .accessibilityIdentifier("coffee.inventory.save")
                 }
-                .padding(.top, 8)
+                .padding(.top, 16)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tallaCard(cornerRadius: TallaTheme.Page.cardRadius)
+    }
 
-            inventorySection
+    private var beanLibrarySection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isBeanLibraryExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(AppLocalization.text("bean_library", fallback: "Bean library"))
+                            .font(.headline)
+                            .foregroundStyle(TallaTheme.Colors.ink)
+                        Text("Saved coffee details and reorder options")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("\(coffeeData.beanLots().count)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Image(systemName: isBeanLibraryExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
 
-            GroupBox(AppLocalization.text("bean_library", fallback: "Bean library")) {
+            if isBeanLibraryExpanded {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(coffeeData.beanLots()) { lot in
-                        HStack(alignment: .top) {
+                        HStack(alignment: .top, spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(lot.name).font(.headline)
                                 if !lot.roaster.isEmpty { Text(lot.roaster).font(.subheadline) }
@@ -799,49 +941,13 @@ struct CoffeeLibraryView: View {
                         )
                     }
                 }
-                .padding(.top, 8)
-            }
-
-            equipmentSection
-            householdEquipmentSection
-            maintenanceScheduleSection
-            brewDayReminderSection
-            calibrationSection
-            maintenanceSection
-
-            ForEach(coffeeData.pendingConflicts()) { conflict in
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(AppLocalization.text("sync_conflict", fallback: "Sync conflict"))
-                        .font(.headline)
-                    Text(conflict.entityType).font(.caption)
-                    HStack {
-                        Button(AppLocalization.text("keep_server", fallback: "Keep server")) {
-                            try? coffeeData.resolveConflict(conflict, keepLocal: false)
-                        }
-                        Button(AppLocalization.text("restore_local", fallback: "Restore local")) {
-                            try? coffeeData.resolveConflict(conflict, keepLocal: true)
-                        }
-                    }
-                }
-                .padding(14)
-                .background(TallaTheme.Colors.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .accessibilityIdentifier("coffee.sync.conflict")
-            }
-
-            if let errorMessage { Text(errorMessage).foregroundStyle(TallaTheme.Colors.destructive) }
-        }
-        .groupBoxStyle(TallaCoffeeGroupBoxStyle())
-        .onAppear {
-            equipmentID = equipmentID ?? coffeeData.equipmentRecords().first?.id
-            maintenanceSchedules = MaintenanceScheduleStore.load()
-            if brewDayReminderTimestamp > Date().timeIntervalSince1970 {
-                brewDayReminderDate = Date(timeIntervalSince1970: brewDayReminderTimestamp)
+                .padding(.top, 16)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .sheet(item: $editingLot) { lot in
-            CoffeeLotEditorView(lot: lot)
-                .environmentObject(coffeeData)
-        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tallaCard(cornerRadius: TallaTheme.Page.cardRadius)
     }
 
     private var coffeeCardColor: Color {
@@ -874,7 +980,7 @@ struct CoffeeLibraryView: View {
                 if bags.isEmpty {
                     ContentUnavailableView(
                         AppLocalization.text("empty_coffee_inventory", fallback: "No coffee bags yet"),
-                        systemImage: "shippingbox",
+                        systemImage: "bag.fill",
                         description: Text(AppLocalization.text("empty_coffee_inventory_detail", fallback: "Add a bag above to track roast dates, remaining coffee, and brews."))
                     )
                     .frame(maxWidth: .infinity)
@@ -896,109 +1002,136 @@ struct CoffeeLibraryView: View {
     }
 
     private func coffeeInventoryCard(_ coffee: CoffeeInventoryRecord) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(coffee.productName).font(.headline)
-                    if !coffee.roaster.isEmpty { Text(coffee.roaster).font(.subheadline) }
+        let isExpanded = expandedInventoryID == coffee.id
+
+        return VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    expandedInventoryID = isExpanded ? nil : coffee.id
                 }
-                Spacer()
-                Button(role: .destructive) { delete("purchasedCoffee", coffee.id) } label: {
-                    Image(systemName: "trash")
+            } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    coffeeBagIcon
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(coffee.productName).font(.headline)
+                        if !coffee.roaster.isEmpty { Text(coffee.roaster).font(.subheadline) }
+                        Text(isExpanded ? "Tap to collapse details" : "Tap to view bag details")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("\(Int(coffee.remainingQuantityGrams.rounded())) g")
+                        .font(.caption.weight(.bold).monospacedDigit())
+                        .foregroundStyle(TallaTheme.Colors.brand)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 6)
+                        .background(TallaTheme.Colors.brand.opacity(0.12), in: Capsule())
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.secondary)
                 }
-                .accessibilityLabel(AppLocalization.text("delete_coffee_bag", fallback: "Delete coffee bag"))
+                .contentShape(Rectangle())
             }
-            if let roastDate = coffee.roastDate {
-                let age = CoffeeRoastAgeGuidance.evaluate(roastDate: roastDate, preferredDays: preferredRoastAgeDays)
-                if let days = age.daysSinceRoast {
-                    Text(String(format: AppLocalization.text("shelf_days_since_roast", fallback: "%d days since roast"), days))
-                        .font(.caption)
-                        .foregroundStyle(age.status == .review ? TallaTheme.Colors.warning : Color.secondary)
-                }
-                DatePicker(
-                    "Roasted",
-                    selection: Binding(
-                        get: { roastDate },
-                        set: { try? coffeeData.updateRoastDate(recordID: coffee.id, roastDate: $0) }
-                    ),
-                    displayedComponents: .date
-                )
-                .font(.caption)
-                Button(AppLocalization.text("remove_roast_date", fallback: "Remove roast date"), role: .destructive) {
-                    try? coffeeData.updateRoastDate(recordID: coffee.id, roastDate: nil)
-                }
-                .font(.caption)
-            } else {
-                Button(AppLocalization.text("add_roast_date", fallback: "Add roast date")) {
-                    try? coffeeData.updateRoastDate(recordID: coffee.id, roastDate: .now)
-                }
-                .buttonStyle(.borderless)
-            }
-            if let openedAt = coffee.openedAt {
-                Text("Opened \(openedAt.formatted(date: .abbreviated, time: .omitted))").font(.caption)
-            } else {
-                Button(AppLocalization.text("mark_opened_today", fallback: "Mark opened today")) { try? coffeeData.markOpened(coffee.id, date: .now) }
-                    .buttonStyle(.borderless)
-            }
-            let averageDose = coffeeData.averageBrewDoseGrams()
-            Text("\(coffee.estimatedBrews(doseGrams: averageDose)) estimated brews at \(averageDose, specifier: "%.1f") g · \(coffee.usedQuantityGrams, specifier: "%.0f") g logged")
-                .font(.caption)
-            if let brewCoffeeAction {
-                Button {
-                    brewCoffeeAction(coffee)
-                } label: {
-                    Label(AppLocalization.text("brew_this_coffee", fallback: "Brew this coffee"), systemImage: "cup.and.saucer.fill")
-                }
-                .buttonStyle(.tallaPrimary)
-                .accessibilityIdentifier("coffee.inventory.brew")
-            }
-            if let grams = Double(quickDose), grams > 0, coffee.remainingQuantityGrams > 0 {
-                Button {
-                    do {
-                        try coffeeData.consumeCoffeeForBrew(
-                            sessionID: UUID(),
-                            purchasedCoffeeID: coffee.id,
-                            grams: grams
+            .buttonStyle(.plain)
+
+            ProgressView(value: coffee.initialQuantityGrams > 0 ? coffee.remainingQuantityGrams / coffee.initialQuantityGrams : 0)
+                .tint(TallaTheme.Colors.brand)
+                .scaleEffect(x: 1, y: 1.15, anchor: .center)
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let roastDate = coffee.roastDate {
+                        let age = CoffeeRoastAgeGuidance.evaluate(roastDate: roastDate, preferredDays: preferredRoastAgeDays)
+                        if let days = age.daysSinceRoast {
+                            Text(String(format: AppLocalization.text("shelf_days_since_roast", fallback: "%d days since roast"), days))
+                                .font(.caption)
+                                .foregroundStyle(age.status == .review ? TallaTheme.Colors.warning : Color.secondary)
+                        }
+                        DatePicker(
+                            "Roasted",
+                            selection: Binding(
+                                get: { roastDate },
+                                set: { try? coffeeData.updateRoastDate(recordID: coffee.id, roastDate: $0) }
+                            ),
+                            displayedComponents: .date
                         )
-                        errorMessage = nil
-                    } catch {
-                        errorMessage = error.localizedDescription
+                        .font(.caption)
+                        Button(AppLocalization.text("remove_roast_date", fallback: "Remove roast date"), role: .destructive) {
+                            try? coffeeData.updateRoastDate(recordID: coffee.id, roastDate: nil)
+                        }
+                        .font(.caption)
+                    } else {
+                        Button(AppLocalization.text("add_roast_date", fallback: "Add roast date")) {
+                            try? coffeeData.updateRoastDate(recordID: coffee.id, roastDate: .now)
+                        }
+                        .buttonStyle(.borderless)
                     }
-                } label: {
-                    Label("Deduct \(grams, specifier: "%.0f") g", systemImage: "minus.circle")
-                }
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier("coffee.inventory.deduct")
-            }
-            if let usage = coffeeData.latestDoseUsage(for: coffee.id) {
-                Button {
-                    do {
-                        try coffeeData.undoDoseUsage(sessionID: usage.id)
-                        errorMessage = nil
-                    } catch {
-                        errorMessage = error.localizedDescription
+                    if let openedAt = coffee.openedAt {
+                        Text("Opened \(openedAt.formatted(date: .abbreviated, time: .omitted))").font(.caption)
+                    } else {
+                        Button(AppLocalization.text("mark_opened_today", fallback: "Mark opened today")) { try? coffeeData.markOpened(coffee.id, date: .now) }
+                            .buttonStyle(.borderless)
                     }
-                } label: {
-                    Label(
-                        String(format: AppLocalization.text("coffee_undo_last_dose", fallback: "Undo last deduction (%.0f g)"), usage.grams),
-                        systemImage: "arrow.uturn.backward"
+                    let averageDose = coffeeData.averageBrewDoseGrams()
+                    Text("\(coffee.estimatedBrews(doseGrams: averageDose)) estimated brews at \(averageDose, specifier: "%.1f") g · \(coffee.usedQuantityGrams, specifier: "%.0f") g logged")
+                        .font(.caption)
+                    if let brewCoffeeAction {
+                        Button {
+                            brewCoffeeAction(coffee)
+                        } label: {
+                            Label(AppLocalization.text("brew_this_coffee", fallback: "Brew this coffee"), systemImage: "cup.and.saucer.fill")
+                        }
+                        .buttonStyle(.tallaPrimary)
+                        .accessibilityIdentifier("coffee.inventory.brew")
+                    }
+                    if let grams = Double(quickDose), grams > 0, coffee.remainingQuantityGrams > 0 {
+                        Button {
+                            do {
+                                try coffeeData.consumeCoffeeForBrew(sessionID: UUID(), purchasedCoffeeID: coffee.id, grams: grams)
+                                errorMessage = nil
+                            } catch {
+                                errorMessage = error.localizedDescription
+                            }
+                        } label: {
+                            Label("Deduct \(grams, specifier: "%.0f") g", systemImage: "minus.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("coffee.inventory.deduct")
+                    }
+                    if let usage = coffeeData.latestDoseUsage(for: coffee.id) {
+                        Button {
+                            do {
+                                try coffeeData.undoDoseUsage(sessionID: usage.id)
+                                errorMessage = nil
+                            } catch {
+                                errorMessage = error.localizedDescription
+                            }
+                        } label: {
+                            Label(
+                                String(format: AppLocalization.text("coffee_undo_last_dose", fallback: "Undo last deduction (%.0f g)"), usage.grams),
+                                systemImage: "arrow.uturn.backward"
+                            )
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("coffee.inventory.undoDose")
+                    }
+                    Text("Original bag weight: \(coffee.initialQuantityGrams, specifier: "%.0f") g")
+                        .font(.caption)
+                    Stepper(
+                        "\(Int(coffee.remainingQuantityGrams.rounded())) g remaining",
+                        value: Binding(
+                            get: { Int(coffee.remainingQuantityGrams.rounded()) },
+                            set: { try? coffeeData.updateRemainingQuantity(recordID: coffee.id, remainingGrams: Double($0)) }
+                        ),
+                        in: 0...max(Int(coffee.initialQuantityGrams.rounded()), 1),
+                        step: 5
                     )
+                    .accessibilityIdentifier("coffee.inventory.remaining.\(coffee.id.uuidString)")
                 }
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier("coffee.inventory.undoDose")
+                .padding(.top, 6)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            Text("Original bag weight: \(coffee.initialQuantityGrams, specifier: "%.0f") g")
-                .font(.caption)
-            Stepper(
-                "\(Int(coffee.remainingQuantityGrams.rounded())) g remaining",
-                value: Binding(
-                    get: { Int(coffee.remainingQuantityGrams.rounded()) },
-                    set: { try? coffeeData.updateRemainingQuantity(recordID: coffee.id, remainingGrams: Double($0)) }
-                ),
-                in: 0...max(Int(coffee.initialQuantityGrams.rounded()), 1),
-                step: 5
-            )
-            .accessibilityIdentifier("coffee.inventory.remaining.\(coffee.id.uuidString)")
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1007,7 +1140,22 @@ struct CoffeeLibraryView: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(colorScheme == .dark ? 0.18 : 0.12), lineWidth: 1)
         )
-        .accessibilityIdentifier("offline.cached-brew")
+        .accessibilityIdentifier("coffee.inventory.card.\(coffee.id.uuidString)")
+    }
+
+    private var coffeeBagIcon: some View {
+        Rectangle()
+            .fill(TallaTheme.Colors.brand)
+            .mask {
+                Image("CoffeeBagIllustration")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 38, height: 44)
+                    .colorInvert()
+                    .luminanceToAlpha()
+            }
+            .frame(width: 34, height: 42)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -1613,22 +1761,16 @@ extension CoffeeDataStore {
 }
 
 private struct TallaCoffeeGroupBoxStyle: GroupBoxStyle {
-    @Environment(\.colorScheme) private var colorScheme
-
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             configuration.label
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .font(TallaTheme.Page.sectionHeading)
+                .foregroundStyle(TallaTheme.Colors.ink)
             configuration.content
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(colorScheme == .dark ? Color(hex: 0x17120D) : Color(hex: 0xFFFCF5))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(TallaTheme.Colors.ink.opacity(colorScheme == .dark ? 0.18 : 0.12), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .tallaCard(cornerRadius: TallaTheme.Page.cardRadius)
     }
 }
 

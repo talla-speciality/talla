@@ -1482,7 +1482,8 @@
     "ar": "تشكيلة أدق من القهوة والأدوات والهدايا، مصممة حول طقس المحمصة اليومي."
   },
   "full_catalog": {
-    "ar": "الكتالوج الكامل"
+    "en": "All",
+    "ar": "الكل"
   },
   "account_tools": {
     "ar": "أدوات الحساب"
@@ -2165,13 +2166,13 @@
   },
   "category_arabic_coffee": {
     "en": "Gahwa",
-    "ar": "القهوة العربية والقهوة للضيافة"
+    "ar": "قهوة عربيه"
   },
   "category_drip_bags": {
     "ar": "أكياس الترشيح"
   },
   "category_coffee_capsules": {
-    "ar": "كبسولات القهوة"
+    "ar": "كبسولات"
   },
   "category_equipment": {
     "ar": "الأدوات"
@@ -4661,11 +4662,11 @@
   "catalog_talla-signature-box_name": {"en": "Signature Box", "ar": "صندوق تله المميز"},
   "catalog_winter-box_name": {"en": "Winter Box", "ar": "صندوق الشتاء"},
   "catalog_talla-signature-box_description": {"en": "The Signature Box features single-origin coffees from Hawar Islands, Muharraq, and a mini Al-Majd, plus 10 paper cups and a sticker sheet.", "ar": "يضم صندوق تله المميز محاصيل أحادية المصدر من جزر حوار والمحرق، وعبوة صغيرة من المجد، بالإضافة إلى ١٠ أكواب ورقية وورقة ملصقات."},
-  "catalog_riffa-drip-bags_name": {"en": "Riffa Drip Bags", "ar": "اظرف قهوة"},
+  "catalog_riffa-drip-bags_name": {"en": "Riffa Drip Bags", "ar": "اظرف"},
   "catalog_riffa-drip-bags_description": {"en": "Yemeni coffee offers a rich, winey cup with notes of cocoa and dried fruit, rooted in one of the world’s oldest coffee traditions.", "ar": "قهوة يمنية غنية بإيحاءات نبيذية ولمسات من الكاكاو والفواكه المجففة، تنتمي إلى أحد أعرق تقاليد القهوة في العالم."},
   "catalog_hawar-islands-drip-bags_name": {"en": "Hawar Islands Drip Bags", "ar": "أكياس ترشيح جزر حوار"},
   "catalog_hawar-islands-drip-bags_description": {"en": "Colombian coffee is known for its balanced taste, bright acidity, and notes of caramel and fruit. It’s grown in ideal conditions and carefully processed for a consistently smooth and high-quality cup.", "ar": "تتميز القهوة الكولومبية بمذاق متوازن وحموضة مشرقة وإيحاءات الكراميل والفواكه. تُزرع في ظروف مثالية وتُعالج بعناية لتمنحك فنجانًا ناعمًا بجودة ثابتة."},
-  "catalog_coffee-capsules_name": {"en": "Coffee Capsules", "ar": "كبسولات القهوة"},
+  "catalog_coffee-capsules_name": {"en": "Coffee Capsules", "ar": "كبسولات"},
   "catalog_dirty-karak_name": {"en": "Iced Dirty Karak", "ar": "ديرتي كرك مثلج"},
   "catalog_dirty-karak_description": {"en": "Talla Karak is a rich, aromatic spiced tea blend that captures the essence of traditional Gulf hospitality. Crafted with premium black tea, cardamom and saffron , each cup delivers a warm, comforting flavor that's perfect for sharing with family and friends. Brew it strong, add milk and sweetness to taste, and experience the authentic taste of karak culture. Ideal for morning gatherings, afternoon breaks, or evening conversations. A timeless beverage that brings people together.", "ar": "كرك تله مزيج شاي غني وعطري يجسّد الضيافة الخليجية. يُحضّر من الشاي الأسود الفاخر والهيل والزعفران، ليمنحك مذاقًا دافئًا ومريحًا لمشاركته مع الأهل والأصدقاء. حضّره مركّزًا وأضف الحليب والسكر حسب ذوقك، واستمتع به في لقاءات الصباح أو استراحات العصر أو أحاديث المساء."},
   "catalog_iced-coffee-box_name": {"en": "Iced Coffee Box", "ar": "صندوق القهوة المثلجة"},
@@ -4677,7 +4678,7 @@
   "catalog_mini-talla-box_description": {"en": "Product Description:  The Mini Coffee Box 2 contains 200g of coffee bags and 5 Talla Paper Cups \n \n Product Experience:  Provides an authentic coffee experience with enhanced flavor and aroma. \n \n Product Quality:  Each component is meticulously crafted to enhance the traditional brewing process.", "ar": "يحتوي صندوق القهوة الصغير ٢ على ٢٠٠ غ من أكياس القهوة و٥ أكواب تله الورقية. تجربة قهوة أصيلة تُبرز النكهة والرائحة، مع مكوّنات صُمّمت بعناية لتعزيز طريقة التحضير التقليدية."},
   "catalog_talla-box_name": {"en": "Talla Box", "ar": "صندوق تله"},
   "catalog_talla-box_description": {"en": "Product Description:  The Mini Coffee Box contains 400g of coffee bags and 10 Talla Paper Cups \n \n Product Experience:  Provides an authentic coffee experience with enhanced flavor and aroma. \n \n Product Quality:  Each component is meticulously crafted to enhance the traditional brewing process.", "ar": "يحتوي صندوق القهوة الصغير على ٤٠٠ غ من أكياس القهوة و١٠ أكواب تله الورقية. تجربة قهوة أصيلة تُبرز النكهة والرائحة، مع مكوّنات صُمّمت بعناية لتعزيز طريقة التحضير التقليدية."},
-  "catalog_chocolate-chip-cookies_name": {"en": "Chocolate Chip Cookies", "ar": "كوكيز بقطع الشوكولاتة"},
+  "catalog_chocolate-chip-cookies_name": {"en": "Chocolate Chip Cookies", "ar": "كوكيز"},
   "catalog_chocolate-chip-cookies_description": {"en": "These chocolate chip cookies are a treat! They have a gooey, soft texture that makes each bite a delightful experience. When they’re freshly baked, they bring a classic flavor that’s both comforting and satisfying, making them a great snack for any occasion.", "ar": "كوكيز بقطع الشوكولاتة، بقوام طري وغني يجعل كل قضمة متعة. تُخبز طازجة لتمنحك النكهة الكلاسيكية المحببة، ووجبة خفيفة تناسب مختلف الأوقات والمناسبات."},
   "catalog_hot-chocolate_name": {"en": "Hot Chocolate", "ar": "شوكولاتة ساخنة"},
   "catalog_hot-chocolate_description": {"en": "Indulge in the warmth of Talla's Premium Hot Chocolate, crafted with the finest cocoa and a touch of Arabian tradition. Rich, velvety, and perfectly balanced, each cup delivers a luxurious chocolate experience that pairs beautifully with our specialty coffee or stands alone as a moment of pure comfort. Ideal for cozy evenings, gatherings, or gifting to those who appreciate life's finer pleasures.", "ar": "استمتع بدفء شوكولاتة تله الساخنة الفاخرة، المحضّرة من أجود أنواع الكاكاو بلمسة من التقاليد العربية. مذاق غني وقوام مخملي وتوازن جميل، سواء مع قهوتنا المختصة أو بمفردها. اختيار للأمسيات الهادئة واللقاءات والهدايا."},

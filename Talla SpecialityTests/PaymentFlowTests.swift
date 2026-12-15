@@ -346,10 +346,13 @@ struct ArabicLocalizationTests {
     @Test func catalogFallbackPrefersBundledArabicWhileSourceMatches() {
         inArabic {
             #expect(AppLocalization.catalogText("Riffa", source: "Riffa", key: "catalog_riffa_name") == "الرفاع")
+            #expect(AppLocalization.catalogText("الرفاع صغيره", source: "Riffa small", key: "catalog_riffa-small_name") == "قهوة صغيره")
             #expect(AppLocalization.catalogText("رفاع جديد", source: "Riffa", key: "catalog_riffa_name") == "الرفاع")
             #expect(AppLocalization.catalogText("Riffa Reserve", source: "Riffa Reserve", key: "catalog_riffa_name") == "Riffa Reserve")
             #expect(AppLocalization.catalogText("شوكولاته ساخنة", source: "Winter Box", key: "catalog_old-handle_name") == "صندوق الشتاء")
-            #expect(AppLocalization.catalogText("اظرف الرفاع", source: "Riffa Drip Bags", key: "catalog_riffa-drip-bags_name") == "اظرف قهوة")
+            #expect(AppLocalization.catalogText("Journey Box", source: "Journey Box", key: "catalog_journey-box_name") == "صندوق الرحله")
+            #expect(AppLocalization.catalogText("كوكيز بقطع الشوكولاتة", source: "Chocolate Chip Cookies", key: "catalog_chocolate-chip-cookies_name") == "كوكيز")
+            #expect(AppLocalization.catalogText("اظرف الرفاع", source: "Riffa Drip Bags", key: "catalog_riffa-drip-bags_name") == "اظرف")
             #expect(AppLocalization.catalogText("كوب من الفولاذ المقاوم للصدأ", source: "Stainless Steel Cup", key: "catalog_talla-stainless-steel-cup_name") == "كوب ستيل")
             #expect(AppLocalization.catalogText("Signature Blends تله", source: "Signature Blends Talla", key: "catalog_signature-blends_name") == "خلطات تله المميزة")
             #expect(AppLocalization.catalogOption("1 liter / Hot Chocolate") == "١ لتر / شوكولاتة ساخنة")

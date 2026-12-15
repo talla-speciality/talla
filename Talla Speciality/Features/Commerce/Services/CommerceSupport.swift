@@ -994,6 +994,9 @@ enum ProductCatalogRules {
 
     static func shopCategoryKey(for productCategoryKey: String) -> String {
         switch productCategoryKey {
+        case "crmb-tallas-speciality-bakery", "dessert", "crmb", "bakery", "bread",
+             "cake", "cakes", "cookie", "cookies", "pastry", "pastries", "breads":
+            return "desserts"
         case "drip-bags", "drip-bag", "coffee-capsules", "coffee-capsule", "capsules", "pods":
             return "coffee-beans"
         default:
@@ -1045,7 +1048,14 @@ enum ProductCatalogRules {
         return !source.contains("gift card") && !source.contains("giftcard")
     }
 
-    static func categoryKey(productType: String, tags: [String], title: String) -> String {
+    static func isCRMBStaple(_ value: String) -> Bool {
+        let key = "-" + slug(from: value) + "-"
+        return ["-peanut-butter-", "-jam-", "-jams-", "-white-bread-",
+                "-زبدة-الفول-السوداني-", "-مربى-", "-خبز-أبيض-", "-خبز-ابيض-"]
+            .contains { key.contains($0) }
+    }
+
+    static func categoryKey(productType: String, tags: [String], title: String, handle: String = "") -> String {
         let normalizedTitle = slug(from: title)
         if isHotChocolate(categoryKey: "", name: title, handle: "") {
             return "winter"
@@ -1061,6 +1071,10 @@ enum ProductCatalogRules {
             return "coffee-beans"
         }
 
+        if isCRMBStaple(title) || isCRMBStaple(handle) || isCRMBStaple(productType) {
+            return "desserts"
+        }
+
         if let appCategory = appCategoryOverride(from: tags) {
             return appCategory
         }
@@ -1069,6 +1083,10 @@ enum ProductCatalogRules {
         let source = parts.joined(separator: " ").lowercased()
         let sourceSlug = slug(from: parts.joined(separator: " "))
         let typeSlug = slug(from: productType)
+
+        if shopCategoryKey(for: typeSlug) == "desserts" {
+            return "desserts"
+        }
 
         if typeSlug == "summer-drinks" {
             return "summer-drinks"
@@ -1279,7 +1297,7 @@ enum ProductCatalogRules {
             return "cups"
         case "ready-made-drinks", "ready-made", "drinks", "drink", "tea", "karak", "matcha", "cups-and-drinks":
             return "ready-made-drinks"
-        case "desserts", "dessert", "crmb", "bakery", "bread":
+        case "desserts", "dessert", "crmb", "bakery", "bread", "crmb-tallas-speciality-bakery":
             return "desserts"
         case "spreads", "spread", "jams", "butters":
             return "spreads"
@@ -1317,7 +1335,8 @@ extension ContentView.Product {
         let categoryKey = ProductCatalogRules.categoryKey(
             productType: shopifyNode.productType,
             tags: shopifyNode.tags,
-            title: shopifyNode.title
+            title: shopifyNode.title,
+            handle: shopifyNode.handle
         )
         let translatedVariants = Dictionary((localizedNode?.variants.edges ?? []).map { ($0.node.id, $0.node.title) }, uniquingKeysWith: { first, _ in first })
         let isWinterBox = ProductCatalogRules.isWinterBox(title: shopifyNode.title)

@@ -546,10 +546,6 @@ struct BrewingSectionView: View {
         .fullScreenCover(item: $activeDashboardDestination) { destination in
             dashboardDestinationView(destination)
         }
-        .sheet(isPresented: $isToolsMenuPresented) {
-            brewingToolsMenu
-                .presentationDetents([.medium, .large])
-        }
         .task(id: pendingHomeRecipe?.id) {
             guard let recipe = pendingHomeRecipe else { return }
             let restored = applySavedRecipe(recipe, start: false)

@@ -75,7 +75,14 @@ extension ContentView {
     var cartDiscount: Double {
         if isCafePassActive { return 0 }
         if isCoffeeClubActive { return coffeeClubDiscount }
-        guard let appliedVoucher else { return beanBundleDiscount }
+        guard let appliedVoucher else {
+            let bundle = beanBundleDiscount
+            let automatic = automaticPromotionDiscount
+            if remoteAppSettings?.automaticPromotion?.stacksWithBeanBundle == true {
+                return min(cartSubtotal, bundle + automatic)
+            }
+            return max(bundle, automatic)
+        }
 
         if appliedVoucher.discountType == "percentage", let value = appliedVoucher.discountValue {
             let subtotal = voucherEligibleSubtotal(appliedVoucher)
@@ -109,6 +116,83 @@ extension ContentView {
         guard percent > 0 else { return 0 }
         guard let cheapest = eligibleItems.map({ customerPriceValue(from: $0.variant.price) }).min() else { return 0 }
         return cheapest * percent / 100
+    }
+
+    var automaticPromotionDiscount: Double {
+        guard automaticPromotionCanApply else { return 0 }
+        guard let promotion = remoteAppSettings?.automaticPromotion,
+              promotion.enabled == true,
+              automaticPromotionIsActive(promotion) else { return 0 }
+
+        let selectedProductIDs = Set((promotion.productIDs ?? []).map { $0.lowercased() })
+        let eligibleItems = cartItems.filter { item in
+            switch promotion.scope {
+            case "coffee-beans": return isBeanBundleEligible(item.product)
+            case "selected-products": return selectedProductIDs.contains(item.product.id.lowercased())
+            default: return true
+            }
+        }
+        let eligibleSubtotal = eligibleItems.reduce(0) {
+            $0 + customerPriceValue(from: $1.variant.price) * Double($1.quantity)
+        }
+        guard eligibleSubtotal > 0,
+              eligibleSubtotal >= (promotion.minimumSubtotal ?? 0) else { return 0 }
+
+        let value = promotion.discountValue ?? 0
+        guard value > 0 else { return 0 }
+        if promotion.discountType == "fixed" {
+            return min(eligibleSubtotal, value)
+        }
+        return min(eligibleSubtotal, eligibleSubtotal * value / 100)
+    }
+
+    private var automaticPromotionCanApply: Bool {
+        !cartItems.contains { $0.product.isGiftCardProduct }
+            && paymentFlow.selectedMethod?.route != .shopifyCashOnDelivery
+    }
+
+    var automaticPromotionIsApplied: Bool {
+        guard automaticPromotionDiscount > 0 else { return false }
+        if remoteAppSettings?.automaticPromotion?.stacksWithBeanBundle == true { return true }
+        return automaticPromotionDiscount >= beanBundleDiscount
+    }
+
+    var automaticPromotionIsVisible: Bool {
+        guard let promotion = remoteAppSettings?.automaticPromotion,
+              promotion.enabled == true,
+              automaticPromotionIsActive(promotion) else { return false }
+        return (promotion.discountValue ?? 0) > 0
+    }
+
+    var automaticPromotionDisplayTitle: String {
+        let configured = remoteAppSettings?.automaticPromotion?.titleEN?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return configured.isEmpty ? "Automatic offer" : configured
+    }
+
+    var automaticPromotionDisplayDetail: String {
+        guard let promotion = remoteAppSettings?.automaticPromotion else { return "Save automatically at checkout" }
+        let value = promotion.discountValue ?? 0
+        let amount: String
+        if promotion.discountType == "fixed" {
+            amount = formattedCustomerCurrency(value)
+        } else {
+            amount = "\(Int(value.rounded()))%"
+        }
+        switch promotion.scope {
+        case "coffee-beans": return "Save \(amount) on coffee beans automatically"
+        case "selected-products": return "Save \(amount) on selected products automatically"
+        default: return "Save \(amount) automatically at checkout"
+        }
+    }
+
+    private func automaticPromotionIsActive(_ promotion: AppSettings.AutomaticPromotion) -> Bool {
+        let formatter = ISO8601DateFormatter()
+        let now = Date()
+        if let startsAt = promotion.startsAt,
+           let date = formatter.date(from: startsAt), now < date { return false }
+        if let endsAt = promotion.endsAt,
+           let date = formatter.date(from: endsAt), now > date { return false }
+        return true
     }
 
     var beanBundleDiscounts: [Int] {
@@ -404,7 +488,7 @@ extension ContentView {
     }
 
     var availableCategories: [ShopCategory] {
-        let purchasableProducts = products.filter(\.isPurchasable)
+        let purchasableProducts = products.filter { $0.isPurchasable && !isBakeryProduct($0) }
         var dynamic = Set(purchasableProducts.map { ProductCatalogRules.shopCategoryKey(for: $0.categoryKey) })
         if purchasableProducts.contains(where: { ProductCatalogRules.isHotChocolate(categoryKey: $0.categoryKey, name: $0.name, handle: $0.handle) }) {
             dynamic.insert("winter")
@@ -440,7 +524,7 @@ extension ContentView {
     }
 
     var seasonalEventCategories: [ShopCategory] {
-        let availableProductIDs = Set(products.map(\.id))
+        let availableProductIDs = Set(products.filter { $0.isPurchasable && !isBakeryProduct($0) }.map(\.id))
         return activeSeasonalEvents.compactMap { event in
             guard event.productIDs.contains(where: availableProductIDs.contains) else { return nil }
             return ShopCategory(
@@ -530,19 +614,31 @@ extension ContentView {
         }
     }
 
+    func isBakeryProduct(_ product: Product) -> Bool {
+        ProductCatalogRules.shopCategoryKey(for: product.categoryKey) == "desserts"
+            || ProductCatalogRules.isCRMBStaple(product.handle)
+            || ProductCatalogRules.isCRMBStaple(product.name)
+    }
+
     var filteredProducts: [Product] {
+        catalogProducts(bakery: false, query: shopSearchQuery, sort: shopSortMode)
+    }
+
+    func catalogProducts(bakery: Bool, query: String, sort: ShopSortMode) -> [Product] {
         let earlyAccessEnabled = remoteAppSettings?.loyalty?.earlyAccessEnabled != false
         let minimumTier = remoteAppSettings?.loyalty?.earlyAccessMinimumTier ?? "Gold"
         let tier = loyaltyAccount?.tier ?? "Bronze"
         let tierRank = ["Bronze": 0, "Silver": 1, "Gold": 2, "Reserve": 3]
         let eligibleProducts = products.filter { product in
-            guard product.isPurchasable else { return false }
+            guard product.isPurchasable, isBakeryProduct(product) == bakery else { return false }
             guard earlyAccessEnabled,
                   product.tags.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "LIMITED" }) else { return true }
             return (tierRank[tier] ?? 0) >= (tierRank[minimumTier] ?? 2)
         }
         let categoryFilteredProducts: [Product]
-        if !requestedSubscriptionPlanType.isEmpty {
+        if bakery {
+            categoryFilteredProducts = eligibleProducts
+        } else if !requestedSubscriptionPlanType.isEmpty {
             categoryFilteredProducts = eligibleProducts.filter {
                 prepaidPlanType(for: $0) == requestedSubscriptionPlanType
             }
@@ -556,7 +652,7 @@ extension ContentView {
                 ProductCatalogRules.matchesShopCategory(activeCategory, productCategory: $0.categoryKey, name: $0.name, handle: $0.handle)
             }
         }
-        let normalizedQuery = shopSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalizedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let isAvailabilityQuery = ["available", "in stock", "ready"].contains(normalizedQuery)
         let isDecafQuery = ["decaf", "low caffeine", "caffeine free"].contains(normalizedQuery)
         let isBundleQuery = ["bundle", "bundle eligible", "bean bundle"].contains(normalizedQuery)
@@ -589,7 +685,7 @@ extension ContentView {
             }
         }
 
-        switch shopSortMode {
+        switch sort {
         case .featured:
             return searchedProducts
         case .priceLow:

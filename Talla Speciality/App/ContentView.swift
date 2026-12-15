@@ -95,8 +95,12 @@ struct ContentView: View {
     @Environment(\.openURL) var openURL
 
     @State var activeTab: Tab = .home
+    @State var accountShowsDiscover = false
     @State var activeCategory = "all"
     @State var shopSearchQuery = ""
+    @State var bakeryShelf: BakeryShelf = .all
+    @State var bakerySearchQuery = ""
+    @State var bakerySortMode: ShopSortMode = .featured
     @State var shopSortMode: ShopSortMode = .featured
     @State var conciergeRequest = ""
     @State var conciergeResult: CoffeeConciergeResult?
@@ -259,7 +263,10 @@ struct ContentView: View {
     @AppStorage("shortcut.destination") var shortcutDestination = ""
     @AppStorage("shortcut.searchQuery") var shortcutSearchQuery = ""
     @State var notificationAuthorizationStatus: Int = 0
-    @State var showLaunchSplash = true
+    // The launch overlay must never be the app's only reachable state. The
+    // initial task still performs the optional startup work, but if SwiftUI
+    // cancels that task during scene restoration the main UI remains usable.
+    @State var showLaunchSplash = false
     @State var didStartInitialLaunchSequence = false
     @State var featureTourIndex = 0
     @State var accountAuthMode: AccountAuthMode = .signIn

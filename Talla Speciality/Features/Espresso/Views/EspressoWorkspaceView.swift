@@ -367,7 +367,12 @@ struct EspressoWorkspaceView: View {
         }.navigationTitle("New shot").toolbar { ToolbarItem(placement: .confirmationAction) { Button { showNewShot = false; finishShot() } label: { Label("Save", systemImage: "checkmark") } } } }
     }
 
-    private func editorField(_ title: String, text: Binding<String>) -> some View { TextField(title, text: text) }
+    private func editorField(_ title: String, text: Binding<String>) -> some View {
+        TextField(title, text: text)
+            .textFieldStyle(.talla)
+            .padding(.vertical, 8)
+            .overlay(alignment: .bottom) { Divider().overlay(primary.opacity(0.14)) }
+    }
     private func startShot() { elapsed = 0; firstDrop = nil; liveWeight = 0; weightSamples = []; advancedTelemetry = []; didAlertTarget = false; isRunning = true; TallaWatchPhoneBridge.sendEspressoState(elapsed: 0, weight: 0, ratio: draft.ratio, flow: 0, targetYield: draft.yield, isRunning: true); if scaleManager.isConnected { scaleManager.tare(); scaleManager.startTimer() } }
     private func finishShot() {
         guard !isRunning || elapsed > 0 else { return }

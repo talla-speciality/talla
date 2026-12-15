@@ -48,7 +48,11 @@ extension ContentView {
             .accessibilityIdentifier("address.chooseOnMap")
             if let selection = addressMapSelection {
                 HStack {
-                    Link(destination: URL(string: selection.mapsURL)!) {
+                    if let mapsURL = URL(string: selection.mapsURL) {
+                        Link(destination: mapsURL) {
+                            Label(isArabicInterface ? "تم اختيار موقع التوصيل" : "Delivery pin selected", systemImage: "checkmark.circle.fill")
+                        }
+                    } else {
                         Label(isArabicInterface ? "تم اختيار موقع التوصيل" : "Delivery pin selected", systemImage: "checkmark.circle.fill")
                     }
                     Spacer()
@@ -165,19 +169,43 @@ extension ContentView {
     }
 
     var accountView: some View {
+        VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
+            Picker(AppLocalization.text("account", fallback: "Account"), selection: $accountShowsDiscover) {
+                Text(AppLocalization.text("account", fallback: "Account")).tag(false)
+                Text(AppLocalization.text("discover", fallback: "Discover")).tag(true)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, TallaTheme.Page.inset)
+
+            if accountShowsDiscover {
+                AnyView(discoverView)
+            } else {
+                AnyView(accountDetailsContent)
+            }
+        }
+        .padding(.top, TallaTheme.Page.spacing)
+        .onChange(of: accountOrdersPresentationRequest) { _, _ in
+            accountShowsDiscover = false
+        }
+        .onChange(of: accountScrollTarget) { _, target in
+            if target != nil { accountShowsDiscover = false }
+        }
+    }
+
+    var accountDetailsContent: some View {
         AccountSectionView(
             primaryTextColor: primaryTextColor,
             secondaryTextColor: secondaryTextColor,
             tertiaryTextColor: tertiaryTextColor,
             cardFillColor: cardFillColor,
-            accentColor: TallaTheme.Colors.accent,
+            accentColor: TallaTheme.Page.action,
             isLightAppearance: isLightAppearance,
             isOLEDAppearance: isOLEDAppearance,
-            titleFont: displayFont(size: 32),
+            titleFont: displayFont(size: 28),
             introFont: bodyFont(size: 17),
             bodyFont: bodyFont(size: 14),
             labelFont: labelFont(size: 10, weight: .semibold),
-            sectionTitleFont: displayFont(size: 22),
+            sectionTitleFont: displayFont(size: 21),
             sectionBodyFont: bodyFont(size: 14),
             quickActionTitleFont: labelFont(size: 11, weight: .bold),
             quickActionBodyFont: bodyFont(size: 13),
@@ -234,8 +262,8 @@ extension ContentView {
             deleteAccountSection: AnyView(deleteAccountSettingsCard),
             supportSection: AnyView(settingsAndHelpSection)
         )
-        .padding(.horizontal, 18)
-        .padding(.vertical, 28)
+        .padding(.horizontal, TallaTheme.Page.inset)
+        .padding(.vertical, TallaTheme.Page.spacing)
         .sheet(item: $editingBrewRecipe) { recipe in
             NavigationStack {
                 SavedBrewRecipeEditor(
@@ -1114,12 +1142,9 @@ extension ContentView {
             .foregroundColor(primaryTextColor)
             .padding(.horizontal, 16)
             .frame(minHeight: 52)
-            .background(cardFillColor)
-            .overlay(
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .stroke(TallaTheme.Colors.ink.opacity(0.16), lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .overlay(alignment: .bottom) {
+                Divider().overlay(TallaTheme.Colors.ink.opacity(0.16))
+            }
     }
 
     var addressesSection: some View {
@@ -1256,9 +1281,9 @@ extension ContentView {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 52)
-            .background(cardFillColor)
-            .overlay(addressFieldBorder)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(alignment: .bottom) {
+                Divider().overlay(TallaTheme.Colors.ink.opacity(0.14))
+            }
 
             addressFormTextField(AppLocalization.text("address_line", fallback: "Address line"), text: $addressLine1, capitalization: .words)
             deliveryCountrySelector
@@ -1342,14 +1367,9 @@ extension ContentView {
             .foregroundColor(primaryTextColor)
             .padding(.horizontal, 14)
             .frame(minHeight: 52)
-            .background(cardFillColor)
-            .overlay(addressFieldBorder)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    var addressFieldBorder: some View {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .stroke(TallaTheme.Colors.ink.opacity(0.14), lineWidth: 1)
+            .overlay(alignment: .bottom) {
+                Divider().overlay(TallaTheme.Colors.ink.opacity(0.14))
+            }
     }
 
     func savedAddressCard(_ address: DeliveryAddress) -> some View {
@@ -1790,9 +1810,9 @@ extension ContentView {
         .frame(maxWidth: .infinity, minHeight: 136, alignment: .leading)
         .background(cardFillColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(0.12), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
     }
 }

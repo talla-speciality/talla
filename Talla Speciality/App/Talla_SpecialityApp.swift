@@ -482,9 +482,9 @@ struct Talla_SpecialityApp: App {
     }
 
     init() {
-#if canImport(WatchConnectivity) && os(iOS)
-        TallaWatchPhoneBridge.shared.activate()
-#endif
+        // WatchConnectivity can terminate a cold launch when iOS retains a
+        // stale pairing identity. Activate it only from an explicit Watch
+        // workflow instead of making the phone app depend on Watch state.
         TallaTelemetry.shared.start()
     }
 

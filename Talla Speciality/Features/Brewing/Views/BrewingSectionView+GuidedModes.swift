@@ -310,7 +310,9 @@ extension BrewingSectionView {
             if isCustomerBagScanExpanded {
                 scanCoffeeBagPanel
                 TextField(AppLocalization.text("coffee_name", fallback: "Coffee name"), text: $coffeeName)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) { Divider().overlay(brewPrimaryTextColor.opacity(0.14)) }
                     .accessibilityIdentifier("brew.customer.coffee-name")
             }
         }
@@ -1004,7 +1006,7 @@ extension BrewingSectionView {
                              ? AppLocalization.text("live_recipe_targets", fallback: "Live weight and pour targets will follow this recipe.")
                              : AppLocalization.text("guided_brew_learns", fallback: "Talla will guide each step and learn from your feedback."))
                             .font(Font.custom("AvenirNext-Regular", size: 11))
-                            .foregroundColor(secondaryTextColor)
+                            .foregroundColor(brewAccentForegroundColor.opacity(0.82))
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "arrow.forward")
@@ -1035,7 +1037,7 @@ extension BrewingSectionView {
 
             HStack(spacing: 8) {
                 TextField(AppLocalization.text("brew_coach_placeholder", fallback: "Example: make it sweeter"), text: $brewCoachQuestion)
-                    .textFieldStyle(.plain)
+                    .textFieldStyle(.talla)
                     .font(Font.custom("AvenirNext-Regular", size: 13))
                     .foregroundColor(primaryTextColor)
                     .submitLabel(.done)

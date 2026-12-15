@@ -596,7 +596,9 @@ private enum TallaBrewActivityStyle {
 
     static var background: Color {
 #if canImport(UIKit)
-        Color(UIColor.systemBackground)
+        Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark ? .black : .white
+        })
 #else
         Color.primary.opacity(0.10)
 #endif
@@ -624,6 +626,83 @@ private enum TallaBrewActivityStyle {
 #else
         .primary
 #endif
+    }
+}
+
+@available(iOS 16.1, *)
+private struct TallaActivityMark: View {
+    var size: CGFloat = 34
+
+    var body: some View {
+        TallaCupFallbackMark()
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+@available(iOS 16.1, *)
+private struct TallaCupFallbackMark: View {
+    private let accent = Color(red: 0.78, green: 0.55, blue: 0.29)
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let height = proxy.size.height
+            let cupWidth = width * 0.58
+            let cupTop = height * 0.20
+            let cupBottom = height * 0.84
+            let cupPath = Path { path in
+                path.move(to: CGPoint(x: width * 0.21, y: cupTop))
+                path.addCurve(
+                    to: CGPoint(x: width * 0.79, y: cupTop),
+                    control1: CGPoint(x: width * 0.34, y: height * 0.10),
+                    control2: CGPoint(x: width * 0.66, y: height * 0.10)
+                )
+                path.addLine(to: CGPoint(x: width * 0.68, y: cupBottom))
+                path.addCurve(
+                    to: CGPoint(x: width * 0.32, y: cupBottom),
+                    control1: CGPoint(x: width * 0.64, y: height * 0.92),
+                    control2: CGPoint(x: width * 0.36, y: height * 0.92)
+                )
+                path.closeSubpath()
+            }
+
+            Canvas { context, _ in
+                context.fill(cupPath, with: .color(accent))
+                context.drawLayer { layer in
+                    layer.clip(to: cupPath)
+                    let upperWave = Path { wave in
+                        wave.move(to: CGPoint(x: 0, y: height * 0.48))
+                        wave.addCurve(
+                            to: CGPoint(x: width, y: height * 0.53),
+                            control1: CGPoint(x: width * 0.30, y: height * 0.38),
+                            control2: CGPoint(x: width * 0.58, y: height * 0.62)
+                        )
+                        wave.addLine(to: CGPoint(x: width, y: height))
+                        wave.addLine(to: CGPoint(x: 0, y: height))
+                        wave.closeSubpath()
+                    }
+                    layer.fill(upperWave, with: .color(accent.opacity(0.72)))
+
+                    let lowerWave = Path { wave in
+                        wave.move(to: CGPoint(x: 0, y: height * 0.68))
+                        wave.addCurve(
+                            to: CGPoint(x: width, y: height * 0.61),
+                            control1: CGPoint(x: width * 0.28, y: height * 0.78),
+                            control2: CGPoint(x: width * 0.62, y: height * 0.48)
+                        )
+                        wave.addLine(to: CGPoint(x: width, y: height))
+                        wave.addLine(to: CGPoint(x: 0, y: height))
+                        wave.closeSubpath()
+                    }
+                    layer.fill(lowerWave, with: .color(accent.opacity(0.48)))
+                }
+
+                var rim = Path()
+                rim.addEllipse(in: CGRect(x: width * 0.20, y: height * 0.11, width: cupWidth, height: height * 0.16))
+                context.fill(rim, with: .color(accent.opacity(0.98)))
+            }
+        }
     }
 }
 
@@ -678,19 +757,17 @@ struct TallaBrewLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(context.attributes.methodName)
-                            .font(.caption.weight(.bold))
-                            .lineLimit(1)
-                        Text(
-                            tallaBrewText(
-                                "\(Int(context.attributes.coffeeGrams.rounded())) g coffee",
-                                arabic: "\(Int(context.attributes.coffeeGrams.rounded())) غ قهوة",
-                                languageCode: context.attributes.languageCode
-                            )
-                        )
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                    HStack(spacing: 7) {
+                        TallaActivityMark(size: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("TALLA")
+                                .font(.caption2.weight(.black))
+                                .tracking(1.1)
+                                .foregroundStyle(TallaBrewActivityStyle.accent)
+                            Text(context.attributes.methodName)
+                                .font(.caption.weight(.bold))
+                                .lineLimit(1)
+                        }
                     }
                 }
 
@@ -728,14 +805,12 @@ struct TallaBrewLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: "drop.fill")
-                    .foregroundStyle(TallaBrewActivityStyle.accent)
+                TallaActivityMark(size: 20)
             } compactTrailing: {
                 TallaBrewActivityTimer(context: context, font: .caption2.weight(.bold))
                     .frame(maxWidth: 40)
             } minimal: {
-                Image(systemName: "drop.fill")
-                    .foregroundStyle(TallaBrewActivityStyle.accent)
+                TallaActivityMark(size: 20)
             }
         }
     }
@@ -751,16 +826,12 @@ private struct TallaBrewLockScreenView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "drop.fill")
-                        .font(.system(size: 15, weight: .black))
-                        .foregroundStyle(TallaBrewActivityStyle.iconForeground)
-                        .frame(width: 34, height: 34)
-                        .background(TallaBrewActivityStyle.accent, in: Circle())
+                    TallaActivityMark(size: 38)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(
                             tallaBrewText(
-                                "Guided Brew",
+                                "Talla · Guided Brew",
                                 arabic: "تحضير موجّه",
                                 languageCode: context.attributes.languageCode
                             )
@@ -823,8 +894,8 @@ private struct TallaBrewLockScreenView: View {
                 TallaBrewActivityProgress(context: context, currentDate: timeline.date)
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 18)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
     }
 }
 
@@ -915,18 +986,27 @@ struct TallaCommerceLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TallaCommerceActivityAttributes.self) { context in
             TallaCommerceLockScreenView(context: context)
-                .activityBackgroundTint(Color(.systemBackground))
+                .activityBackgroundTint(TallaBrewActivityStyle.background)
                 .activitySystemActionForegroundColor(accent)
                 .widgetURL(URL(string: "talla://orders"))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(context.attributes.title, systemImage: icon(for: context.attributes.kind))
-                        .font(.caption.weight(.bold))
-                        .lineLimit(1)
+                    HStack(spacing: 7) {
+                        TallaActivityMark(size: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("TALLA")
+                                .font(.caption2.weight(.black))
+                                .tracking(1.1)
+                                .foregroundStyle(accent)
+                            Text(context.attributes.title)
+                                .font(.caption.weight(.bold))
+                                .lineLimit(1)
+                        }
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(status(for: context))
+                    Text(compactStatus(for: context))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(accent)
                         .lineLimit(1)
@@ -940,11 +1020,11 @@ struct TallaCommerceLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: icon(for: context.attributes.kind)).foregroundStyle(accent)
+                TallaActivityMark(size: 20)
             } compactTrailing: {
-                Text(status(for: context)).font(.caption2.weight(.bold)).lineLimit(1)
+                Text(compactStatus(for: context)).font(.caption2.weight(.bold)).lineLimit(1)
             } minimal: {
-                Image(systemName: icon(for: context.attributes.kind)).foregroundStyle(accent)
+                TallaActivityMark(size: 20)
             }
         }
     }
@@ -980,6 +1060,27 @@ struct TallaCommerceLiveActivity: Widget {
         default: return context.state.detail ?? status(for: context)
         }
     }
+
+    private func compactStatus(for context: ActivityViewContext<TallaCommerceActivityAttributes>) -> String {
+        guard context.attributes.languageCode == "ar" else {
+            switch context.state.statusKey {
+            case "order_confirmed": return "Confirmed"
+            case "preparing": return "Brewing"
+            case "ready_for_pickup": return "Ready"
+            case "group_order_closing_soon": return "Closing"
+            case "gift_ready_to_redeem": return "Ready"
+            default: return "Live"
+            }
+        }
+        switch context.state.statusKey {
+        case "order_confirmed": return "تم"
+        case "preparing": return "تحضير"
+        case "ready_for_pickup": return "جاهز"
+        case "group_order_closing_soon": return "قريباً"
+        case "gift_ready_to_redeem": return "جاهزة"
+        default: return "مباشر"
+        }
+    }
 }
 
 @available(iOS 16.1, *)
@@ -990,29 +1091,34 @@ private struct TallaCommerceLockScreenView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 15, weight: .black))
-                    .foregroundStyle(Color(.systemBackground))
-                    .frame(width: 34, height: 34)
-                    .background(accent, in: Circle())
+                TallaActivityMark(size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(label)
+                    Text("TALLA")
                         .font(.system(size: 11, weight: .black))
                         .tracking(1.2)
                         .textCase(.uppercase)
                         .foregroundStyle(accent)
-                    Text(context.attributes.title)
-                        .font(.headline.weight(.heavy))
+                    Text(label)
+                        .font(.subheadline.weight(.bold))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
-                Text(status)
-                    .font(.subheadline.weight(.bold))
-                    .multilineTextAlignment(.trailing)
-                    .lineLimit(2)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(context.attributes.title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Text(status)
+                        .font(.subheadline.weight(.bold))
+                        .multilineTextAlignment(.trailing)
+                        .lineLimit(2)
+                }
             }
 
-            Text(detail).font(.title3.weight(.heavy)).lineLimit(1)
+            Text(detail)
+                .font(.title3.weight(.heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
             if let deadline = context.state.deadline {
                 Text(timerInterval: Date()...deadline, countsDown: true)
                     .font(.subheadline.monospacedDigit().weight(.semibold))
@@ -1021,7 +1127,7 @@ private struct TallaCommerceLockScreenView: View {
             TallaCommerceProgress(progress: context.state.progress, accent: accent)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.vertical, 17)
     }
 
     private var icon: String {

@@ -84,7 +84,7 @@ extension ContentView {
 
     var cartRequiresPickup: Bool {
         cartItems.contains { item in
-            ["ready-made-drinks", "summer-drinks", "desserts"].contains(item.product.categoryKey)
+            ["ready-made-drinks", "summer-drinks"].contains(item.product.categoryKey) || isBakeryProduct(item.product)
         }
     }
 
@@ -315,7 +315,7 @@ extension ContentView {
                 primaryTextColor: primaryTextColor,
                 secondaryTextColor: secondaryTextColor,
                 elevatedSurfaceColor: elevatedSurfaceColor,
-                accentColor: TallaTheme.Colors.accent,
+                accentColor: TallaTheme.Page.action,
                 hasItems: !cartItems.isEmpty,
                 isGiftOrder: isGiftOrder,
                 emptyState: AnyView(cartEmptyState),
@@ -350,8 +350,7 @@ extension ContentView {
                     .foregroundColor(.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(TallaTheme.Colors.accent)
-                    .clipShape(Capsule())
+                    .background(TallaTheme.Page.action, in: RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.control, style: .continuous))
             }
             .buttonStyle(.plain)
         }
@@ -359,8 +358,11 @@ extension ContentView {
     }
 
     var cartReviewContent: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
             cartItemsListSection
+            if automaticPromotionIsVisible && !isCoffeeClubActive && !isCafePassActive {
+                automaticPromotionOfferSection
+            }
             if remoteAppSettings?.beanBundle?.enabled ?? true,
                !isCoffeeClubActive && !isCafePassActive && beanBundleBagCount > 0 {
                 beanBundleOfferSection
@@ -372,7 +374,6 @@ extension ContentView {
                     coffeeClubTermsSection
                 }
             }
-            giftOptionsSection
             if !isCoffeeClubActive && !isCafePassActive {
                 cartPromoSection
             }
@@ -380,50 +381,117 @@ extension ContentView {
     }
 
     var beanBundleOfferSection: some View {
-        Button {
+        let tiers = beanBundleDiscounts
+        return Button {
             TallaTelemetry.shared.track("bean_bundle_cart_cta_tapped", properties: ["bag_count": String(beanBundleBagCount)])
             openShop(category: "coffee-beans", searchQuery: "bundle")
         } label: {
-        HStack(spacing: 10) {
-            Text("+1")
-                .font(.system(size: 26, weight: .black, design: .rounded))
-                .foregroundColor(TallaTheme.Colors.brandSoft)
-                .frame(width: 34)
+            HStack(spacing: 9) {
+                VStack(spacing: 0) {
+                    Image(systemName: "shippingbox.fill")
+                        .font(.system(size: 11, weight: .bold))
+                    Text("+1")
+                        .font(.system(size: 23, weight: .black, design: .rounded))
+                }
+                .foregroundColor(TallaTheme.Colors.brand)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Label("Bean bundle offer", systemImage: "shippingbox.fill")
-                    .font(labelFont(size: 11, weight: .bold))
-                    .foregroundColor(TallaTheme.Colors.brandSoft)
-                Text(beanBundleNextTierText ?? "Add more coffee bags to unlock a bundle saving.")
-                    .font(bodyFont(size: 11))
-                    .foregroundColor(.white.opacity(0.82))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                HStack(spacing: 7) {
-                    ProgressView(value: min(Double(beanBundleBagCount) / 5.0, 1.0))
-                        .tint(TallaTheme.Colors.brandSoft)
-                        .frame(maxWidth: 110)
-                    if beanBundleDiscount > 0 {
-                        Text("Save \(formattedCustomerCurrency(beanBundleDiscount))")
-                            .font(labelFont(size: 9, weight: .semibold))
-                            .foregroundColor(TallaTheme.Colors.brandSoft)
-                            .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(cartBeanBundlePromotionTitle)
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundColor(primaryTextColor)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.82)
+                }
+
+                Spacer(minLength: 4)
+
+                HStack(spacing: 4) {
+                    ForEach(Array(tiers.enumerated()), id: \.offset) { index, discount in
+                        Text("\(discount)%")
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .foregroundColor(index == cartBeanBundleActiveTierIndex ? TallaTheme.Colors.accent : primaryTextColor)
+                            .frame(width: 27, height: 24)
+                            .background(index == cartBeanBundleActiveTierIndex ? TallaTheme.Colors.brandSoft : cardFillColor, in: Capsule())
                     }
                 }
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(secondaryTextColor)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundColor(.white.opacity(0.82))
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(Color(hex: 0x151515), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(TallaTheme.Colors.brandSoft.opacity(0.3), lineWidth: 1))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+            .background(cardFillColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(TallaTheme.Colors.brand.opacity(0.28), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("cart.beanBundleOffer")
         .accessibilityHint("Opens eligible coffee beans")
+    }
+
+    var automaticPromotionOfferSection: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "tag.fill")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(TallaTheme.Colors.brand)
+                .frame(width: 34, height: 34)
+                .background(TallaTheme.Colors.brand.opacity(0.14), in: Circle())
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(automaticPromotionDisplayTitle)
+                    .font(.subheadline.bold())
+                    .foregroundColor(primaryTextColor)
+                Text(automaticPromotionDisplayDetail)
+                    .font(.footnote)
+                    .foregroundColor(secondaryTextColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 8)
+            Text("AUTO")
+                .font(labelFont(size: 9, weight: .black))
+                .tracking(1.1)
+                .foregroundColor(TallaTheme.Colors.brand)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardFillColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(TallaTheme.Colors.brand.opacity(0.28), lineWidth: 1))
+        .accessibilityIdentifier("cart.automaticPromotion")
+    }
+
+    private var cartBeanBundleActiveTierIndex: Int {
+        switch beanBundleBagCount {
+        case 2: return 0
+        case 3: return 1
+        case 4: return 2
+        case 5...: return 3
+        default: return -1
+        }
+    }
+
+    private var cartBeanBundlePromotionTitle: String {
+        if AppLocalization.currentLanguage.effectiveLanguageCode == "ar" {
+            switch beanBundleBagCount {
+            case 0...1: return "أضف \(3 - beanBundleBagCount) أكياس لخصم \(beanBundleDiscounts[0])٪"
+            case 2: return "أضف كيساً آخر ووفر \(beanBundleDiscounts[0])٪"
+            case 3: return "أضف كيساً آخر ووفر \(beanBundleDiscounts[1])٪"
+            case 4: return "أضف كيساً آخر ووفر \(beanBundleDiscounts[2])٪"
+            case 5: return "أضف كيساً آخر ووفر \(beanBundleDiscounts[3])٪"
+            default: return "تم تفعيل خصم حزمة البن \(beanBundleDiscounts[3])٪"
+            }
+        }
+        switch beanBundleBagCount {
+        case 0...1:
+            let needed = 3 - beanBundleBagCount
+            return "Add \(needed) more bag\(needed == 1 ? "" : "s") · save \(beanBundleDiscounts[0])%"
+        case 2: return "Add one more bag · save \(beanBundleDiscounts[0])%"
+        case 3: return "Add one more bag · save \(beanBundleDiscounts[1])%"
+        case 4: return "Add one more bag · save \(beanBundleDiscounts[2])%"
+        case 5: return "Add one more bag · save \(beanBundleDiscounts[3])%"
+        default: return "Bean bundle unlocked · save \(beanBundleDiscounts[3])%"
+        }
     }
 
     var cafePassOfferSection: some View {
@@ -502,7 +570,7 @@ extension ContentView {
             }
         }
         .padding(14)
-        .background(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.08 : 0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(TallaTheme.Page.action.opacity(isLightAppearance ? 0.08 : 0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     var coffeeClubOfferTitle: String {
@@ -705,7 +773,7 @@ extension ContentView {
                             .frame(minWidth: 76)
                             .frame(minHeight: 48)
                             .frame(maxWidth: .infinity)
-                            .background(TallaTheme.Colors.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(TallaTheme.Page.action, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .disabled(isApplyingVoucher || voucherCodeInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -754,13 +822,13 @@ extension ContentView {
         NavigationStack {
             GeometryReader { _ in
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
                         SecurityReassurance(
                             text: AppLocalization.text(
                                 "payment_encrypted_secure",
                                 fallback: "Your payment is encrypted and processed securely."
                             ),
-                            accentColor: TallaTheme.Colors.accent,
+                            accentColor: TallaTheme.Page.action,
                             textColor: secondaryTextColor
                         )
 
@@ -787,7 +855,7 @@ extension ContentView {
                         cartOrderSummarySection
                     }
                     .padding(.horizontal, 18)
-                    .padding(.top, 12)
+                    .padding(.top, 20)
                     .padding(.bottom, 24)
                     .frame(maxWidth: 720)
                     .frame(maxWidth: .infinity)
@@ -835,7 +903,7 @@ extension ContentView {
                 disabledMethods: (isCoffeeClubActive || isCafePassActive || cartItems.contains(where: { $0.product.isGiftCardProduct })) ? [.cashOnDelivery] : [],
                 primaryColor: primaryTextColor,
                 secondaryColor: secondaryTextColor,
-                accentColor: TallaTheme.Colors.accent,
+                accentColor: TallaTheme.Page.action,
                 surfaceColor: elevatedSurfaceColor
             ) { method in
                 guard !((isCoffeeClubActive || isCafePassActive || cartItems.contains(where: { $0.product.isGiftCardProduct })) && method == .cashOnDelivery) else { return }
@@ -902,7 +970,7 @@ extension ContentView {
                         Image(systemName: "mappin.and.ellipse")
                             .foregroundColor(readableBrandGoldColor)
                             .frame(width: 36, height: 36)
-                            .background(TallaTheme.Colors.accent.opacity(0.10))
+                            .background(TallaTheme.Page.action.opacity(0.10))
                             .clipShape(Circle())
 
                         VStack(alignment: .leading, spacing: 3) {
@@ -922,7 +990,7 @@ extension ContentView {
                             .foregroundColor(readableBrandGoldColor)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
-                            .background(TallaTheme.Colors.accent.opacity(0.10))
+                            .background(TallaTheme.Page.action.opacity(0.10))
                             .clipShape(Capsule())
                     }
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
@@ -1009,14 +1077,14 @@ extension ContentView {
                                 .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
                                 .background(
                                     address.id == preferredAddress?.id
-                                        ? TallaTheme.Colors.accent.opacity(0.08)
+                                        ? TallaTheme.Page.action.opacity(0.08)
                                         : cardFillColor,
                                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .stroke(
-                                            TallaTheme.Colors.accent.opacity(address.id == preferredAddress?.id ? 0.32 : 0.12),
+                                            TallaTheme.Page.action.opacity(address.id == preferredAddress?.id ? 0.32 : 0.12),
                                             lineWidth: 1
                                         )
                                 )
@@ -1058,9 +1126,9 @@ extension ContentView {
                         }
                         .padding(.horizontal, 14)
                         .frame(minHeight: 52)
-                        .background(cardFillColor)
-                        .overlay(addressFieldBorder)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(alignment: .bottom) {
+                            Divider().overlay(TallaTheme.Colors.ink.opacity(0.14))
+                        }
 
                         addressFormTextField(AppLocalization.text("address_line", fallback: "Address line"), text: $addressLine1, capitalization: .words)
                         deliveryCountrySelector
@@ -1070,7 +1138,7 @@ extension ContentView {
                         addressFormTextField(AppLocalization.text("notes", fallback: "Delivery notes (optional)"), text: $addressNotes, capitalization: .sentences)
                     }
                     .padding(16)
-                    .background(TallaTheme.Colors.accent.opacity(isLightAppearance ? 0.045 : 0.08))
+                    .background(TallaTheme.Page.action.opacity(isLightAppearance ? 0.045 : 0.08))
                     .overlay(
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
                             .stroke(TallaTheme.Colors.ink.opacity(0.16), lineWidth: 1)
@@ -1113,7 +1181,7 @@ extension ContentView {
                         }
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(TallaTheme.Colors.accent, in: Capsule())
+                        .background(TallaTheme.Page.action, in: Capsule())
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -1546,7 +1614,7 @@ extension ContentView {
                 .foregroundStyle(isSelected ? .white : primaryTextColor)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
-                    isSelected ? TallaTheme.Colors.accent : cardFillColor,
+                    isSelected ? TallaTheme.Page.action : cardFillColor,
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                 )
                 .overlay(
@@ -1627,7 +1695,20 @@ extension ContentView {
                 }
             }
 
-            if beanBundleDiscount > 0 && !isCoffeeClubActive && !isCafePassActive {
+            if automaticPromotionIsApplied && !isCoffeeClubActive && !isCafePassActive {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(remoteAppSettings?.automaticPromotion?.titleEN ?? "Automatic offer")
+                        .font(.footnote)
+                        .foregroundColor(secondaryTextColor)
+                    Spacer()
+                    Text("-\(formattedCustomerCurrency(automaticPromotionDiscount))")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(readableBrandGoldColor)
+                        .monospacedDigit()
+                }
+            }
+
+            if beanBundleDiscount > 0 && (!automaticPromotionIsApplied || remoteAppSettings?.automaticPromotion?.stacksWithBeanBundle == true) && !isCoffeeClubActive && !isCafePassActive {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Bean bundle saving")
                         .font(.footnote)
@@ -1652,7 +1733,7 @@ extension ContentView {
                 .foregroundColor(.white)
                 .padding(.horizontal, 17)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .background(TallaTheme.Colors.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(TallaTheme.Page.action, in: RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.control, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(cartItems.isEmpty)
@@ -1688,7 +1769,7 @@ extension ContentView {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 17)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(TallaTheme.Colors.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(TallaTheme.Page.action, in: RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.control, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(AppLocalization.text("add_address_to_continue", fallback: "Add address to continue"))
@@ -1699,7 +1780,7 @@ extension ContentView {
                     state: paymentFlow.state,
                     enabled: !cartItems.isEmpty && !isCheckingOut && paymentFlow.canStart && canStartCheckoutWithShipping,
                     applePayAvailable: isApplePayAvailable,
-                    accentColor: TallaTheme.Colors.accent,
+                    accentColor: TallaTheme.Page.action,
                     hostedCheckoutTitle: cartItems.contains(where: { $0.product.isGiftCardProduct })
                         ? (isArabicInterface ? "المتابعة إلى دفع Shopify" : "Continue to Shopify Checkout")
                         : nil
@@ -1724,7 +1805,7 @@ extension ContentView {
                 Image(systemName: "bag.fill")
                     .foregroundStyle(TallaTheme.Colors.ink)
                     .frame(width: 44, height: 44)
-                    .background(TallaTheme.Colors.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(TallaTheme.Page.action.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             )
         }()
         return CompactOrderSummary(
@@ -1733,7 +1814,7 @@ extension ContentView {
             rows: cartOrderSummaryRows,
             primaryColor: primaryTextColor,
             secondaryColor: secondaryTextColor,
-            accentColor: TallaTheme.Colors.accent,
+            accentColor: TallaTheme.Page.action,
             surfaceColor: cardFillColor
         )
     }
@@ -1756,7 +1837,7 @@ extension ContentView {
                 enabled: paymentFlow.canChangeMethod,
                 primaryColor: primaryTextColor,
                 secondaryColor: secondaryTextColor,
-                accentColor: TallaTheme.Colors.accent,
+                accentColor: TallaTheme.Page.action,
                 surfaceColor: cardFillColor
             ) {
                 isPaymentMethodSheetPresented = true
@@ -1788,7 +1869,7 @@ extension ContentView {
 
             PaymentStatusView(
                 state: paymentFlow.state,
-                accentColor: TallaTheme.Colors.accent,
+                accentColor: TallaTheme.Page.action,
                 primaryColor: primaryTextColor,
                 secondaryColor: secondaryTextColor
             )
@@ -1884,7 +1965,7 @@ extension ContentView {
             .padding(.vertical, 6)
             .overlay(
                 Rectangle()
-                    .fill(TallaTheme.Colors.accent.opacity(0.08))
+                    .fill(TallaTheme.Page.action.opacity(0.08))
                     .frame(height: 1),
                 alignment: .bottom
             )
@@ -1962,7 +2043,7 @@ extension ContentView {
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
                             .frame(maxWidth: .infinity)
-                            .background(TallaTheme.Colors.accent)
+                            .background(TallaTheme.Page.action)
                             .clipShape(Capsule(style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -2161,16 +2242,14 @@ extension ContentView {
             if isCartSaveEntryExpanded {
                 HStack(spacing: 10) {
                     TextField(AppLocalization.text("save_cart_placeholder", fallback: "Weekend beans, gifting run, office order..."), text: $cartSaveName)
+                        .textFieldStyle(.plain)
                         .font(bodyFont(size: 14))
                         .foregroundColor(primaryTextColor)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 14)
-                        .background(cardFillColor)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1)
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(alignment: .bottom) {
+                            Divider().overlay(TallaTheme.Colors.ink.opacity(0.14))
+                        }
 
                     Button {
                         saveCurrentCart()
@@ -2181,7 +2260,7 @@ extension ContentView {
                             .foregroundColor(.white)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
-                            .background(TallaTheme.Colors.accent)
+                            .background(TallaTheme.Page.action)
                             .clipShape(Capsule(style: .continuous))
                     }
                     .buttonStyle(.plain)

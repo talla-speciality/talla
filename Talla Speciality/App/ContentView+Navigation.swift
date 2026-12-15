@@ -72,6 +72,9 @@ extension ContentView {
     }
 
     func openTab(_ tab: Tab) {
+        if tab != .account {
+            accountShowsDiscover = false
+        }
         activeTab = tab
         tabScrollTarget = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
@@ -80,14 +83,19 @@ extension ContentView {
     }
 
     func openShop(category: String = "all", searchQuery: String = "") {
-        activeCategory = ProductCatalogRules.shopCategoryKey(for: category)
+        let key = ProductCatalogRules.shopCategoryKey(for: category)
+        if key == "desserts" {
+            openBakery(searchQuery: searchQuery)
+            return
+        }
+        activeCategory = key
         shopSearchQuery = searchQuery
         openTab(.shop)
     }
 
     func openBakery(searchQuery: String = "") {
-        activeCategory = "desserts"
-        shopSearchQuery = searchQuery
+        bakeryShelf = .all
+        bakerySearchQuery = searchQuery
         openTab(.bakery)
     }
 
@@ -115,6 +123,8 @@ extension ContentView {
         if let authMode {
             switchAccountAuthMode(authMode)
         }
+
+        accountShowsDiscover = false
 
         switch target {
         case AccountSectionView.ScrollTarget.customer:
@@ -379,6 +389,11 @@ extension ContentView {
             return
         }
 
+        if destination == "bakery" || destination == "crmb" {
+            openBakery(searchQuery: searchQuery)
+            return
+        }
+
         if destination == "shop" {
             openShop(category: categoryQuery, searchQuery: searchQuery)
             return
@@ -443,7 +458,7 @@ extension ContentView {
             return "gifts"
         case "ready-made-drinks", "drinks":
             return "ready-made-drinks"
-        case "desserts", "crmb":
+        case "desserts", "dessert", "crmb", "bakery", "bread", "crmb-tallas-speciality-bakery":
             return "desserts"
         default:
             return "all"

@@ -65,9 +65,7 @@ extension ContentView {
             },
             openShopCategoryAction: { category in
                 requestedSubscriptionPlanType = ""
-                activeCategory = ProductCatalogRules.shopCategoryKey(for: category)
-                shopSearchQuery = ""
-                openTab(.shop)
+                openShop(category: category)
             },
             openSubscriptionPlanAction: { planType, category in
                 let startPlan = {
@@ -301,8 +299,8 @@ extension ContentView {
         }
         .padding(14)
         .background(cardFillColor)
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(TallaTheme.Colors.ink.opacity(0.14), lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous).stroke(TallaTheme.Colors.ink.opacity(0.14), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
     }
 
     var passwordResetSection: some View {
@@ -492,29 +490,169 @@ extension ContentView {
         .padding(.bottom, 40)
     }
 
-    var shopView: some View {
-        catalogView(forcedCategory: nil)
+    enum BakeryShelf: CaseIterable {
+        case all, bread, cakes, cookies, pastries, spreads, other
+
+        func title(_ ar: Bool) -> String {
+            switch self {
+            case .all: ar ? "الكل" : "All"
+            case .bread: ar ? "خبز" : "Bread"
+            case .cakes: ar ? "كيك" : "Cakes"
+            case .cookies: ar ? "كوكيز" : "Cookies"
+            case .pastries: ar ? "معجنات" : "Pastries"
+            case .spreads: ar ? "المربى والزبدة" : "Jams & spreads"
+            case .other: ar ? "المزيد" : "More"
+            }
+        }
+
+        static func classify(_ name: String) -> Self {
+            let text = name.lowercased().replacingOccurrences(of: "-", with: " ")
+            func matches(_ words: String...) -> Bool { words.contains { text.contains($0) } }
+            if matches("cheesecake", "cake", "كيك") { return .cakes }
+            if matches("cookie", "biscuit", "كوكي", "بسكويت") { return .cookies }
+            if matches("croissant", "danish", "pastry", "pastries", "pain au", "roll", "كرواس", "معجن", "رول") { return .pastries }
+            if matches("bread", "loaf", "toast", "sourdough", "brioche", "baguette", "خبز", "توست", "بريوش") { return .bread }
+            if matches("jam", "spread", "peanut butter", "marmalade", "مربى", "زبدة", "دهن") { return .spreads }
+            return .other
+        }
     }
 
     var bakeryView: some View {
-        catalogView(forcedCategory: "desserts")
-            .onAppear {
-                activeCategory = "desserts"
+        let ar = appLanguage.effectiveLanguageCode == "ar"
+        let catalog = catalogProducts(bakery: true, query: bakerySearchQuery, sort: bakerySortMode)
+        let classified = catalog.map { ($0, BakeryShelf.classify($0.handle + " " + $0.name)) }
+        let items = classified.filter { bakeryShelf == .all || $0.1 == bakeryShelf }.map { $0.0 }
+        let shelves = BakeryShelf.allCases.filter { shelf in
+            shelf != .other || bakeryShelf == .other || classified.contains { $0.1 == .other }
+        }
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Image(systemName: "magnifyingglass")
+                TextField(ar ? "ابحث في المخبز" : "Search CRMB", text: $bakerySearchQuery)
+                    .textFieldStyle(.plain)
+                    .accessibilityIdentifier("bakery.search")
+                if !bakerySearchQuery.isEmpty {
+                    Button { bakerySearchQuery = "" } label: {
+                        Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                    }.accessibilityLabel(ar ? "مسح" : "Clear")
+                }
             }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 48)
+            .background(cardFillColor, in: Capsule())
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(shelves, id: \.self) { shelf in
+                        Button { bakeryShelf = shelf } label: {
+                            Text(shelf.title(ar))
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 16).frame(minHeight: 44)
+                                .foregroundStyle(shelf == bakeryShelf ? Color.white : primaryTextColor)
+                                .background(shelf == bakeryShelf ? TallaTheme.Page.action : cardFillColor, in: Capsule())
+                        }
+                        .accessibilityAddTraits(shelf == bakeryShelf ? .isSelected : [])
+                    }
+                }
+            }
+            HStack {
+                Text(bakeryShelf.title(ar) + " · " + String(items.count))
+                    .font(displayFont(size: 21))
+                Spacer()
+                Menu {
+                    ForEach(ShopSortMode.allCases) { mode in
+                        Button(mode.title) { bakerySortMode = mode }
+                    }
+                } label: {
+                    Label(bakerySortMode.title, systemImage: "arrow.up.arrow.down")
+                        .font(.subheadline).frame(minHeight: 44)
+                }
+            }
+            if items.isEmpty {
+                VStack(spacing: 12) {
+                    if isLoadingProducts || (!hasLoadedProducts && loadingError == nil) {
+                        ProgressView()
+                    } else if let loadingError {
+                        Text(loadingError)
+                        Button(AppLocalization.text("retry", fallback: "Retry")) {
+                            Task { await loadProducts(force: true) }
+                        }
+                    } else if bakeryShelf != .all || !bakerySearchQuery.isEmpty {
+                        Text(ar ? "لا توجد نتائج" : "No matching bakes")
+                        Button(ar ? "عرض الكل" : "Show all bakes") {
+                            bakeryShelf = .all
+                            bakerySearchQuery = ""
+                        }.buttonStyle(.bordered)
+                    } else {
+                        Text(ar ? "لا تتوفر مخبوزات حالياً" : "No bakes available right now")
+                    }
+                }.frame(maxWidth: .infinity).padding(.vertical, 30)
+            } else {
+                LazyVGrid(columns: shopProductGridColumns, spacing: 16) {
+                    ForEach(items) { product in
+                        storefrontCard(product, ar: ar)
+                    }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(primaryTextColor)
+        .padding(TallaTheme.Page.inset)
     }
 
-    private func catalogView(forcedCategory: String?) -> some View {
-        let selectedCategory = forcedCategory ?? activeCategory
-        let visibleCategories = forcedCategory == nil
-            ? availableCategories
-            : availableCategories.filter { $0.key == forcedCategory }
-        let visibleQuickSearches = forcedCategory == nil
-            ? quickSearches
-            : quickSearches.filter { $0.categoryKey == forcedCategory }
+    func storefrontCard(_ product: Product, ar: Bool) -> some View {
+        let variant = selectedVariant(for: product)
+        let favorite = isFavorite(product)
+        let action = product.hasVariantChoices ? (ar ? "الخيارات" : "Options") : (ar ? "أضف" : "Add")
+        return VStack(alignment: .leading, spacing: 10) {
+            Button {
+                recordRecentlyViewed(product)
+                selectedProduct = product
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    Color.clear.aspectRatio(1, contentMode: .fit)
+                        .overlay { ProductThumbnail(imageURL: product.imageURL, size: nil, cornerRadius: 14) }
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    Text(product.name).font(.headline).lineLimit(2, reservesSpace: true)
+                        .multilineTextAlignment(.leading)
+                    Text(displayedProductPrice(variant?.price ?? product.price))
+                        .font(.subheadline.bold()).foregroundStyle(secondaryTextColor)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                Button { toggleFavorite(product: product) } label: {
+                    Image(systemName: favorite ? "heart.fill" : "heart")
+                        .frame(width: 36, height: 36).background(cardFillColor, in: Circle())
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(favorite ? (ar ? "إزالة من المفضلة" : "Remove from favorites") : (ar ? "إضافة للمفضلة" : "Add to favorites"))
+            }
+            Button {
+                if product.hasVariantChoices {
+                    recordRecentlyViewed(product)
+                    selectedProduct = product
+                } else {
+                    addToCart(product: product)
+                }
+            } label: {
+                Label(action, systemImage: product.hasVariantChoices ? "slider.horizontal.3" : "plus")
+                    .font(.subheadline.bold()).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(TallaTheme.Page.action, in: Capsule())
+            }
+            .accessibilityLabel(action + " " + product.name)
+        }
+        .padding(10)
+        .background(cardFillColor, in: RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
+        .foregroundStyle(primaryTextColor)
+        .buttonStyle(.plain)
+    }
 
+    var shopView: some View {
+        let ar = appLanguage.effectiveLanguageCode == "ar"
         return ShopSectionView(
-            activeCategoryTitle: selectedCategory == "all" ? AppLocalization.text("full_catalog", fallback: "Full catalog") : categoryLabel(for: selectedCategory),
-            availableCategories: visibleCategories,
+            activeCategoryTitle: activeCategory == "all" ? AppLocalization.text("full_catalog", fallback: "All") : categoryLabel(for: activeCategory),
+            availableCategories: availableCategories,
             filteredProducts: filteredProducts,
             allProductsAreEmpty: products.isEmpty,
             isLoadingProducts: isLoadingProducts,
@@ -522,34 +660,35 @@ extension ContentView {
             showsBeanBundlePromotion: remoteAppSettings?.beanBundle?.enabled ?? true,
             beanBundleBagCount: beanBundleBagCount,
             beanBundleDiscounts: beanBundleDiscounts,
+            showsAutomaticPromotion: automaticPromotionIsVisible,
+            automaticPromotionTitle: automaticPromotionDisplayTitle,
+            automaticPromotionDetail: automaticPromotionDisplayDetail,
             isCartOpen: cartOpen,
             activeCategory: $activeCategory,
             searchQuery: $shopSearchQuery,
             sortMode: $shopSortMode,
             primaryTextColor: primaryTextColor,
             secondaryTextColor: secondaryTextColor,
-            tertiaryTextColor: tertiaryTextColor,
             cardFillColor: cardFillColor,
             accentColor: TallaTheme.Colors.accent,
             isLightAppearance: isLightAppearance,
-            titleFont: displayFont(size: 28),
-            sectionTitleFont: displayFont(size: 22),
+            sectionTitleFont: displayFont(size: 21),
             bodyFont: bodyFont(size: 15),
             labelFont: labelFont(size: 10, weight: .semibold),
             categoryLabelFont: labelFont(size: 11, weight: .bold),
             categoryBodyFont: bodyFont(size: 13),
             gridColumns: shopProductGridColumns,
             recentSearches: recentSearchQueries,
-            quickSearches: visibleQuickSearches,
+            quickSearches: quickSearches,
             guidancePanel: AnyView(shopGuidancePanel),
-            renderProductCard: { product, showDescription in
-                AnyView(productCard(product: product, showDescription: showDescription))
+            renderProductCard: { product in
+                AnyView(storefrontCard(product, ar: ar))
             },
             submitSearch: { query in
                 recordRecentSearch(query)
             },
             selectQuickSearch: { query, categoryKey in
-                activeCategory = forcedCategory ?? categoryKey
+                activeCategory = categoryKey
                 shopSearchQuery = query
                 recordRecentSearch(query)
                 shopCatalogueScrollRequest += 1
@@ -566,9 +705,7 @@ extension ContentView {
                 shopCatalogueScrollRequest += 1
             }
         )
-        .padding(.horizontal, 18)
-        .padding(.top, 0)
-        .padding(.bottom, 22)
+        .padding(TallaTheme.Page.inset)
     }
 
     var recentSearchQueries: [String] {
@@ -586,11 +723,6 @@ extension ContentView {
             (AppLocalization.text("winter", fallback: "Winter"), "winter", "winter"),
             (AppLocalization.text("hot_chocolate", fallback: "Hot Chocolate"), "hot chocolate", "hot-chocolate"),
             (AppLocalization.text("gifts", fallback: "Gifts"), "gift", "gifts"),
-            (AppLocalization.text("crmb", fallback: "CRMB by Talla"), "crmb", "desserts"),
-            (AppLocalization.text("crmb_cakes", fallback: "CRMB Cakes"), "cake", "desserts"),
-            (AppLocalization.text("crmb_cookies", fallback: "CRMB Cookies"), "cookie", "desserts"),
-            (AppLocalization.text("crmb_pastries", fallback: "CRMB Pastries"), "pastry", "desserts"),
-            (AppLocalization.text("crmb_pairings", fallback: "Coffee + CRMB Pairings"), "coffee crmb", "desserts"),
             (AppLocalization.text("equipment", fallback: "Equipment"), "brew", "coffee-equipment"),
             (AppLocalization.text("decaf", fallback: "Decaf"), "decaf", "all"),
             (AppLocalization.text("available", fallback: "In stock"), "available", "all"),

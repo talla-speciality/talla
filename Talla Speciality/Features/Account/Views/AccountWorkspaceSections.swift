@@ -143,12 +143,9 @@ struct ProfileManagementSectionView: View {
             .foregroundColor(primaryTextColor)
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
-            .background(cardFillColor)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(alignment: .bottom) {
+                Divider().overlay(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08))
+            }
     }
 
     private func styledNumberField(_ title: String, text: Binding<String>) -> some View {
@@ -159,9 +156,9 @@ struct ProfileManagementSectionView: View {
             .foregroundColor(primaryTextColor)
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
-            .background(cardFillColor)
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(alignment: .bottom) {
+                Divider().overlay(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08))
+            }
     }
 
 }

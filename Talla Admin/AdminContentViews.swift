@@ -289,6 +289,18 @@ struct AdminContentView: View {
                 for path in ["beanBundle.discount2Plus1", "beanBundle.discount3Plus1", "beanBundle.discount4Plus1", "beanBundle.discount5Plus1"] {
                     guard (0...100).contains(Int(body.at(path).number)) else { throw AdminAPIError.server("Bean bundle discounts must be between 0% and 100%.") }
                 }
+                let automaticPromotion = body.at("automaticPromotion")
+                let automaticType = automaticPromotion["discountType"].text
+                guard ["percentage", "fixed"].contains(automaticType) else { throw AdminAPIError.server("Automatic promotion type must be percentage or fixed.") }
+                let automaticMaximum = automaticType == "percentage" ? 100.0 : 10_000.0
+                guard (0...automaticMaximum).contains(automaticPromotion["discountValue"].number) else {
+                    throw AdminAPIError.server(automaticType == "percentage" ? "Automatic percentage must be between 0% and 100%." : "Automatic fixed discount must be between 0 and BHD 10,000.")
+                }
+                guard automaticPromotion["minimumSubtotal"].number >= 0 else { throw AdminAPIError.server("Automatic promotion minimum subtotal cannot be negative.") }
+                guard ["all", "coffee-beans", "selected-products"].contains(automaticPromotion["scope"].text) else { throw AdminAPIError.server("Choose a valid automatic promotion scope.") }
+                if automaticPromotion["scope"].text == "selected-products" {
+                    guard !automaticPromotion["productIDs"].array.isEmpty else { throw AdminAPIError.server("Select at least one product for this promotion.") }
+                }
             }
             if area == .controls {
                 let tiers = body.at("fulfillment.khaleejiTiers").array
@@ -296,6 +308,9 @@ struct AdminContentView: View {
                 guard Set(weights).count == weights.count, weights == weights.sorted() else { throw AdminAPIError.server("Shipping tiers must have unique, increasing weight limits.") }
                 if body.at("announcement.enabled").flag && (body.at("announcement.title").text.isEmpty || body.at("announcement.message").text.isEmpty) { throw AdminAPIError.server("Add an announcement title and message before enabling it.") }
                 for reward in body.at("loyalty.rewards").array where reward["points"].number <= 0 { throw AdminAPIError.server("Loyalty reward points must be greater than zero.") }
+                if let start = adminDate(body.at("automaticPromotion.startsAt").text), let end = adminDate(body.at("automaticPromotion.endsAt").text), end <= start {
+                    throw AdminAPIError.server("Automatic promotion end must be after its start.")
+                }
             }
             if area == .events {
                 for event in body["events"].array {
@@ -305,7 +320,13 @@ struct AdminContentView: View {
             // These APIs replace a whole settings document. Refuse to overwrite a newer admin's edits.
             let current = try await session.api.document(area.endpoint)
             guard current == baseline else { throw AdminAPIError.server("Another admin changed these settings. Reload and review the latest version before publishing.") }
-            document = try await session.api.document(area.endpoint, body: body)
+            let savedDocument = try await session.api.document(area.endpoint, body: body)
+            if area == .controls,
+               body.at("automaticPromotion.enabled").flag,
+               !savedDocument.at("automaticPromotion.enabled").flag {
+                throw AdminAPIError.server("The backend did not save the automatic promotion. Update the backend before publishing this offer.")
+            }
+            document = savedDocument
             baseline = document; message = "\(area.rawValue) published."
         } catch { handle(error) }
     }
@@ -502,6 +523,18 @@ extension AdminContentArea {
             .init("beanBundle.discount3Plus1", "Buy 3 + 1 discount (%)", .integer),
             .init("beanBundle.discount4Plus1", "Buy 4 + 1 discount (%)", .integer),
             .init("beanBundle.discount5Plus1", "Buy 5 + 1 discount (%)", .integer)
+        ]),
+        .init("Automatic promotion", [
+            .init("automaticPromotion.enabled", "Enable automatic promotion", .toggle),
+            .init("automaticPromotion.discountType", "Discount type", .choice(["percentage", "fixed"])),
+            .init("automaticPromotion.discountValue", "Discount value (% or BHD)", .number),
+            .init("automaticPromotion.minimumSubtotal", "Minimum subtotal (BHD)", .number),
+            .init("automaticPromotion.scope", "Applies to", .choice(["all", "coffee-beans", "selected-products"])),
+            .init("automaticPromotion.productIDs", "Selected products", .products(250, false)),
+            .init("automaticPromotion.stacksWithBeanBundle", "Stack with bean bundle", .toggle),
+            .init("automaticPromotion.startsAt", "Starts", .date),
+            .init("automaticPromotion.endsAt", "Ends", .date),
+            .init("automaticPromotion.titleEN", "Customer-facing label")
         ]),
         .init("Coffee memory", [
             .init("coffeeMemory.enabled", "Coffee memory enabled", .toggle),

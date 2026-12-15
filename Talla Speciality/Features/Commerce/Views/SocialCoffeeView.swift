@@ -307,7 +307,9 @@ struct SocialCoffeeView: View {
                 .textFieldStyle(.plain)
                 .lineLimit(2...4)
                 .padding(12)
-                .background(background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    Divider().overlay(TallaTheme.Colors.ink.opacity(0.14))
+                }
             if isSignedIn {
                 TextField("Name shown with a public note", text: $publicDisplayName)
                     .font(.subheadline)

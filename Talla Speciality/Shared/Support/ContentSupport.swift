@@ -41,6 +41,14 @@ extension ContentView {
 }
 
 enum TallaTheme {
+    enum Page {
+        static let inset: CGFloat = 18
+        static let spacing: CGFloat = 16
+        static let cardRadius: CGFloat = 20
+        static let action = Color(hex: 0x753A21)
+        static let heading = Font.system(size: 28, weight: .bold, design: .rounded)
+        static let sectionHeading = Font.system(size: 21, weight: .semibold, design: .rounded)
+    }
     enum Colors {
         // Keep the product palette semantic so individual screens do not invent
         // their own browns, golds, or grays. These values are intentionally
@@ -166,26 +174,16 @@ extension View {
 }
 
 struct TallaTextFieldStyle: TextFieldStyle {
-    @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("app.appearanceMode") private var appearanceMode = "system"
-
     func _body(configuration: TextField<Self._Label>) -> some View {
         configuration
             .font(TallaTheme.Fonts.field)
             .foregroundStyle(TallaTheme.Colors.ink)
             .tint(TallaTheme.Colors.ink)
-            .padding(.horizontal, TallaTheme.Spacing.standard)
-            .frame(minHeight: 48)
-            .background(
-                appearanceMode == "oled" ? Color.black : colorScheme == .dark
-                    ? TallaTheme.Colors.darkElevatedSurface
-                    : TallaTheme.Colors.lightElevatedSurface
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.control, style: .continuous)
-                    .stroke(TallaTheme.Colors.ink.opacity(colorScheme == .dark ? 0.24 : 0.20), lineWidth: 1)
+            .background(Color.clear)
+            .padding(.vertical, 8)
+            .overlay(alignment: .bottom) {
+                Divider().overlay(TallaTheme.Colors.ink.opacity(0.14))
             }
-            .clipShape(RoundedRectangle(cornerRadius: TallaTheme.CornerRadius.control, style: .continuous))
     }
 }
 
@@ -406,12 +404,21 @@ enum AppLocalization {
         if key.hasSuffix("_name"), source.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare("Winter Box") == .orderedSame {
             return currentLanguage.effectiveLanguageCode == "ar" ? "صندوق الشتاء" : source
         }
+        if key.hasSuffix("_name"), source.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare("Journey Box") == .orderedSame {
+            return currentLanguage.effectiveLanguageCode == "ar" ? "صندوق الرحله" : source
+        }
         if key.hasSuffix("_name"), source.localizedCaseInsensitiveContains("signature blends"),
            source.localizedCaseInsensitiveContains("talla") || source.contains("تله") {
             return currentLanguage.effectiveLanguageCode == "ar" ? "خلطات تله المميزة" : "Talla Signature Blends"
         }
-        if currentLanguage.effectiveLanguageCode == "ar", key == "catalog_riffa-drip-bags_name" {
-            return "اظرف قهوة"
+        if currentLanguage.effectiveLanguageCode == "ar", key.hasSuffix("_name"),
+           (source.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare("Riffa small") == .orderedSame
+            || normalized(value) == normalized("الرفاع صغيره")) {
+            return "قهوة صغيره"
+        }
+        if currentLanguage.effectiveLanguageCode == "ar", key.hasSuffix("_name"),
+           (key == "catalog_riffa-drip-bags_name" || normalized(value) == normalized("اظرف الرفاع")) {
+            return "اظرف"
         }
         if currentLanguage.effectiveLanguageCode == "ar", key == "catalog_talla-stainless-steel-cup_name" {
             return "كوب ستيل"

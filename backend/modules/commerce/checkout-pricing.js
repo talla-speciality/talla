@@ -1,5 +1,6 @@
 const { orderItemOptions } = require("./order-item-options");
 const { normalizeGulfMarkets } = require("./gulf-localization");
+const { automaticPromotionDiscountFils } = require("./automatic-promotion");
 
 class CheckoutPricingError extends Error {
     constructor(code, statusCode, message) {
@@ -397,13 +398,18 @@ function createCheckoutPricingService({ shopifyAdminGraphQLRequest, appSettings,
         }
         const shipmentCount = coffeeClub?.shipmentCount || (cafePass ? cafePassCreditCount : 1);
         const subtotalFils = lines.reduce((total, line) => total + line.unitPriceFils * line.quantity, 0) * shipmentCount;
+        const beanBundleDiscount = settings?.beanBundle?.enabled === false
+            ? 0
+            : beanBundleDiscountFils(lines.map((line) => ({ ...line, coffeeBag: line.beanBundleProduct })), settings?.beanBundle);
+        const automaticPromotionDiscount = automaticPromotionDiscountFils(lines, settings?.automaticPromotion, subtotalFils);
+        const nonVoucherDiscount = settings?.automaticPromotion?.stacksWithBeanBundle
+            ? Math.min(subtotalFils, beanBundleDiscount + automaticPromotionDiscount)
+            : Math.max(beanBundleDiscount, automaticPromotionDiscount);
         const discountFils = coffeeClub
             ? Math.round(subtotalFils * coffeeClub.discountPercent / 100)
             : voucher
                 ? voucherDiscountFils(voucher, lines, subtotalFils)
-                : settings?.beanBundle?.enabled === false
-                    ? 0
-                    : beanBundleDiscountFils(lines.map((line) => ({ ...line, coffeeBag: line.beanBundleProduct })), settings?.beanBundle);
+                : nonVoucherDiscount;
         if (voucher && discountFils <= 0) {
             fail("VOUCHER_NOT_APPLICABLE", 409, "This voucher does not apply to the items in your bag. Add an eligible item or remove the voucher.");
         }

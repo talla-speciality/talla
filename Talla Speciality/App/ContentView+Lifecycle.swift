@@ -89,19 +89,10 @@ extension ContentView {
 
     @MainActor
     func runInitialLaunchSequence() async {
-        let startTime = Date()
-
-        restoreSyncedCustomerCredential()
-
-        let minimumSplashDuration: TimeInterval = 1.25
-        let elapsed = Date().timeIntervalSince(startTime)
-        if elapsed < minimumSplashDuration {
-            // Cancellation can happen while the scene is being attached or
-            // restored. The local UI must still be allowed to leave the
-            // splash; otherwise a cancelled launch task strands the app on
-            // the launch screen until the next force-quit.
-            try? await Task.sleep(nanoseconds: UInt64((minimumSplashDuration - elapsed) * 1_000_000_000))
-        }
+        // Nothing that touches shared storage, the Keychain, or the network
+        // may run before the first usable frame. Those services can be slow
+        // while iOS is restoring an app after installation.
+        try? await Task.sleep(for: .seconds(1.25))
 
         withAnimation(.easeInOut(duration: 0.28)) {
             showLaunchSplash = false
@@ -109,12 +100,12 @@ extension ContentView {
 
         guard !Task.isCancelled else { return }
 
+        // Startup services are best-effort and run only after local UI is
+        // visible, so none of them can strand the app on its splash screen.
+        restoreSyncedCustomerCredential()
         recordLaunchAndRequestReviewIfReady()
         handleShortcutDestination()
 
-        // Network bootstrap is deliberately performed after the splash is
-        // dismissed. Storefront, notification, and account services are
-        // optional at launch and must never prevent the local UI from opening.
         async let bootstrapTask: Void = loadProductsIfNeeded()
         async let notificationTask: Void = refreshNotificationStatus()
         await bootstrapTask

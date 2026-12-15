@@ -160,6 +160,77 @@ test("coffee bean bundle uses admin-configured tier percentages", async () => {
     assert.equal(result.total, 19.28);
 });
 
+test("automatic promotion applies a configured percentage without a voucher", async () => {
+    const configuredSettings = {
+        ...settings(),
+        automaticPromotion: {
+            enabled: true,
+            discountType: "percentage",
+            discountValue: 10,
+            minimumSubtotal: 0,
+            scope: "all",
+            stacksWithBeanBundle: false
+        }
+    };
+    const verify = service({ nodes: [node(coffeeID, "4.000"), node(drinkID, "3.000")], configuredSettings });
+    const result = await verify(body([
+        { variantId: coffeeID, quantity: 1 },
+        { variantId: drinkID, quantity: 1 }
+    ], 6.3, { fulfillmentMethod: "pickup" }));
+    assert.equal(result.subtotal, 7);
+    assert.equal(result.discount, 0.7);
+    assert.equal(result.total, 6.3);
+});
+
+test("automatic fixed promotion respects its minimum subtotal and can stack with bean bundles", async () => {
+    const configuredSettings = {
+        ...settings(),
+        beanBundle: { enabled: true, discount2Plus1: 10, discount3Plus1: 10, discount4Plus1: 10, discount5Plus1: 10 },
+        automaticPromotion: {
+            enabled: true,
+            discountType: "fixed",
+            discountValue: 1,
+            minimumSubtotal: 10,
+            scope: "all",
+            stacksWithBeanBundle: true
+        }
+    };
+    const verify = service({ nodes: [node(coffeeID, "4.000")], configuredSettings });
+    const result = await verify(body([{ variantId: coffeeID, quantity: 3 }], 10.6, { fulfillmentMethod: "pickup" }));
+    assert.equal(result.subtotal, 12);
+    assert.equal(result.discount, 1.4);
+    assert.equal(result.total, 10.6);
+});
+
+test("automatic promotion can target selected catalog products", async () => {
+    const coffee = node(coffeeID, "4.000", {
+        product: { id: "gid://shopify/Product/coffee", handle: "house-blend", productType: "Coffee Beans", collections: { nodes: [] } }
+    });
+    const drink = node(drinkID, "3.000", {
+        product: { id: "gid://shopify/Product/drink", handle: "iced-talla", productType: "Drinks", collections: { nodes: [{ handle: "ready-made-drinks" }] } }
+    });
+    const configuredSettings = {
+        ...settings(),
+        automaticPromotion: {
+            enabled: true,
+            discountType: "percentage",
+            discountValue: 25,
+            minimumSubtotal: 0,
+            scope: "selected-products",
+            productIDs: [coffee.product.id],
+            stacksWithBeanBundle: false
+        }
+    };
+    const verify = service({ nodes: [coffee, drink], configuredSettings });
+    const result = await verify(body([
+        { variantId: coffeeID, quantity: 1 },
+        { variantId: drinkID, quantity: 1 }
+    ], 6, { fulfillmentMethod: "pickup" }));
+    assert.equal(result.subtotal, 7);
+    assert.equal(result.discount, 1);
+    assert.equal(result.total, 6);
+});
+
 test("product-scoped promo discounts only matching products", async () => {
     const coffee = node(coffeeID, "4.000", {
         product: { id: "gid://shopify/Product/coffee", handle: "house-blend", productType: "Coffee Beans", collections: { nodes: [] } }

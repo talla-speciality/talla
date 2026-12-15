@@ -22,7 +22,7 @@ struct CartDrawerView: View {
                         closeAction()
                     }
 
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
                     Capsule()
                         .fill(primaryTextColor.opacity(0.2))
                         .frame(width: 54, height: 5)
@@ -31,8 +31,8 @@ struct CartDrawerView: View {
 
                     HStack {
                         Text(AppLocalization.text("your_cart", fallback: "YOUR BAG"))
-                            .font(.system(size: 22, weight: .bold, design: .serif))
-                            .tracking(AppLocalization.letterSpacing(2))
+                            .font(.system(size: 28, weight: .bold, design: .rounded))
+                            .tracking(AppLocalization.letterSpacing(1))
                             .foregroundColor(TallaTheme.Colors.ink)
 
                         Spacer()
@@ -49,8 +49,8 @@ struct CartDrawerView: View {
 
                     if hasItems {
                         ScrollViewReader { proxy in
-                            ScrollView(showsIndicators: true) {
-                                VStack(alignment: .leading, spacing: 18) {
+                            ScrollView(showsIndicators: false) {
+                                VStack(alignment: .leading, spacing: TallaTheme.Page.spacing) {
                                     reviewContent
                                 }
                                 .padding(.bottom, 16)
@@ -76,7 +76,7 @@ struct CartDrawerView: View {
                         Spacer(minLength: 0)
                     }
                 }
-                .padding(24)
+                .padding(TallaTheme.Page.inset)
                 .frame(maxWidth: min(geometry.size.width - 24, 560))
                 .frame(height: min(geometry.size.height * 0.82, 720), alignment: .top)
                 .background(elevatedSurfaceColor)

@@ -42,11 +42,6 @@ struct SignedInCustomerSectionView: View {
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.82)
 
-                    Label(AppLocalization.text("rewards_connected", fallback: "Rewards connected"), systemImage: "checkmark.circle.fill")
-                        .font(labelFont)
-                        .tracking(AppLocalization.letterSpacing(1.3))
-                        .textCase(.uppercase)
-                        .foregroundColor(TallaTheme.Colors.ink)
                 }
 
                 Spacer(minLength: 8)

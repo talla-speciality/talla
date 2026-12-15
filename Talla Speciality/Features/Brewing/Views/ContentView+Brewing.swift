@@ -49,7 +49,7 @@ extension ContentView {
             tertiaryTextColor: tertiaryTextColor,
             cardFillColor: cardFillColor,
             // Keep primary brew actions high-contrast in both appearances.
-            accentColor: isLightAppearance ? TallaTheme.Colors.accent : .white,
+            accentColor: isLightAppearance ? TallaTheme.Page.action : TallaTheme.Colors.brandSoft,
             isOLEDAppearance: isOLEDAppearance,
             displayedMethods: displayedBrewingMethods,
             brewingCategories: brewingCategories,
@@ -72,7 +72,7 @@ extension ContentView {
             ratioValue: ratioValue,
             brewHistoryItems: brewAgainHistoryItems,
             pendingHomeRecipe: $pendingHomeBrewRecipe,
-            titleFont: displayFont(size: 32),
+            titleFont: displayFont(size: 28),
             sectionTitleFont: labelFont(size: 11, weight: .bold),
             bodyFont: bodyFont(size: 13),
             labelFont: labelFont(size: 10, weight: .semibold),
@@ -127,8 +127,8 @@ extension ContentView {
             coffeeJournalSection: AnyView(coffeeJournalSection),
             loadingView: AnyView(loadingSection)
         )
-        .padding(.horizontal, 18)
-        .padding(.vertical, 28)
+        .padding(.horizontal, TallaTheme.Page.inset)
+        .padding(.vertical, TallaTheme.Page.spacing)
         .task { try? coffeeData.ensureDefaultProfiles() }
     }
 
@@ -242,15 +242,25 @@ extension ContentView {
         .padding(18)
         .background(cardFillColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         .accessibilityIdentifier("brewing.coffeeJournal")
     }
 
     var coffeeJournalSection: some View {
         VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(AppLocalization.text("coffee_journal", fallback: "Coffee Journal"))
+                    .font(TallaTheme.Page.heading)
+                    .foregroundColor(primaryTextColor)
+                Text(AppLocalization.text("coffee_journal_page_detail", fallback: "Review tasting notes and save the cups worth repeating."))
+                    .font(TallaTheme.Fonts.body)
+                    .foregroundColor(secondaryTextColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "book.pages.fill")
                     .font(.system(size: 16, weight: .bold))
@@ -274,24 +284,26 @@ extension ContentView {
             }
 
             TextField(AppLocalization.text("journal_title", fallback: "Coffee or recipe name"), text: $journalTitleInput)
-                .textFieldStyle(.plain)
+                .textFieldStyle(.talla)
                 .textInputAutocapitalization(.words)
                 .font(bodyFont(size: 14))
                 .foregroundColor(primaryTextColor)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(elevatedSurfaceColor)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    Divider().overlay(primaryTextColor.opacity(0.14))
+                }
 
             TextField(AppLocalization.text("method", fallback: "Method"), text: $journalMethodInput)
-                .textFieldStyle(.plain)
+                .textFieldStyle(.talla)
                 .textInputAutocapitalization(.words)
                 .font(bodyFont(size: 14))
                 .foregroundColor(primaryTextColor)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(elevatedSurfaceColor)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    Divider().overlay(primaryTextColor.opacity(0.14))
+                }
 
             if !coffeeData.inventory().isEmpty {
                 Picker("Coffee bag", selection: $selectedJournalCoffeeID) {
@@ -337,15 +349,16 @@ extension ContentView {
             }
 
             TextField(AppLocalization.text("tasting_notes", fallback: "Tasting notes"), text: $journalNotesInput, axis: .vertical)
-                .textFieldStyle(.plain)
+                .textFieldStyle(.talla)
                 .lineLimit(2...4)
                 .textInputAutocapitalization(.sentences)
                 .font(bodyFont(size: 14))
                 .foregroundColor(primaryTextColor)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(elevatedSurfaceColor)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    Divider().overlay(primaryTextColor.opacity(0.14))
+                }
 
             Button {
                 saveCoffeeJournalEntry()
@@ -424,10 +437,10 @@ extension ContentView {
         .padding(18)
         .background(cardFillColor)
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous)
                 .stroke(TallaTheme.Colors.ink.opacity(isLightAppearance ? 0.16 : 0.08), lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
     }
 
     func brewTimerPresetButton(_ preset: (name: String, seconds: Int, symbol: String)) -> some View {

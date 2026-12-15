@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ShopSectionView: View {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let activeCategoryTitle: String
     let availableCategories: [ContentView.ShopCategory]
     let filteredProducts: [ContentView.Product]
@@ -11,17 +10,18 @@ struct ShopSectionView: View {
     let showsBeanBundlePromotion: Bool
     let beanBundleBagCount: Int
     let beanBundleDiscounts: [Int]
+    let showsAutomaticPromotion: Bool
+    let automaticPromotionTitle: String
+    let automaticPromotionDetail: String
     let isCartOpen: Bool
     @Binding var activeCategory: String
     @Binding var searchQuery: String
     @Binding var sortMode: ContentView.ShopSortMode
     let primaryTextColor: Color
     let secondaryTextColor: Color
-    let tertiaryTextColor: Color
     let cardFillColor: Color
     let accentColor: Color
     let isLightAppearance: Bool
-    let titleFont: Font
     let sectionTitleFont: Font
     let bodyFont: Font
     let labelFont: Font
@@ -31,13 +31,12 @@ struct ShopSectionView: View {
     let recentSearches: [String]
     let quickSearches: [(title: String, query: String, categoryKey: String)]
     let guidancePanel: AnyView
-    let renderProductCard: (ContentView.Product, Bool) -> AnyView
+    let renderProductCard: (ContentView.Product) -> AnyView
     let submitSearch: (String) -> Void
     let selectQuickSearch: (String, String) -> Void
     let clearRecentSearches: () -> Void
     let retryLoad: () -> Void
     let categorySelected: () -> Void
-    @State private var isSortDialogPresented = false
     @FocusState private var isSearchFocused: Bool
 
     private var usesArabicTypography: Bool {
@@ -49,13 +48,8 @@ struct ShopSectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             shopSearchField
-
-            if showsBeanBundlePromotion && (activeCategory == "all" || activeCategory == "coffee-beans" || activeCategory == "arabic-coffee-beans") {
-                beanBundlePromotion
-            }
-
             if isSearchFocused || !searchQuery.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     shopSearchSuggestions
@@ -65,6 +59,12 @@ struct ShopSectionView: View {
 
             shopCategoriesSection
             shopSortSection
+            if showsBeanBundlePromotion && (activeCategory == "all" || activeCategory == "coffee-beans" || activeCategory == "arabic-coffee-beans") {
+                beanBundlePromotion
+            }
+            if showsAutomaticPromotion {
+                automaticPromotion
+            }
 
             if isLoadingProducts && allProductsAreEmpty {
                 loadingSection
@@ -77,7 +77,7 @@ struct ShopSectionView: View {
 
                 LazyVGrid(columns: gridColumns, spacing: 16) {
                     ForEach(Array(filteredProducts.prefix(discoveryBreakIndex))) { product in
-                        renderProductCard(product, true)
+                        renderProductCard(product)
                     }
                 }
 
@@ -86,7 +86,7 @@ struct ShopSectionView: View {
                 if filteredProducts.count > discoveryBreakIndex {
                     LazyVGrid(columns: gridColumns, spacing: 16) {
                         ForEach(Array(filteredProducts.dropFirst(discoveryBreakIndex))) { product in
-                            renderProductCard(product, true)
+                            renderProductCard(product)
                         }
                     }
                 }
@@ -95,19 +95,6 @@ struct ShopSectionView: View {
         .animation(.easeInOut(duration: 0.2), value: isSearchFocused)
         .onChange(of: isCartOpen) { _, open in
             if open { isSearchFocused = false }
-        }
-        .confirmationDialog(
-            AppLocalization.text("sort_by", fallback: "Sort by"),
-            isPresented: $isSortDialogPresented,
-            titleVisibility: .visible
-        ) {
-            ForEach(ContentView.ShopSortMode.allCases) { mode in
-                Button(mode.title) {
-                    sortMode = mode
-                }
-            }
-
-            Button(AppLocalization.text("cancel", fallback: "Cancel"), role: .cancel) { }
         }
     }
 
@@ -136,10 +123,6 @@ struct ShopSectionView: View {
                         .foregroundColor(primaryTextColor)
                         .lineLimit(2)
                         .minimumScaleFactor(0.82)
-                    Text(beanBundlePromotionDetail)
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundColor(secondaryTextColor)
-                        .lineLimit(1)
                 }
 
                 Spacer(minLength: 4)
@@ -174,8 +157,41 @@ struct ShopSectionView: View {
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityIdentifier("shop.beanBundlePromotion")
         .accessibilityLabel(beanBundlePromotionTitle)
-        .accessibilityValue(beanBundlePromotionDetail)
+        .accessibilityValue(beanBundlePromotionTitle)
         .accessibilityHint("Opens coffee beans")
+    }
+
+    private var automaticPromotion: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "tag.fill")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(isLightAppearance ? TallaTheme.Colors.brand : TallaTheme.Colors.brandSoft)
+                .frame(width: 34, height: 34)
+                .background((isLightAppearance ? TallaTheme.Colors.brand : TallaTheme.Colors.brandSoft).opacity(0.14), in: Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(automaticPromotionTitle)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundColor(primaryTextColor)
+                Text(automaticPromotionDetail)
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundColor(secondaryTextColor)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 8)
+            Text("AUTO")
+                .font(.system(size: 9, weight: .black, design: .rounded))
+                .tracking(1.2)
+                .foregroundColor(isLightAppearance ? TallaTheme.Colors.brand : TallaTheme.Colors.brandSoft)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(isLightAppearance ? TallaTheme.Colors.lightElevatedSurface : cardFillColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke((isLightAppearance ? TallaTheme.Colors.brand : TallaTheme.Colors.brandSoft).opacity(0.28), lineWidth: 1))
+        .accessibilityIdentifier("shop.automaticPromotion")
+        .accessibilityLabel("\(automaticPromotionTitle). \(automaticPromotionDetail)")
     }
 
     private var beanBundleActiveTierIndex: Int {
@@ -209,21 +225,6 @@ struct ShopSectionView: View {
         case 4: return "Add one more bag · save \(beanBundleDiscounts[2])%"
         case 5: return "Add one more bag · save \(beanBundleDiscounts[3])%"
         default: return "Bean bundle unlocked · save \(beanBundleDiscounts[3])%"
-        }
-    }
-
-    private var beanBundlePromotionDetail: String {
-        if AppLocalization.currentLanguage.effectiveLanguageCode == "ar" {
-            switch beanBundleBagCount {
-            case 0...1: return "بدون كود"
-            case 2...5: return "زد كيساً ووفر أكثر · بدون كود"
-            default: return "الخصم يطبق عند الدفع · بدون كود"
-            }
-        }
-        switch beanBundleBagCount {
-        case 0...1: return "No code needed"
-        case 2...5: return "Add another bag · no code needed"
-        default: return "Applied at checkout · no code needed"
         }
     }
 
@@ -275,11 +276,8 @@ struct ShopSectionView: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .contentShape(Rectangle())
-        .onTapGesture { isSearchFocused = true }
-        .background(cardFillColor)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(minHeight: 48)
+        .background(cardFillColor, in: Capsule())
     }
 
     private var shopSearchSuggestions: some View {
@@ -348,238 +346,43 @@ struct ShopSectionView: View {
     }
 
     private var shopSortSection: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(activeCategoryTitle)
-                    .font(categoryLabelFont)
-                    .tracking(localizedTracking(1.2))
-                    .textCase(.uppercase)
-                    .foregroundColor(TallaTheme.Colors.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
-
-                Text(resultsCountText)
-                    .font(categoryBodyFont)
-                    .foregroundColor(secondaryTextColor)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 8)
-
-            if activeCategory != "all" || !searchQuery.isEmpty {
-                Button {
-                    activeCategory = "all"
-                    searchQuery = ""
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(TallaTheme.Colors.ink)
-                        .frame(width: 30, height: 30)
-                        .background(accentColor.opacity(isLightAppearance ? 0.10 : 0.14))
-                        .clipShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(AppLocalization.text("clear", fallback: "Clear"))
-            }
-
-            Button {
-                isSortDialogPresented = true
-            } label: {
-                HStack(spacing: 7) {
-                    Text("\(AppLocalization.text("sort", fallback: "Sort")): \(sortMode.title)")
-                        .font(categoryLabelFont)
-                        .tracking(localizedTracking(1.0))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.74)
-
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .bold))
-                }
-                .foregroundColor(primaryTextColor)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .background(cardFillColor)
-                .overlay(
-                    Capsule(style: .continuous)
-                        .stroke(TallaTheme.Colors.ink.opacity(0.18), lineWidth: 1)
-                )
-                .clipShape(Capsule(style: .continuous))
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardFillColor)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .id("shop-catalogue")
-    }
-
-    private var shopResultsSummary: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(activeCategoryTitle)
-                    .font(categoryLabelFont)
-                    .tracking(localizedTracking(1.6))
-                    .textCase(.uppercase)
-                    .foregroundColor(TallaTheme.Colors.ink)
-
-                Text(resultsCountText)
-                    .font(categoryBodyFont)
-                    .foregroundColor(secondaryTextColor)
-            }
-
+        HStack {
+            Text(activeCategoryTitle + " · " + String(filteredProducts.count))
+                .font(sectionTitleFont)
             Spacer()
-
-            if activeCategory != "all" || !searchQuery.isEmpty {
-                Button {
-                    activeCategory = "all"
-                    searchQuery = ""
-                } label: {
-                    Text(AppLocalization.text("clear", fallback: "Clear"))
-                        .font(categoryLabelFont)
-                        .tracking(localizedTracking(1.6))
-                        .textCase(.uppercase)
-                        .foregroundColor(TallaTheme.Colors.ink)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(cardFillColor)
-                        .overlay(
-                            Capsule()
-                                .stroke(TallaTheme.Colors.ink.opacity(0.18), lineWidth: 1)
-                        )
-                        .clipShape(Capsule())
+            Menu {
+                ForEach(ContentView.ShopSortMode.allCases) { mode in
+                    Button(mode.title) { sortMode = mode }
                 }
-                .buttonStyle(.plain)
+            } label: {
+                Label(sortMode.title, systemImage: "arrow.up.arrow.down")
+                    .font(.subheadline).frame(minHeight: 44)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardFillColor)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .padding(.top, 12)
+        .foregroundStyle(primaryTextColor)
         .id("shop-catalogue")
-    }
-
-    private var resultsCountText: String {
-        if searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let key = filteredProducts.count == 1 ? "shop_catalog_product_count_one" : "shop_catalog_product_count_many"
-            let fallback = filteredProducts.count == 1 ? "%d product" : "%d products"
-            return String(format: AppLocalization.text(key, fallback: fallback), filteredProducts.count)
-        }
-
-        let key = filteredProducts.count == 1 ? "shop_search_count_one" : "shop_search_count_many"
-        let fallback = filteredProducts.count == 1 ? "%d result for \"%@\"" : "%d results for \"%@\""
-        return String(format: AppLocalization.text(key, fallback: fallback), filteredProducts.count, searchQuery)
     }
 
     private var shopCategoriesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(AppLocalization.text("shop_browse", fallback: "Browse"))
-                .font(labelFont)
-                .tracking(localizedTracking(4))
-                .textCase(.uppercase)
-                .foregroundColor(TallaTheme.Colors.ink)
-
-            if horizontalSizeClass == .compact {
-                Menu {
-                    ForEach(availableCategories) { category in
-                        Button {
-                            activeCategory = category.key
-                            isSearchFocused = false
-                            categorySelected()
-                        } label: {
-                            if activeCategory == category.key {
-                                Label(category.title, systemImage: "checkmark")
-                            } else {
-                                Text(category.title)
-                            }
-                        }
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(availableCategories) { category in
+                    let selected = activeCategory == category.key
+                    Button {
+                        activeCategory = category.key
+                        isSearchFocused = false
+                    } label: {
+                        Text(category.title)
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 16).frame(minHeight: 44)
+                            .foregroundStyle(selected ? Color.white : primaryTextColor)
+                            .background(selected ? TallaTheme.Page.action : cardFillColor, in: Capsule())
                     }
-                } label: {
-                    HStack(spacing: 10) {
-                        Text(activeCategoryTitle)
-                            .font(categoryLabelFont)
-                            .tracking(localizedTracking(0.8))
-                            .textCase(.uppercase)
-                            .foregroundColor(primaryTextColor)
-                        Spacer()
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(TallaTheme.Colors.ink)
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 46)
-                    .background(cardFillColor)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(TallaTheme.Colors.ink.opacity(0.28), lineWidth: 1)
-                    )
-                }
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 7) {
-                        ForEach(availableCategories) { category in
-                            shopCategoryButton(category)
-                        }
-                    }
-                    .padding(.vertical, 2)
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }
-    }
-
-    private func shopCategoryButton(_ category: ContentView.ShopCategory) -> some View {
-        let isSelected = activeCategory == category.key
-
-        return Button {
-            activeCategory = category.key
-            isSearchFocused = false
-            categorySelected()
-        } label: {
-            HStack(spacing: 7) {
-                categoryButtonIcon(for: category, isSelected: isSelected)
-
-                Text(category.title)
-                    .font(categoryLabelFont)
-                    .tracking(localizedTracking(0.8))
-                    .textCase(.uppercase)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
-                    .foregroundColor(primaryTextColor)
-
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .black))
-                        .foregroundColor(TallaTheme.Colors.ink)
-                }
-            }
-            .frame(minHeight: 44, alignment: .leading)
-            .padding(.horizontal, 11)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(cardFillColor)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(TallaTheme.Colors.ink.opacity(isSelected ? 0.82 : 0.18), lineWidth: isSelected ? 2 : 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func categoryButtonIcon(for category: ContentView.ShopCategory, isSelected: Bool) -> some View {
-        Group {
-            if category.key == "coffee-beans" {
-                Image(systemName: "capsule.portrait.fill")
-                    .rotationEffect(.degrees(28))
-            } else {
-                Image(systemName: category.symbol)
-            }
-        }
-        .font(.system(size: 15, weight: .semibold))
-        .foregroundColor(TallaTheme.Colors.ink)
-        .frame(width: 18, height: 18)
     }
 
     private var loadingSection: some View {
@@ -628,7 +431,7 @@ struct ShopSectionView: View {
         }
         .padding(14)
         .background(cardFillColor)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TallaTheme.Page.cardRadius, style: .continuous))
         .redacted(reason: .placeholder)
         .allowsHitTesting(false)
     }

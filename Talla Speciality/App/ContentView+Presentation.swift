@@ -31,7 +31,36 @@ import UIKit
 #endif
 
 extension ContentView {
+    // The supplied square artwork has substantial transparent margins.
+    // Render once at native tab size so UIKit can tint the mark in both states.
+    private static let crmbTabIcon: Image = {
+        let size = CGSize(width: 26, height: 26)
+        let logo = UIImage(named: "CRMBLogo")
+        let icon = UIGraphicsImageRenderer(size: size).image { _ in
+            logo?.draw(in: CGRect(x: -10, y: -10, width: 46, height: 46))
+        }
+        return Image(uiImage: icon.withRenderingMode(.alwaysTemplate))
+    }()
+
+    private func mainTabLabel(_ tab: Tab, key: String) -> some View {
+        Label {
+            Text(remoteTabLabel(key, fallback: tab.title))
+        } icon: {
+            Group {
+                if tab == .bakery {
+                    Self.crmbTabIcon
+                } else {
+                    Image(systemName: tab.systemImage)
+                        .symbolVariant(.fill)
+                        .font(.system(size: 24, weight: .semibold))
+                }
+            }
+            .frame(width: 26, height: 26)
+        }
+    }
+
     func remoteTabLabel(_ key: String, fallback: String) -> String {
+        if key == "bakery" { return "CRMB" }
         let value = remoteAppSettings?.ui?.tabLabels[key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return value.isEmpty ? fallback : value
     }
@@ -40,7 +69,9 @@ extension ContentView {
         presentedContent
             .font(TallaTheme.Fonts.body)
             .tint(TallaTheme.Colors.ink)
-            .textFieldStyle(.talla)
+            // Keep inputs plain by default. Feature screens opt into their own
+            // field treatment when a contained form is actually useful.
+            .textFieldStyle(.plain)
             .buttonBorderShape(.roundedRectangle(radius: TallaTheme.CornerRadius.control))
             .controlSize(.large)
             .sensoryFeedback(.selection, trigger: activeTab)
@@ -193,10 +224,7 @@ extension ContentView {
             guard !didStartInitialLaunchSequence else { return }
             didStartInitialLaunchSequence = true
             if configureReleaseUITestScenarioIfNeeded() { return }
-            syncWidgetSharedState(reload: false)
             await runInitialLaunchSequence()
-            guard !Task.isCancelled else { return }
-            syncWidgetSharedState(reload: true)
         }
         .task {
             refreshHomeShelfCache()
@@ -224,10 +252,6 @@ extension ContentView {
             }
         }
         .onChange(of: activeTab) { _, newTab in
-            if newTab == .bakery {
-                activeCategory = "desserts"
-                shopSearchQuery = ""
-            }
             guard (newTab == .shop || newTab == .bakery), hasLoadedProducts, !didConfigureReleaseUITest else { return }
             Task {
                 await loadPassportSettings()
@@ -622,13 +646,96 @@ extension ContentView {
 
     @ViewBuilder
     var appTabView: some View {
-        // Keep the phone navigation on the classic TabView path. The iOS 26
-        // sidebarAdaptable style combined with SwiftUI.Tab can trigger a
-        // Swift runtime metadata crash while ContentView is being built on
-        // physical iPhones. The classic implementation is stable and still
-        // includes the full Home, Shop, Bakery, Brew, Discover, and Account
-        // navigation.
-        legacyTabView
+        // Keep the native tab bar (and its Liquid Glass treatment), but erase
+        // each tab's large view type before passing it to SwiftUI. This avoids
+        // the iOS 27.2 metadata recursion that occurred in the old monolithic
+        // TabView builder.
+        TabView(selection: $activeTab) {
+            AnyView(tabScreen(tab: .home) { homeView })
+                .tag(Tab.home)
+                .accessibilityIdentifier("tab.home")
+                .tabItem {
+                    mainTabLabel(.home, key: "home")
+                }
+
+            AnyView(tabScreen(tab: .shop) { shopView })
+                .tag(Tab.shop)
+                .accessibilityIdentifier("tab.shop")
+                .tabItem {
+                    mainTabLabel(.shop, key: "shop")
+                }
+
+            AnyView(tabScreen(tab: .bakery) { bakeryView })
+                .tag(Tab.bakery)
+                .accessibilityIdentifier("tab.bakery")
+                .tabItem {
+                    Label { Text(verbatim: "CRMB") } icon: { Self.crmbTabIcon }
+                }
+
+            AnyView(tabScreen(tab: .brewing) { brewingView })
+                .tag(Tab.brewing)
+                .accessibilityIdentifier("tab.brew")
+                .tabItem {
+                    mainTabLabel(.brewing, key: "brew")
+                }
+
+            AnyView(tabScreen(tab: .account) { accountView })
+                .tag(Tab.account)
+                .accessibilityIdentifier("tab.account")
+                .tabItem {
+                    mainTabLabel(.account, key: "account")
+                }
+        }
+        .toolbar(.automatic, for: .tabBar)
+        .tallaAdaptiveTabBarBackground()
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: activeTab)
+    }
+
+    var selectedTabContent: AnyView {
+        switch activeTab {
+        case .home:
+            return AnyView(tabScreen(tab: .home) { homeView }
+                .accessibilityIdentifier("tab.home"))
+        case .shop:
+            return AnyView(tabScreen(tab: .shop) { shopView }
+                .accessibilityIdentifier("tab.shop"))
+        case .bakery:
+            return AnyView(tabScreen(tab: .bakery) { bakeryView }
+                .accessibilityIdentifier("tab.bakery"))
+        case .brewing:
+            return AnyView(tabScreen(tab: .brewing) { brewingView }
+                .accessibilityIdentifier("tab.brew"))
+        case .discover:
+            return AnyView(tabScreen(tab: .discover) { discoverView }
+                .accessibilityIdentifier("tab.discover"))
+        case .account:
+            return AnyView(tabScreen(tab: .account) { accountView }
+                .accessibilityIdentifier("tab.account"))
+        case .search:
+            return AnyView(tabScreen(tab: .shop) { shopView }
+                .accessibilityIdentifier("tab.shop"))
+        }
+    }
+
+    func tabBarButton(_ tab: Tab, key: String) -> some View {
+        let title = tab == .bakery ? "CRMB" : remoteTabLabel(key, fallback: AppLocalization.text(key, fallback: key.capitalized))
+        return Button {
+            activeTab = tab
+        } label: {
+            VStack(spacing: 3) {
+                (tab == .bakery ? Self.crmbTabIcon : Image(systemName: tab.systemImage))
+                    .font(.system(size: 17, weight: .semibold))
+                Text(title)
+                    .font(.caption2.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(activeTab == tab ? TallaTheme.Colors.ink : secondaryTextColor)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("tab.button.\(key)")
+        .accessibilityLabel(title)
     }
 
     @ViewBuilder
@@ -665,14 +772,14 @@ extension ContentView {
             }
 
             SwiftUI.Tab(
-                remoteTabLabel("bakery", fallback: AppLocalization.text("bakery", fallback: "Bakery")),
-                systemImage: Tab.bakery.systemImage,
                 value: Tab.bakery
             ) {
                 tabScreen(tab: .bakery) {
                     bakeryView
                 }
                 .accessibilityIdentifier("tab.bakery")
+            } label: {
+                Label { Text(verbatim: "CRMB") } icon: { Self.crmbTabIcon }
             }
 
             SwiftUI.Tab(
@@ -684,17 +791,6 @@ extension ContentView {
                     brewingView
                 }
                 .accessibilityIdentifier("tab.brewing")
-            }
-
-            SwiftUI.Tab(
-                remoteTabLabel("discover", fallback: AppLocalization.text("discover", fallback: "Discover")),
-                systemImage: Tab.discover.systemImage,
-                value: Tab.discover
-            ) {
-                tabScreen(tab: .discover) {
-                    discoverView
-                }
-                .accessibilityIdentifier("tab.discover")
             }
 
             SwiftUI.Tab(
@@ -736,7 +832,7 @@ extension ContentView {
                 .tag(Tab.bakery)
                 .accessibilityIdentifier("tab.bakery")
                 .tabItem {
-                    Label(remoteTabLabel("bakery", fallback: AppLocalization.text("bakery", fallback: "Bakery")), systemImage: Tab.bakery.systemImage)
+                    mainTabLabel(.bakery, key: "bakery")
                 }
 
             tabScreen(tab: .brewing) { brewingView }
@@ -744,12 +840,6 @@ extension ContentView {
                 .accessibilityIdentifier("tab.brewing")
                 .tabItem {
                     Label(remoteTabLabel("brew", fallback: AppLocalization.text("brew", fallback: "Brew")), systemImage: Tab.brewing.systemImage)
-                }
-            tabScreen(tab: .discover) { discoverView }
-                .tag(Tab.discover)
-                .accessibilityIdentifier("tab.discover")
-                .tabItem {
-                    Label(remoteTabLabel("discover", fallback: AppLocalization.text("discover", fallback: "Discover")), systemImage: Tab.discover.systemImage)
                 }
 
             tabScreen(tab: .account) { accountView }
@@ -838,12 +928,12 @@ extension ContentView {
                                 header
                             } else {
                                 Text(tab.title)
-                                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                                    .font(TallaTheme.Page.heading)
                                     .foregroundColor(primaryTextColor)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 18)
+                                    .padding(.horizontal, TallaTheme.Page.inset)
                                     .padding(.top, 16)
-                                    .padding(.bottom, 20)
+                                    .padding(.bottom, 0)
                                     .accessibilityAddTraits(.isHeader)
                             }
                             // Keep each tab's view identity and local state while resizing.
@@ -875,7 +965,9 @@ extension ContentView {
                         }
                     }
                     .onChange(of: discoverScrollTarget) { _, target in
-                        guard activeTab == .discover, tab == .discover, let target else { return }
+                        guard let target,
+                              (activeTab == .discover && tab == .discover)
+                                  || (activeTab == .account && accountShowsDiscover && tab == .account) else { return }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
                             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
                                 proxy.scrollTo(target, anchor: .top)
@@ -884,7 +976,7 @@ extension ContentView {
                         }
                     }
                     .onChange(of: shopCatalogueScrollRequest) { _, _ in
-                        guard (activeTab == .shop || activeTab == .bakery), (tab == .shop || tab == .bakery) else { return }
+                        guard activeTab == .shop, tab == .shop else { return }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
                             withAnimation(.easeInOut(duration: 0.28)) {
                                 proxy.scrollTo("shop-catalogue", anchor: .top)

@@ -682,6 +682,26 @@ struct Talla_SpecialityTests {
         #expect(ProductCatalogRules.categoryLabel(productType: "", fallbackKey: fudgeKey) == "CRMB by Talla")
     }
 
+    @Test func bakeryShelves() {
+        typealias Shelf = ContentView.BakeryShelf
+        #expect(Shelf.classify("white-bread") == .bread)
+        #expect(Shelf.classify("Peanut Butter") == .spreads)
+        #expect(Shelf.classify("مربى الفراولة") == .spreads)
+        #expect(Shelf.classify("Peanut Butter Cookies") == .cookies)
+        #expect(Shelf.classify("كيك الشوكولاتة") == .cakes)
+        #expect(Shelf.classify("Jam Croissant") == .pastries)
+        #expect(Shelf.classify("Seasonal box") == .other)
+        #expect(ProductCatalogRules.categoryKey(productType: "Pastries", tags: [], title: "Butter Croissant") == "desserts")
+    }
+
+    @Test func routesCRMBStaplesToBakery() {
+        for title in ["Peanut Butter", "Strawberry Jam", "White Bread", "مربى التوت"] {
+            #expect(ProductCatalogRules.categoryKey(productType: "Spreads", tags: ["jar"], title: title) == "desserts")
+        }
+        #expect(ProductCatalogRules.categoryKey(productType: "", tags: [], title: "توست", handle: "white-bread") == "desserts")
+        #expect(!ProductCatalogRules.isCRMBStaple("Jamaica Coffee"))
+    }
+
     @Test func mapsSpreadsSeparatelyFromDesserts() {
         let key = ProductCatalogRules.categoryKey(
             productType: "",

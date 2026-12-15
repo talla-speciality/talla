@@ -97,7 +97,7 @@ extension ContentView {
             return
         }
 
-        let chosenPlanType = requestedSubscriptionPlanType
+        let chosenPlanType = isBakeryProduct(product) ? "" : requestedSubscriptionPlanType
         let productPlanType = prepaidPlanType(for: product)
         if !chosenPlanType.isEmpty, productPlanType != chosenPlanType {
             showToast(message: "This product is not available for the selected prepaid plan.")

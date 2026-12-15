@@ -46,7 +46,7 @@ extension ContentView {
             switch self {
             case .home: return AppLocalization.text("home", fallback: "Home")
             case .shop: return AppLocalization.text("shop_title", fallback: "Shop")
-            case .bakery: return AppLocalization.text("bakery", fallback: "Bakery")
+            case .bakery: return "CRMB"
             case .brewing: return AppLocalization.text("brew_title", fallback: "Brew")
             case .discover: return AppLocalization.text("discover", fallback: "Discover")
             case .account: return AppLocalization.text("account", fallback: "Account")
@@ -291,6 +291,19 @@ extension ContentView {
             let discount5Plus1: Int
         }
 
+        struct AutomaticPromotion: Decodable {
+            let enabled: Bool?
+            let discountType: String?
+            let discountValue: Double?
+            let minimumSubtotal: Double?
+            let scope: String?
+            let productIDs: [String]?
+            let stacksWithBeanBundle: Bool?
+            let startsAt: String?
+            let endsAt: String?
+            let titleEN: String?
+        }
+
         struct CoffeeMemory: Decodable {
             let enabled: Bool
             let automaticPurchaseImport: Bool
@@ -401,6 +414,7 @@ extension ContentView {
         let payments: Payments?
         let coffeeClub: CoffeeClub?
         let beanBundle: BeanBundle?
+        let automaticPromotion: AutomaticPromotion?
         let coffeeMemory: CoffeeMemory?
         let fulfillment: Fulfillment?
         let release: Release?
