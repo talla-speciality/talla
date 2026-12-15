@@ -336,70 +336,64 @@ struct TallaQuickActionsWidgetView: View {
     }
 
     private var smallWidget: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            widgetHeader(iconSize: 28, titleSize: 16)
+        VStack(alignment: .leading, spacing: 6) {
+            widgetHeader(iconSize: 25, titleSize: 15)
 
-            VStack(alignment: .leading, spacing: 6) {
-                if entry.hasActiveGift {
-                    widgetStatusRow(title: localized("Gift", "هدية"), value: entry.activeGiftName!, detail: giftExpiryText, icon: "gift.fill", url: TallaWidgetDeepLinks.gifts)
-                } else if entry.hasGroupOrder {
-                    widgetStatusRow(title: localized("Group order", "طلب جماعي"), value: "\(entry.groupOrderParticipantCount) \(localized("participants", "مشاركين"))", detail: groupDeadlineText, icon: "person.3.fill", url: TallaWidgetDeepLinks.groupOrder)
-                } else if let orderStatus = entry.orderStatus {
-                    widgetStatusRow(title: entry.orderIsPickup ? localized("Pickup", "استلام") : localized("Order", "طلب"), value: orderStatus, detail: nil, icon: entry.orderIsPickup ? "storefront.fill" : "shippingbox.fill", url: TallaWidgetDeepLinks.orders)
-                }
-                statLine(title: localized("Shelf", "الرف"), value: entry.favoriteCount, icon: "books.vertical.fill")
-                statLine(title: localized("Recent", "الأخيرة"), value: entry.recentCount, icon: "clock.fill")
-                statLine(title: localized("Carts", "السلال"), value: entry.savedCartCount, icon: "cart.fill")
+            if entry.hasActiveGift {
+                compactStatusCard(title: localized("Gift", "هدية"), value: entry.activeGiftName!, icon: "gift.fill", url: TallaWidgetDeepLinks.gifts)
+            } else if entry.hasGroupOrder {
+                compactStatusCard(title: localized("Group order", "طلب جماعي"), value: "\(entry.groupOrderParticipantCount) \(localized("participants", "مشاركين"))", icon: "person.3.fill", url: TallaWidgetDeepLinks.groupOrder)
+            } else if let orderStatus = entry.orderStatus {
+                compactStatusCard(title: entry.orderIsPickup ? localized("Pickup", "استلام") : localized("Order", "طلب"), value: orderStatus, icon: entry.orderIsPickup ? "storefront.fill" : "shippingbox.fill", url: TallaWidgetDeepLinks.orders)
+            }
+
+            HStack(spacing: 5) {
+                compactStat(title: localized("Shelf", "الرف"), value: entry.favoriteCount, icon: "books.vertical.fill")
+                compactStat(title: localized("Recent", "الأخيرة"), value: entry.recentCount, icon: "clock.fill")
+                compactStat(title: localized("Carts", "السلال"), value: entry.savedCartCount, icon: "cart.fill")
             }
 
             Spacer(minLength: 0)
 
             Link(destination: entry.preferredURL) {
                 Label(entry.nextAction, systemImage: entry.hasShelf ? "books.vertical.fill" : "bag.fill")
-                    .font(.system(size: 11, weight: .black))
+                    .font(.system(size: 10, weight: .black))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, minHeight: 30)
+                    .minimumScaleFactor(0.72)
+                    .frame(maxWidth: .infinity, minHeight: 27)
                     .background(accentFill, in: Capsule())
                     .foregroundStyle(accentText)
             }
         }
-        .padding(14)
+        .padding(12)
     }
 
     private var mediumWidget: some View {
         HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 10) {
-                widgetHeader(iconSize: 30, titleSize: 18)
-
-                Text(localized("Your coffee status, gifts, group orders, and shortcuts in one place.", "حالة قهوتك والهدايا والطلبات الجماعية والاختصارات في مكان واحد."))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 6) {
+                widgetHeader(iconSize: 25, titleSize: 16)
 
                 if entry.hasActiveGift || entry.hasGroupOrder || entry.orderStatus != nil {
                     priorityStatusCard
+                } else {
+                    Text(localized("Your coffee shortcuts", "اختصارات قهوتك"))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(secondaryForeground)
+                        .lineLimit(1)
                 }
 
                 Spacer(minLength: 0)
 
-                HStack(spacing: 7) {
+                HStack(spacing: 5) {
                     statPill(title: localized("Shelf", "الرف"), value: entry.favoriteCount, icon: "books.vertical.fill")
                     statPill(title: localized("Recent", "الأخيرة"), value: entry.recentCount, icon: "clock.fill")
                     statPill(title: localized("Carts", "السلال"), value: entry.savedCartCount, icon: "cart.fill")
                 }
+                .frame(height: 42)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            VStack(spacing: 8) {
-                if entry.hasActiveGift {
-                    widgetLink(localized("Gift", "هدية"), systemImage: "gift.fill", url: TallaWidgetDeepLinks.gifts, highlighted: true)
-                } else if entry.hasGroupOrder {
-                    widgetLink(localized("Group order", "طلب جماعي"), systemImage: "person.3.fill", url: TallaWidgetDeepLinks.groupOrder, highlighted: true)
-                } else if entry.orderStatus != nil {
-                    widgetLink(entry.orderIsPickup ? localized("Pickup", "استلام") : localized("Order", "طلب"), systemImage: entry.orderIsPickup ? "storefront.fill" : "shippingbox.fill", url: TallaWidgetDeepLinks.orders, highlighted: true)
-                }
+            VStack(spacing: 5) {
                 widgetLink(localized("Shelf", "الرف"), systemImage: "books.vertical.fill", url: TallaWidgetDeepLinks.shelf, highlighted: entry.hasShelf)
                 widgetLink(localized("Shop", "المتجر"), systemImage: "bag.fill", url: TallaWidgetDeepLinks.shop, highlighted: false)
                 widgetLink(localized("Concierge", "المرشد"), systemImage: "sparkles", url: TallaWidgetDeepLinks.concierge, highlighted: false)
@@ -407,7 +401,7 @@ struct TallaQuickActionsWidgetView: View {
             }
             .frame(width: 116)
         }
-        .padding(14)
+        .padding(12)
     }
 
     private var priorityStatusCard: some View {
@@ -438,14 +432,59 @@ struct TallaQuickActionsWidgetView: View {
         }
     }
 
+    private func compactStatusCard(title: String, value: String, icon: String, url: URL) -> some View {
+        Link(destination: url) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundStyle(accentFill)
+                    .frame(width: 15)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title)
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundStyle(secondaryForeground)
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                    Text(value)
+                        .font(.system(size: 11, weight: .black))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 7)
+            .frame(maxWidth: .infinity, minHeight: 31)
+            .background(panelFill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        }
+    }
+
+    private func compactStat(title: String, value: Int, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Image(systemName: icon)
+                .font(.system(size: 8, weight: .bold))
+            Text("\(value)")
+                .font(.system(size: 13, weight: .black))
+            Text(title)
+                .font(.system(size: 7, weight: .bold))
+                .textCase(.uppercase)
+                .foregroundStyle(secondaryForeground)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(panelFill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    }
+
     private func widgetHeader(iconSize: CGFloat, titleSize: CGFloat) -> some View {
         HStack(alignment: .center, spacing: 8) {
-            Image(systemName: "cup.and.saucer.fill")
-                .font(.system(size: iconSize * 0.54, weight: .black))
-                .foregroundStyle(accentText)
+            Image("TallaLogo")
+                .resizable()
+                .scaledToFit()
+                .padding(iconSize * 0.12)
                 .frame(width: iconSize, height: iconSize)
-                .background(accentFill, in: Circle())
-                .widgetAccentable()
+                .background(accentFill.opacity(0.18), in: Circle())
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("TALLA")
@@ -501,7 +540,7 @@ struct TallaQuickActionsWidgetView: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 9)
-            .frame(maxWidth: .infinity, minHeight: 30)
+            .frame(maxWidth: .infinity, minHeight: 27)
             .background(
                 highlighted ? accentFill : subtlePanelFill,
                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)
